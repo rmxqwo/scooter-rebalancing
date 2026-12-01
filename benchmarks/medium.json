@@ -1,0 +1,1305 @@
+{
+ "format_version": "1.0",
+ "name": "medium",
+ "description": "64 nodes, 30 zones, 3 vans, 175 scooters, 1 road block.",
+ "seed": 22,
+ "slot": "night",
+ "target_slot": "morning",
+ "params": {
+  "service_time_per_scooter_min": 0.5,
+  "return_to_depot": false,
+  "slot_window_min": 540.0
+ },
+ "depot": 26,
+ "vans": [
+  {
+   "id": 0,
+   "start_node": 26,
+   "capacity": 10,
+   "initial_load": 0
+  },
+  {
+   "id": 1,
+   "start_node": 26,
+   "capacity": 10,
+   "initial_load": 0
+  },
+  {
+   "id": 2,
+   "start_node": 26,
+   "capacity": 10,
+   "initial_load": 0
+  }
+ ],
+ "zones": [
+  {
+   "node": 1,
+   "type": "residential",
+   "scooters": 9,
+   "target": 4
+  },
+  {
+   "node": 2,
+   "type": "residential",
+   "scooters": 9,
+   "target": 4
+  },
+  {
+   "node": 3,
+   "type": "residential",
+   "scooters": 5,
+   "target": 4
+  },
+  {
+   "node": 4,
+   "type": "residential",
+   "scooters": 7,
+   "target": 4
+  },
+  {
+   "node": 6,
+   "type": "transport_hub",
+   "scooters": 4,
+   "target": 11
+  },
+  {
+   "node": 7,
+   "type": "residential",
+   "scooters": 8,
+   "target": 4
+  },
+  {
+   "node": 13,
+   "type": "nightlife",
+   "scooters": 6,
+   "target": 1
+  },
+  {
+   "node": 15,
+   "type": "park",
+   "scooters": 4,
+   "target": 1
+  },
+  {
+   "node": 16,
+   "type": "residential",
+   "scooters": 6,
+   "target": 4
+  },
+  {
+   "node": 17,
+   "type": "university",
+   "scooters": 5,
+   "target": 11
+  },
+  {
+   "node": 21,
+   "type": "business",
+   "scooters": 3,
+   "target": 8
+  },
+  {
+   "node": 24,
+   "type": "residential",
+   "scooters": 7,
+   "target": 4
+  },
+  {
+   "node": 29,
+   "type": "transport_hub",
+   "scooters": 4,
+   "target": 11
+  },
+  {
+   "node": 30,
+   "type": "university",
+   "scooters": 6,
+   "target": 11
+  },
+  {
+   "node": 31,
+   "type": "residential",
+   "scooters": 10,
+   "target": 4
+  },
+  {
+   "node": 32,
+   "type": "transport_hub",
+   "scooters": 6,
+   "target": 11
+  },
+  {
+   "node": 33,
+   "type": "transport_hub",
+   "scooters": 6,
+   "target": 11
+  },
+  {
+   "node": 35,
+   "type": "business",
+   "scooters": 3,
+   "target": 7
+  },
+  {
+   "node": 37,
+   "type": "transport_hub",
+   "scooters": 4,
+   "target": 11
+  },
+  {
+   "node": 38,
+   "type": "park",
+   "scooters": 3,
+   "target": 1
+  },
+  {
+   "node": 39,
+   "type": "park",
+   "scooters": 4,
+   "target": 1
+  },
+  {
+   "node": 40,
+   "type": "residential",
+   "scooters": 5,
+   "target": 4
+  },
+  {
+   "node": 41,
+   "type": "residential",
+   "scooters": 9,
+   "target": 4
+  },
+  {
+   "node": 42,
+   "type": "transport_hub",
+   "scooters": 5,
+   "target": 11
+  },
+  {
+   "node": 46,
+   "type": "residential",
+   "scooters": 7,
+   "target": 4
+  },
+  {
+   "node": 52,
+   "type": "mall",
+   "scooters": 2,
+   "target": 1
+  },
+  {
+   "node": 54,
+   "type": "residential",
+   "scooters": 5,
+   "target": 4
+  },
+  {
+   "node": 55,
+   "type": "residential",
+   "scooters": 9,
+   "target": 4
+  },
+  {
+   "node": 56,
+   "type": "residential",
+   "scooters": 8,
+   "target": 4
+  },
+  {
+   "node": 59,
+   "type": "transport_hub",
+   "scooters": 6,
+   "target": 11
+  }
+ ],
+ "events": [
+  {
+   "type": "block_edge",
+   "time_min": 51.75,
+   "u": 21,
+   "v": 13
+  }
+ ],
+ "nodes": [
+  {
+   "id": 0,
+   "x": 0.1833,
+   "y": -0.1439
+  },
+  {
+   "id": 1,
+   "x": 0.8094,
+   "y": 0.1995
+  },
+  {
+   "id": 2,
+   "x": 1.8737,
+   "y": -0.1518
+  },
+  {
+   "id": 3,
+   "x": 3.0606,
+   "y": -0.0617
+  },
+  {
+   "id": 4,
+   "x": 4.1558,
+   "y": -0.1073
+  },
+  {
+   "id": 5,
+   "x": 5.1838,
+   "y": -0.0722
+  },
+  {
+   "id": 6,
+   "x": 6.0405,
+   "y": 0.1728
+  },
+  {
+   "id": 7,
+   "x": 7.0741,
+   "y": 0.1695
+  },
+  {
+   "id": 8,
+   "x": 0.0832,
+   "y": 0.8194
+  },
+  {
+   "id": 9,
+   "x": 1.1525,
+   "y": 1.0358
+  },
+  {
+   "id": 10,
+   "x": 1.9243,
+   "y": 0.8761
+  },
+  {
+   "id": 11,
+   "x": 3.1399,
+   "y": 1.0331
+  },
+  {
+   "id": 12,
+   "x": 4.1752,
+   "y": 1.1096
+  },
+  {
+   "id": 13,
+   "x": 5.1845,
+   "y": 1.0265
+  },
+  {
+   "id": 14,
+   "x": 6.0794,
+   "y": 1.0449
+  },
+  {
+   "id": 15,
+   "x": 6.9034,
+   "y": 1.1827
+  },
+  {
+   "id": 16,
+   "x": -0.075,
+   "y": 2.1124
+  },
+  {
+   "id": 17,
+   "x": 1.1819,
+   "y": 2.0604
+  },
+  {
+   "id": 18,
+   "x": 1.8569,
+   "y": 2.1301
+  },
+  {
+   "id": 19,
+   "x": 3.067,
+   "y": 1.874
+  },
+  {
+   "id": 20,
+   "x": 3.8197,
+   "y": 2.0127
+  },
+  {
+   "id": 21,
+   "x": 4.8129,
+   "y": 2.17
+  },
+  {
+   "id": 22,
+   "x": 6.0025,
+   "y": 2.0069
+  },
+  {
+   "id": 23,
+   "x": 6.9638,
+   "y": 2.0644
+  },
+  {
+   "id": 24,
+   "x": 0.1666,
+   "y": 2.9229
+  },
+  {
+   "id": 25,
+   "x": 0.9495,
+   "y": 3.033
+  },
+  {
+   "id": 26,
+   "x": 1.9189,
+   "y": 3.0383
+  },
+  {
+   "id": 27,
+   "x": 3.0172,
+   "y": 2.9734
+  },
+  {
+   "id": 28,
+   "x": 4.0693,
+   "y": 3.0113
+  },
+  {
+   "id": 29,
+   "x": 4.8352,
+   "y": 3.1986
+  },
+  {
+   "id": 30,
+   "x": 5.9423,
+   "y": 2.9727
+  },
+  {
+   "id": 31,
+   "x": 6.9611,
+   "y": 3.1718
+  },
+  {
+   "id": 32,
+   "x": 0.1809,
+   "y": 4.0048
+  },
+  {
+   "id": 33,
+   "x": 0.9603,
+   "y": 3.8386
+  },
+  {
+   "id": 34,
+   "x": 2.1582,
+   "y": 3.8686
+  },
+  {
+   "id": 35,
+   "x": 3.0187,
+   "y": 3.9397
+  },
+  {
+   "id": 36,
+   "x": 3.9313,
+   "y": 3.9429
+  },
+  {
+   "id": 37,
+   "x": 4.8765,
+   "y": 3.8148
+  },
+  {
+   "id": 38,
+   "x": 6.0142,
+   "y": 4.1184
+  },
+  {
+   "id": 39,
+   "x": 7.0588,
+   "y": 3.8806
+  },
+  {
+   "id": 40,
+   "x": 0.0775,
+   "y": 4.8208
+  },
+  {
+   "id": 41,
+   "x": 0.9643,
+   "y": 5.1312
+  },
+  {
+   "id": 42,
+   "x": 2.1684,
+   "y": 4.9842
+  },
+  {
+   "id": 43,
+   "x": 3.1386,
+   "y": 4.9994
+  },
+  {
+   "id": 44,
+   "x": 4.0096,
+   "y": 5.0338
+  },
+  {
+   "id": 45,
+   "x": 5.1965,
+   "y": 5.0975
+  },
+  {
+   "id": 46,
+   "x": 5.9892,
+   "y": 5.0909
+  },
+  {
+   "id": 47,
+   "x": 7.0573,
+   "y": 4.9415
+  },
+  {
+   "id": 48,
+   "x": 0.1137,
+   "y": 6.1279
+  },
+  {
+   "id": 49,
+   "x": 1.0434,
+   "y": 6.1771
+  },
+  {
+   "id": 50,
+   "x": 1.8073,
+   "y": 6.0
+  },
+  {
+   "id": 51,
+   "x": 3.0538,
+   "y": 5.9362
+  },
+  {
+   "id": 52,
+   "x": 3.8686,
+   "y": 6.0768
+  },
+  {
+   "id": 53,
+   "x": 4.9738,
+   "y": 5.9076
+  },
+  {
+   "id": 54,
+   "x": 5.8167,
+   "y": 6.1869
+  },
+  {
+   "id": 55,
+   "x": 6.9409,
+   "y": 5.8472
+  },
+  {
+   "id": 56,
+   "x": -0.1135,
+   "y": 6.902
+  },
+  {
+   "id": 57,
+   "x": 1.1465,
+   "y": 6.8723
+  },
+  {
+   "id": 58,
+   "x": 1.9105,
+   "y": 6.8389
+  },
+  {
+   "id": 59,
+   "x": 2.988,
+   "y": 6.8831
+  },
+  {
+   "id": 60,
+   "x": 3.9377,
+   "y": 7.094
+  },
+  {
+   "id": 61,
+   "x": 5.17,
+   "y": 7.1337
+  },
+  {
+   "id": 62,
+   "x": 5.8153,
+   "y": 6.9511
+  },
+  {
+   "id": 63,
+   "x": 7.1396,
+   "y": 6.8132
+  }
+ ],
+ "edges": [
+  {
+   "u": 0,
+   "v": 1,
+   "length_km": 0.7504,
+   "base_time_min": 1.0005,
+   "category": "arterial"
+  },
+  {
+   "u": 0,
+   "v": 8,
+   "length_km": 1.087,
+   "base_time_min": 1.4494,
+   "category": "arterial"
+  },
+  {
+   "u": 1,
+   "v": 2,
+   "length_km": 1.3309,
+   "base_time_min": 1.7746,
+   "category": "arterial"
+  },
+  {
+   "u": 1,
+   "v": 9,
+   "length_km": 1.0663,
+   "base_time_min": 2.1326,
+   "category": "residential"
+  },
+  {
+   "u": 2,
+   "v": 3,
+   "length_km": 1.2644,
+   "base_time_min": 1.6858,
+   "category": "arterial"
+  },
+  {
+   "u": 2,
+   "v": 10,
+   "length_km": 1.0884,
+   "base_time_min": 2.1768,
+   "category": "residential"
+  },
+  {
+   "u": 3,
+   "v": 4,
+   "length_km": 1.1141,
+   "base_time_min": 1.4854,
+   "category": "arterial"
+  },
+  {
+   "u": 3,
+   "v": 11,
+   "length_km": 1.2805,
+   "base_time_min": 1.7073,
+   "category": "arterial"
+  },
+  {
+   "u": 4,
+   "v": 12,
+   "length_km": 1.4136,
+   "base_time_min": 2.8272,
+   "category": "residential"
+  },
+  {
+   "u": 4,
+   "v": 13,
+   "length_km": 1.762,
+   "base_time_min": 3.5239,
+   "category": "residential"
+  },
+  {
+   "u": 5,
+   "v": 6,
+   "length_km": 0.9004,
+   "base_time_min": 1.2006,
+   "category": "arterial"
+  },
+  {
+   "u": 5,
+   "v": 13,
+   "length_km": 1.2324,
+   "base_time_min": 2.4649,
+   "category": "residential"
+  },
+  {
+   "u": 6,
+   "v": 13,
+   "length_km": 1.2102,
+   "base_time_min": 2.4203,
+   "category": "residential"
+  },
+  {
+   "u": 6,
+   "v": 7,
+   "length_km": 1.197,
+   "base_time_min": 1.596,
+   "category": "arterial"
+  },
+  {
+   "u": 6,
+   "v": 14,
+   "length_km": 1.088,
+   "base_time_min": 1.4507,
+   "category": "arterial"
+  },
+  {
+   "u": 7,
+   "v": 15,
+   "length_km": 1.0874,
+   "base_time_min": 2.1747,
+   "category": "residential"
+  },
+  {
+   "u": 8,
+   "v": 9,
+   "length_km": 1.2368,
+   "base_time_min": 2.4736,
+   "category": "residential"
+  },
+  {
+   "u": 9,
+   "v": 17,
+   "length_km": 1.2345,
+   "base_time_min": 2.469,
+   "category": "residential"
+  },
+  {
+   "u": 9,
+   "v": 18,
+   "length_km": 1.5096,
+   "base_time_min": 3.0193,
+   "category": "residential"
+  },
+  {
+   "u": 10,
+   "v": 11,
+   "length_km": 1.2795,
+   "base_time_min": 2.5591,
+   "category": "residential"
+  },
+  {
+   "u": 10,
+   "v": 18,
+   "length_km": 1.5078,
+   "base_time_min": 3.0157,
+   "category": "residential"
+  },
+  {
+   "u": 11,
+   "v": 12,
+   "length_km": 1.1812,
+   "base_time_min": 2.3624,
+   "category": "residential"
+  },
+  {
+   "u": 11,
+   "v": 19,
+   "length_km": 0.9204,
+   "base_time_min": 1.2273,
+   "category": "arterial"
+  },
+  {
+   "u": 12,
+   "v": 13,
+   "length_km": 1.1425,
+   "base_time_min": 2.2851,
+   "category": "residential"
+  },
+  {
+   "u": 12,
+   "v": 20,
+   "length_km": 1.0163,
+   "base_time_min": 2.0326,
+   "category": "residential"
+  },
+  {
+   "u": 13,
+   "v": 21,
+   "length_km": 1.4545,
+   "base_time_min": 2.9089,
+   "category": "residential"
+  },
+  {
+   "u": 14,
+   "v": 15,
+   "length_km": 0.981,
+   "base_time_min": 1.9619,
+   "category": "residential"
+  },
+  {
+   "u": 15,
+   "v": 23,
+   "length_km": 0.9259,
+   "base_time_min": 1.8517,
+   "category": "residential"
+  },
+  {
+   "u": 16,
+   "v": 17,
+   "length_km": 1.3855,
+   "base_time_min": 2.7711,
+   "category": "residential"
+  },
+  {
+   "u": 16,
+   "v": 24,
+   "length_km": 1.0306,
+   "base_time_min": 1.3741,
+   "category": "arterial"
+  },
+  {
+   "u": 17,
+   "v": 18,
+   "length_km": 0.7442,
+   "base_time_min": 1.4885,
+   "category": "residential"
+  },
+  {
+   "u": 17,
+   "v": 25,
+   "length_km": 1.164,
+   "base_time_min": 2.328,
+   "category": "residential"
+  },
+  {
+   "u": 18,
+   "v": 19,
+   "length_km": 1.2869,
+   "base_time_min": 2.5739,
+   "category": "residential"
+  },
+  {
+   "u": 19,
+   "v": 20,
+   "length_km": 0.8105,
+   "base_time_min": 1.6209,
+   "category": "residential"
+  },
+  {
+   "u": 19,
+   "v": 27,
+   "length_km": 1.2429,
+   "base_time_min": 3.7288,
+   "category": "center"
+  },
+  {
+   "u": 20,
+   "v": 21,
+   "length_km": 1.0441,
+   "base_time_min": 2.0881,
+   "category": "residential"
+  },
+  {
+   "u": 20,
+   "v": 28,
+   "length_km": 1.1728,
+   "base_time_min": 3.5184,
+   "category": "center"
+  },
+  {
+   "u": 21,
+   "v": 29,
+   "length_km": 1.1644,
+   "base_time_min": 2.3288,
+   "category": "residential"
+  },
+  {
+   "u": 22,
+   "v": 23,
+   "length_km": 0.9682,
+   "base_time_min": 1.9365,
+   "category": "residential"
+  },
+  {
+   "u": 22,
+   "v": 30,
+   "length_km": 1.1971,
+   "base_time_min": 1.5962,
+   "category": "arterial"
+  },
+  {
+   "u": 23,
+   "v": 31,
+   "length_km": 1.3307,
+   "base_time_min": 2.6615,
+   "category": "residential"
+  },
+  {
+   "u": 24,
+   "v": 32,
+   "length_km": 1.1086,
+   "base_time_min": 1.4782,
+   "category": "arterial"
+  },
+  {
+   "u": 24,
+   "v": 33,
+   "length_km": 1.3647,
+   "base_time_min": 2.7294,
+   "category": "residential"
+  },
+  {
+   "u": 25,
+   "v": 33,
+   "length_km": 0.9888,
+   "base_time_min": 1.9776,
+   "category": "residential"
+  },
+  {
+   "u": 26,
+   "v": 27,
+   "length_km": 1.2714,
+   "base_time_min": 3.8143,
+   "category": "center"
+  },
+  {
+   "u": 26,
+   "v": 34,
+   "length_km": 1.0239,
+   "base_time_min": 2.0478,
+   "category": "residential"
+  },
+  {
+   "u": 27,
+   "v": 35,
+   "length_km": 1.1938,
+   "base_time_min": 3.5813,
+   "category": "center"
+  },
+  {
+   "u": 28,
+   "v": 29,
+   "length_km": 0.9662,
+   "base_time_min": 2.8986,
+   "category": "center"
+  },
+  {
+   "u": 28,
+   "v": 36,
+   "length_km": 1.1303,
+   "base_time_min": 3.3909,
+   "category": "center"
+  },
+  {
+   "u": 29,
+   "v": 37,
+   "length_km": 0.661,
+   "base_time_min": 1.9831,
+   "category": "center"
+  },
+  {
+   "u": 30,
+   "v": 31,
+   "length_km": 1.053,
+   "base_time_min": 1.404,
+   "category": "arterial"
+  },
+  {
+   "u": 30,
+   "v": 38,
+   "length_km": 1.4136,
+   "base_time_min": 1.8848,
+   "category": "arterial"
+  },
+  {
+   "u": 31,
+   "v": 39,
+   "length_km": 0.7198,
+   "base_time_min": 1.4396,
+   "category": "residential"
+  },
+  {
+   "u": 32,
+   "v": 33,
+   "length_km": 0.8599,
+   "base_time_min": 1.7198,
+   "category": "residential"
+  },
+  {
+   "u": 32,
+   "v": 40,
+   "length_km": 0.8438,
+   "base_time_min": 1.125,
+   "category": "arterial"
+  },
+  {
+   "u": 33,
+   "v": 34,
+   "length_km": 1.2978,
+   "base_time_min": 2.5957,
+   "category": "residential"
+  },
+  {
+   "u": 33,
+   "v": 41,
+   "length_km": 1.3493,
+   "base_time_min": 2.6987,
+   "category": "residential"
+  },
+  {
+   "u": 34,
+   "v": 35,
+   "length_km": 0.9529,
+   "base_time_min": 2.8588,
+   "category": "center"
+  },
+  {
+   "u": 34,
+   "v": 42,
+   "length_km": 1.2145,
+   "base_time_min": 2.4289,
+   "category": "residential"
+  },
+  {
+   "u": 35,
+   "v": 36,
+   "length_km": 0.9827,
+   "base_time_min": 2.948,
+   "category": "center"
+  },
+  {
+   "u": 35,
+   "v": 43,
+   "length_km": 1.2108,
+   "base_time_min": 3.6325,
+   "category": "center"
+  },
+  {
+   "u": 36,
+   "v": 37,
+   "length_km": 1.1825,
+   "base_time_min": 3.5476,
+   "category": "center"
+  },
+  {
+   "u": 36,
+   "v": 44,
+   "length_km": 1.1962,
+   "base_time_min": 3.5886,
+   "category": "center"
+  },
+  {
+   "u": 37,
+   "v": 44,
+   "length_km": 1.6881,
+   "base_time_min": 5.0644,
+   "category": "center"
+  },
+  {
+   "u": 37,
+   "v": 38,
+   "length_km": 1.2415,
+   "base_time_min": 2.4831,
+   "category": "residential"
+  },
+  {
+   "u": 37,
+   "v": 45,
+   "length_km": 1.3644,
+   "base_time_min": 2.7287,
+   "category": "residential"
+  },
+  {
+   "u": 38,
+   "v": 39,
+   "length_km": 1.1545,
+   "base_time_min": 2.3091,
+   "category": "residential"
+  },
+  {
+   "u": 38,
+   "v": 46,
+   "length_km": 1.0066,
+   "base_time_min": 1.3421,
+   "category": "arterial"
+  },
+  {
+   "u": 39,
+   "v": 46,
+   "length_km": 1.9464,
+   "base_time_min": 3.8929,
+   "category": "residential"
+  },
+  {
+   "u": 39,
+   "v": 47,
+   "length_km": 1.091,
+   "base_time_min": 2.1819,
+   "category": "residential"
+  },
+  {
+   "u": 40,
+   "v": 41,
+   "length_km": 1.0525,
+   "base_time_min": 2.105,
+   "category": "residential"
+  },
+  {
+   "u": 40,
+   "v": 48,
+   "length_km": 1.5696,
+   "base_time_min": 2.0927,
+   "category": "arterial"
+  },
+  {
+   "u": 41,
+   "v": 42,
+   "length_km": 1.234,
+   "base_time_min": 2.4681,
+   "category": "residential"
+  },
+  {
+   "u": 42,
+   "v": 43,
+   "length_km": 1.1922,
+   "base_time_min": 2.3843,
+   "category": "residential"
+  },
+  {
+   "u": 42,
+   "v": 50,
+   "length_km": 1.2352,
+   "base_time_min": 2.4703,
+   "category": "residential"
+  },
+  {
+   "u": 43,
+   "v": 44,
+   "length_km": 1.0091,
+   "base_time_min": 2.0182,
+   "category": "residential"
+  },
+  {
+   "u": 43,
+   "v": 51,
+   "length_km": 0.9521,
+   "base_time_min": 1.2694,
+   "category": "arterial"
+  },
+  {
+   "u": 44,
+   "v": 45,
+   "length_km": 1.4287,
+   "base_time_min": 2.8575,
+   "category": "residential"
+  },
+  {
+   "u": 44,
+   "v": 52,
+   "length_km": 1.229,
+   "base_time_min": 2.458,
+   "category": "residential"
+  },
+  {
+   "u": 45,
+   "v": 46,
+   "length_km": 0.8494,
+   "base_time_min": 1.6988,
+   "category": "residential"
+  },
+  {
+   "u": 45,
+   "v": 53,
+   "length_km": 0.8423,
+   "base_time_min": 1.6847,
+   "category": "residential"
+  },
+  {
+   "u": 45,
+   "v": 54,
+   "length_km": 1.3956,
+   "base_time_min": 2.7912,
+   "category": "residential"
+  },
+  {
+   "u": 46,
+   "v": 47,
+   "length_km": 1.2883,
+   "base_time_min": 2.5767,
+   "category": "residential"
+  },
+  {
+   "u": 46,
+   "v": 54,
+   "length_km": 1.1697,
+   "base_time_min": 1.5596,
+   "category": "arterial"
+  },
+  {
+   "u": 47,
+   "v": 55,
+   "length_km": 1.0583,
+   "base_time_min": 2.1167,
+   "category": "residential"
+  },
+  {
+   "u": 48,
+   "v": 49,
+   "length_km": 1.0775,
+   "base_time_min": 1.4367,
+   "category": "arterial"
+  },
+  {
+   "u": 48,
+   "v": 56,
+   "length_km": 0.8108,
+   "base_time_min": 1.0811,
+   "category": "arterial"
+  },
+  {
+   "u": 49,
+   "v": 50,
+   "length_km": 0.8989,
+   "base_time_min": 1.1985,
+   "category": "arterial"
+  },
+  {
+   "u": 49,
+   "v": 57,
+   "length_km": 0.7561,
+   "base_time_min": 1.5121,
+   "category": "residential"
+  },
+  {
+   "u": 50,
+   "v": 51,
+   "length_km": 1.4632,
+   "base_time_min": 1.9509,
+   "category": "arterial"
+  },
+  {
+   "u": 50,
+   "v": 58,
+   "length_km": 1.0424,
+   "base_time_min": 2.0848,
+   "category": "residential"
+  },
+  {
+   "u": 51,
+   "v": 52,
+   "length_km": 0.909,
+   "base_time_min": 1.2121,
+   "category": "arterial"
+  },
+  {
+   "u": 51,
+   "v": 59,
+   "length_km": 1.0813,
+   "base_time_min": 1.4418,
+   "category": "arterial"
+  },
+  {
+   "u": 52,
+   "v": 53,
+   "length_km": 1.2315,
+   "base_time_min": 1.6421,
+   "category": "arterial"
+  },
+  {
+   "u": 52,
+   "v": 60,
+   "length_km": 1.2533,
+   "base_time_min": 2.5067,
+   "category": "residential"
+  },
+  {
+   "u": 53,
+   "v": 61,
+   "length_km": 1.323,
+   "base_time_min": 2.6459,
+   "category": "residential"
+  },
+  {
+   "u": 54,
+   "v": 55,
+   "length_km": 1.4041,
+   "base_time_min": 1.8722,
+   "category": "arterial"
+  },
+  {
+   "u": 54,
+   "v": 62,
+   "length_km": 0.8073,
+   "base_time_min": 1.0764,
+   "category": "arterial"
+  },
+  {
+   "u": 55,
+   "v": 63,
+   "length_km": 1.1543,
+   "base_time_min": 2.3086,
+   "category": "residential"
+  },
+  {
+   "u": 56,
+   "v": 57,
+   "length_km": 1.4408,
+   "base_time_min": 2.8816,
+   "category": "residential"
+  },
+  {
+   "u": 58,
+   "v": 59,
+   "length_km": 1.1431,
+   "base_time_min": 2.2861,
+   "category": "residential"
+  },
+  {
+   "u": 59,
+   "v": 60,
+   "length_km": 1.1075,
+   "base_time_min": 2.215,
+   "category": "residential"
+  },
+  {
+   "u": 60,
+   "v": 61,
+   "length_km": 1.3423,
+   "base_time_min": 2.6846,
+   "category": "residential"
+  },
+  {
+   "u": 61,
+   "v": 62,
+   "length_km": 0.8044,
+   "base_time_min": 1.6088,
+   "category": "residential"
+  },
+  {
+   "u": 62,
+   "v": 63,
+   "length_km": 1.4555,
+   "base_time_min": 2.911,
+   "category": "residential"
+  }
+ ],
+ "traffic": {
+  "morning": {
+   "center": 1.8,
+   "arterial": 1.6,
+   "residential": 1.2
+  },
+  "daytime": {
+   "center": 1.5,
+   "arterial": 1.3,
+   "residential": 1.1
+  },
+  "evening": {
+   "center": 1.9,
+   "arterial": 1.7,
+   "residential": 1.3
+  },
+  "night": {
+   "center": 1.0,
+   "arterial": 1.0,
+   "residential": 1.0
+  }
+ }
+}

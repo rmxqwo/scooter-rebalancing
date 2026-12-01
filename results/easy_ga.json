@@ -1,0 +1,411 @@
+{
+ "benchmark": "easy",
+ "algorithm": "GA",
+ "valid": true,
+ "errors": [],
+ "metrics": {
+  "makespan_min": 55.6,
+  "total_distance_km": 35.209,
+  "total_time_min": 90.54,
+  "van_time_min": [
+   34.94,
+   55.6
+  ],
+  "van_distance_km": [
+   13.564,
+   21.646
+  ]
+ },
+ "runtime_ms": 178.67,
+ "matrix_ms": 0.61,
+ "plan": [
+  [
+   {
+    "zone": 11,
+    "delta": 2
+   },
+   {
+    "zone": 7,
+    "delta": -2
+   },
+   {
+    "zone": 3,
+    "delta": 2
+   },
+   {
+    "zone": 4,
+    "delta": 3
+   },
+   {
+    "zone": 9,
+    "delta": 3
+   },
+   {
+    "zone": 7,
+    "delta": -2
+   },
+   {
+    "zone": 2,
+    "delta": -5
+   },
+   {
+    "zone": 1,
+    "delta": -1
+   }
+  ],
+  [
+   {
+    "zone": 27,
+    "delta": 6
+   },
+   {
+    "zone": 20,
+    "delta": -5
+   },
+   {
+    "zone": 10,
+    "delta": 6
+   },
+   {
+    "zone": 0,
+    "delta": -4
+   },
+   {
+    "zone": 1,
+    "delta": -3
+   },
+   {
+    "zone": 14,
+    "delta": 4
+   },
+   {
+    "zone": 19,
+    "delta": 4
+   },
+   {
+    "zone": 18,
+    "delta": -4
+   },
+   {
+    "zone": 23,
+    "delta": -4
+   }
+  ]
+ ],
+ "route_sheets": [
+  {
+   "van": 0,
+   "start_node": 16,
+   "legs": [
+    {
+     "from": 16,
+     "to": 11,
+     "path": [
+      16,
+      11
+     ],
+     "travel_min": 2.962,
+     "distance_km": 1.481,
+     "arrive_min": 2.962,
+     "service_min": 1.0,
+     "depart_min": 3.962,
+     "delta": 2,
+     "load_after": 2,
+     "zone_type": "park"
+    },
+    {
+     "from": 11,
+     "to": 7,
+     "path": [
+      11,
+      6,
+      7
+     ],
+     "travel_min": 4.226,
+     "distance_km": 2.113,
+     "arrive_min": 8.188,
+     "service_min": 1.0,
+     "depart_min": 9.188,
+     "delta": -2,
+     "load_after": 0,
+     "zone_type": "business"
+    },
+    {
+     "from": 7,
+     "to": 3,
+     "path": [
+      7,
+      2,
+      3
+     ],
+     "travel_min": 2.785,
+     "distance_km": 1.69,
+     "arrive_min": 11.973,
+     "service_min": 1.0,
+     "depart_min": 12.973,
+     "delta": 2,
+     "load_after": 2,
+     "zone_type": "park"
+    },
+    {
+     "from": 3,
+     "to": 4,
+     "path": [
+      3,
+      8,
+      9,
+      4
+     ],
+     "travel_min": 5.7,
+     "distance_km": 3.315,
+     "arrive_min": 18.673,
+     "service_min": 1.5,
+     "depart_min": 20.173,
+     "delta": 3,
+     "load_after": 5,
+     "zone_type": "residential"
+    },
+    {
+     "from": 4,
+     "to": 9,
+     "path": [
+      4,
+      9
+     ],
+     "travel_min": 1.947,
+     "distance_km": 0.973,
+     "arrive_min": 22.12,
+     "service_min": 1.5,
+     "depart_min": 23.62,
+     "delta": 3,
+     "load_after": 8,
+     "zone_type": "park"
+    },
+    {
+     "from": 9,
+     "to": 7,
+     "path": [
+      9,
+      8,
+      7
+     ],
+     "travel_min": 4.402,
+     "distance_km": 2.201,
+     "arrive_min": 28.022,
+     "service_min": 1.0,
+     "depart_min": 29.022,
+     "delta": -2,
+     "load_after": 6,
+     "zone_type": "business"
+    },
+    {
+     "from": 7,
+     "to": 2,
+     "path": [
+      7,
+      2
+     ],
+     "travel_min": 1.594,
+     "distance_km": 0.797,
+     "arrive_min": 30.616,
+     "service_min": 2.5,
+     "depart_min": 33.116,
+     "delta": -5,
+     "load_after": 1,
+     "zone_type": "transport_hub"
+    },
+    {
+     "from": 2,
+     "to": 1,
+     "path": [
+      2,
+      1
+     ],
+     "travel_min": 1.324,
+     "distance_km": 0.993,
+     "arrive_min": 34.44,
+     "service_min": 0.5,
+     "depart_min": 34.94,
+     "delta": -1,
+     "load_after": 0,
+     "zone_type": "transport_hub"
+    }
+   ],
+   "finish_min": 34.94,
+   "distance_km": 13.564
+  },
+  {
+   "van": 1,
+   "start_node": 16,
+   "legs": [
+    {
+     "from": 16,
+     "to": 27,
+     "path": [
+      16,
+      17,
+      22,
+      27
+     ],
+     "travel_min": 7.723,
+     "distance_km": 3.341,
+     "arrive_min": 7.723,
+     "service_min": 3.0,
+     "depart_min": 10.723,
+     "delta": 6,
+     "load_after": 6,
+     "zone_type": "residential"
+    },
+    {
+     "from": 27,
+     "to": 20,
+     "path": [
+      27,
+      26,
+      25,
+      20
+     ],
+     "travel_min": 6.855,
+     "distance_km": 3.811,
+     "arrive_min": 17.579,
+     "service_min": 2.5,
+     "depart_min": 20.079,
+     "delta": -5,
+     "load_after": 1,
+     "zone_type": "university"
+    },
+    {
+     "from": 20,
+     "to": 10,
+     "path": [
+      20,
+      15,
+      10
+     ],
+     "travel_min": 3.228,
+     "distance_km": 2.421,
+     "arrive_min": 23.306,
+     "service_min": 3.0,
+     "depart_min": 26.306,
+     "delta": 6,
+     "load_after": 7,
+     "zone_type": "residential"
+    },
+    {
+     "from": 10,
+     "to": 0,
+     "path": [
+      10,
+      5,
+      0
+     ],
+     "travel_min": 2.531,
+     "distance_km": 1.898,
+     "arrive_min": 28.837,
+     "service_min": 2.0,
+     "depart_min": 30.837,
+     "delta": -4,
+     "load_after": 3,
+     "zone_type": "university"
+    },
+    {
+     "from": 0,
+     "to": 1,
+     "path": [
+      0,
+      1
+     ],
+     "travel_min": 1.62,
+     "distance_km": 1.215,
+     "arrive_min": 32.458,
+     "service_min": 1.5,
+     "depart_min": 33.958,
+     "delta": -3,
+     "load_after": 0,
+     "zone_type": "transport_hub"
+    },
+    {
+     "from": 1,
+     "to": 14,
+     "path": [
+      1,
+      2,
+      3,
+      8,
+      13,
+      14
+     ],
+     "travel_min": 8.518,
+     "distance_km": 5.713,
+     "arrive_min": 42.475,
+     "service_min": 2.0,
+     "depart_min": 44.475,
+     "delta": 4,
+     "load_after": 4,
+     "zone_type": "residential"
+    },
+    {
+     "from": 14,
+     "to": 19,
+     "path": [
+      14,
+      19
+     ],
+     "travel_min": 2.379,
+     "distance_km": 1.19,
+     "arrive_min": 46.855,
+     "service_min": 2.0,
+     "depart_min": 48.855,
+     "delta": 4,
+     "load_after": 8,
+     "zone_type": "residential"
+    },
+    {
+     "from": 19,
+     "to": 18,
+     "path": [
+      19,
+      18
+     ],
+     "travel_min": 1.492,
+     "distance_km": 1.119,
+     "arrive_min": 50.346,
+     "service_min": 2.0,
+     "depart_min": 52.346,
+     "delta": -4,
+     "load_after": 4,
+     "zone_type": "transport_hub"
+    },
+    {
+     "from": 18,
+     "to": 23,
+     "path": [
+      18,
+      23
+     ],
+     "travel_min": 1.25,
+     "distance_km": 0.937,
+     "arrive_min": 53.596,
+     "service_min": 2.0,
+     "depart_min": 55.596,
+     "delta": -4,
+     "load_after": 0,
+     "zone_type": "university"
+    }
+   ],
+   "finish_min": 55.596,
+   "distance_km": 21.646
+  }
+ ],
+ "simulation_with_blocks": {
+  "makespan_min": 55.6,
+  "total_distance_km": 35.209,
+  "van_finish_min": [
+   34.94,
+   55.6
+  ],
+  "balanced": true,
+  "all_done": true,
+  "replans": []
+ }
+}

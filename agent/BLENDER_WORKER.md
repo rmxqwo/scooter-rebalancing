@@ -30,6 +30,9 @@ soft light, gentle shadows, a calm palette with a few bright accents (trucks, sc
 | Official numbers for overlays | `results/metrics.json` |
 
 Coordinates in sim.json are **km**; in Blender use **1 unit = 10 m** (multiply km by 100), z up.
+**Readability rule (added after 053):** the city is ~10 km wide, so real-size objects vanish. Use a
+stylised scale — buildings ×4–6, trucks and scooters ×8–10, trees ×4 — and a camera that follows a truck
+for the middle of the video. A truck must be ≥ 25 px long in the wide shot at 1280×720.
 Use the `BLENDER` environment variable set by the runner, or `blender` on PATH, in headless mode:
 `"$BLENDER" -b -P <script.py> -- <args>`.
 

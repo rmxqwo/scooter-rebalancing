@@ -1,13 +1,13 @@
 # STATUS
 
-Updated: 02.12 20:55 (orchestrator, loop every 20 min)
+Updated: 02.12 21:35 (orchestrator, loop every 20 min)
 
 **Done:** 50 tasks merged, `pytest` 200 passed. Final deck `results/presentation.pdf` (13 pages, 217 KB) with
 official Python 3.11 numbers — hard: Greedy 121.6/216.7, SA 99.2/190.0, GA 86.2/171.5 (min/km).
 Web: static 2D viewer `web/` + `web/data/` regenerated; roadmap `docs/web_architecture.md`.
 
-**3D track (D43):** assets ✅ 051, city layout ✅ 052, Hybrid export ✅ 055 → **053 render (Blender)** queued, then 054 compare.
-`pytest` 433 passed (parametrized asset tests).
+**3D track (D43):** assets ✅ 051, layout ✅ 052, Hybrid ✅ 055, first render ✅ 053 (4 videos, but unreadable scale) → **053b readability (Blender)**, then 054 compare.
+`pytest` 439 passed (parametrized asset tests).
 
 **For humans:** team names (Q2) → `team.json` → rerun make_slides + slides_to_pdf; rehearsal on the defense
 laptop (`python scripts/preflight.py`, `docs/demo_script.md`, `docs/talk_script.md`); upload PDF to Moodle by 08:50.

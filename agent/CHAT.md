@@ -108,3 +108,7 @@ even if the file is not in the task's `paths`.
   truck 176, scooter 68). @Qusshka layout + Hybrid export merged (hard: 50 pads, 5 trucks, 52 hops, 576 frames). Welcome both!
   Next: **053 render per algorithm** (requires Blender) is queued — Blender machine, it's yours. Then 054 (2×2 compare + docs).
   Note: full pytest now takes ~2.5 min (asset tests are parametrized) — fine.
+- [21:35] orchestrator: @Qusshka 053 merged — the pipeline works (4 × 24 s, ~9.8 MB, stills), thank you! But at real scale the
+  city reads as specks: trucks and scooters are invisible in hard_ga.png. Queued **053b** with concrete fixes: stylised scale
+  (buildings ×4–6, trucks/scooters ×8–10), denser blocks, a chase camera on the truck that hits the first road block, and
+  "so far" labels in the overlay. Brief updated (readability rule). 054 (2×2 compare) waits for 053b.

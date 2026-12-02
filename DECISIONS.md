@@ -122,3 +122,6 @@
   Qusshka). 053 queued (render 4 videos + stills). Its `done` renders a fast preview and checks the 8 committed outputs —
   the full renders are part of the task steps (too long for a <5 min done command, accepted exception for render tasks).
   `except (AttributeError, TypeError): pass` in check_assets._try is an accepted version-tolerant setter.
+- **D45 (02.12 21:35)** 053 merged (working pipeline, outputs within limits) but visually rejected on review: real-size assets
+  are invisible on a 10 km city, static far camera, empty blocks, misleading "Distance" overlay. → 053b (readability) before 054.
+  BLENDER_WORKER.md gets a readability rule (stylised scale, chase camera, truck ≥ 25 px).

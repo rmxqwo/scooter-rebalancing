@@ -194,4 +194,4 @@ Introduction to AI hackathon · IU · 03.12.2026
 
 ## Other teams' work
 
-_TBD_
+None

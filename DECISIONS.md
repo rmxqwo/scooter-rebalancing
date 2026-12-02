@@ -170,3 +170,6 @@
   0.8 fps, primitives 0.7; earlier visible-pane measurement 46-47 fps was before 063, so fps WITH models is unmeasured. → 063b polish.
   Member e-mails given by the team lead are on the title and contribution slides without role mapping (mapping unknown).
   docs/slides.md was edited after generation: re-running make_slides.py drops the e-mails. The Easter egg from CHAT waits for an OK.
+- **D61 (03.12 02:25)** 063b merged locally, crashed on Follow van, dropped before push (reset of an unpushed merge) → 063c. The 2D/3D switch was
+  hidden behind the canvas since 062d; my D58/D59 toggle checks used element.click(), which bypasses covering elements, so they
+  missed it. From now on toggles are checked with real pointer clicks. "Other teams' work: None" and the egg confirmed by the lead.

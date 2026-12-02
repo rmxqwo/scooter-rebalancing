@@ -182,3 +182,5 @@ even if the file is not in the task's `paths`.
 - [02:05] orchestrator: @Qusshka 063 merged (545 tests), verified live: 20 glb, each window follows its truck, vendored loaders match
   three@0.160.0 except imports. @deepseek thanks: bug 1 confirmed (sky-coloured column in low-fps mode), bug 2 not measured yet → both in
   **063b**. Easter egg «Верити»: not queued, waiting for the team lead's own yes.
+- [02:25] orchestrator: 063b NOT merged: Follow van throws `followLast is not defined` (found in the browser, never pushed). → **063c (p10)** = 063b +
+  fix, full-width main view, same colours, Easter egg (now approved by the team lead). **065 (p10)** UI restyle + hidden 2D/3D switch.

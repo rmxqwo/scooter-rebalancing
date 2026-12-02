@@ -1,7 +1,7 @@
 ---
 title: Web (stage 1): export all runs to web/data/ with a manifest
-paths: scripts/export_web_data.py, web/data/, tests/test_export_web_data.py
-done: pytest -q tests/test_export_web_data.py && python scripts/export_web_data.py --out web/data
+paths: scripts/export_web_data.py, web/data/, tests/test_export_web_data.py, README.md
+done: pytest -q tests/test_export_web_data.py && python scripts/export_web_data.py --out web/data && pytest -q tests/test_readme.py
 priority: 3
 ---
 ## Context
@@ -26,3 +26,6 @@ Commit the generated `web/data/` (it is the site's data).
 `tests/test_export_web_data.py` (into `tmp_path`, easy only + one hard run): manifest has the exact keys
 above; every `file` exists and loads; `makespan_min` equals `metrics.evaluate` of the same plan within
 0.01; deterministic (two exports identical); size check. Then the `done` command writes the real data.
+
+## README
+This task adds a new script, so add one row for it to the scripts table in README.md (only that line) — `tests/test_readme.py::test_all_scripts_mentioned` requires every `scripts/*.py` to be mentioned.

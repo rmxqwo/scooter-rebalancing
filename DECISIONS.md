@@ -92,3 +92,6 @@
   simulation and any front-end. Stage 1 = static 2D viewer (047, vanilla JS + canvas, no build/CDN) +
   `web/data/` manifest export (049) → GitHub Pages / `python -m http.server`. Stages 2–4 (API, live
   WebSocket sessions, OSM scale + three.js) are planned in 048, not built before the defense.
+- **D37 (02.12 18:36)** 042 reverted (new script not in README; strict test from 025b) → 042b. Rule: any task adding
+  `scripts/*.py` also adds one README row; 036/049 got README.md in paths + test_readme in done. README overlap between
+  tasks is accepted (single-line inserts in one table; union-like conflicts resolved by the orchestrator at merge).

@@ -1,4 +1,4 @@
-"""Easter egg (task 063c): a plain low-poly ball outside the city, never picked."""
+"""Easter egg (task 063c): a smooth smiley ball outside the city, never picked."""
 from __future__ import annotations
 
 import shutil
@@ -20,7 +20,8 @@ def test_egg_module_has_no_textures_or_external_assets():
         assert banned not in js
 
 
-def test_egg_outside_bounds_facing_centre_and_not_pickable(tmp_path):
+@pytest.mark.parametrize("name", ["easy", "medium", "hard"])
+def test_egg_outside_bounds_facing_camera_and_in_frame(tmp_path, name):
     script = tmp_path / "egg.mjs"
     script.write_text(
         """
@@ -41,6 +42,7 @@ globalThis.requestAnimationFrame = () => 1;
 const base = pathToFileURL(process.argv[2]).href;
 const egg3d = await import(base.replace("view3d.js", "egg3d.js"));
 const city3d = await import(base.replace("view3d.js", "city3d.js"));
+const THREE = await import(base.replace("view3d.js", "../vendor/three/three.module.min.js"));
 const timeline = JSON.parse(readFileSync(process.argv[3], "utf8"));
 
 const egg = egg3d.makeEgg();
@@ -52,19 +54,39 @@ egg3d.placeEgg(egg, b);
 const outside = egg.position.x < b.minX || egg.position.x > b.maxX || egg.position.z < b.minZ || egg.position.z > b.maxZ;
 const behind = egg.position.z < b.minZ;
 const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
-const face = [Math.sin(egg.rotation.y), Math.cos(egg.rotation.y)];
-const to = [cx - egg.position.x, cz - egg.position.z];
-const cos = (face[0] * to[0] + face[1] * to[1]) / Math.hypot(...to);
-
-const THREE = await import(base.replace("view3d.js", "../vendor/three/three.module.min.js"));
-const cam = new THREE.PerspectiveCamera(50, 744 / 719, 1, 5000);
-cam.position.set(cx, 780 * Math.sin(Math.PI / 4), cz + 780 * Math.cos(Math.PI / 4));
-cam.lookAt(cx, 0, cz);
-cam.updateMatrixWorld(true);
-cam.updateProjectionMatrix();
-const ndc = new THREE.Vector3(egg.position.x, egg.userData.radius, egg.position.z).project(cam);
-const radiusRatio = egg.userData.radius / Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
-
+const head = egg.userData.head;
+const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(head.quaternion);
+const camPos = new THREE.Vector3(cx, 551, cz + 551);
+const R = egg.userData.radius;
+const centre = new THREE.Vector3(egg.position.x, R, egg.position.z);
+const cos = normal.dot(camPos.clone().sub(centre).normalize());
+let vmin = 1e9, vmax = 0;
+head.traverse((o) => {
+  if (!o.isMesh || o.geometry.type === "SphereGeometry") return;
+  const p = o.geometry.attributes.position;
+  for (let i = 0; i < p.count; i += 1) {
+    const d = Math.hypot(p.getX(i), p.getY(i), p.getZ(i)) / 12;
+    vmin = Math.min(vmin, d); vmax = Math.max(vmax, d);
+  }
+});
+const nearest = egg.position.z + R;
+const sizes = [[744, 719], [1120, 854]].map(([w, h]) => {
+  const c = new THREE.PerspectiveCamera(50, w / h, 1, 5000);
+  c.position.copy(camPos); c.lookAt(cx, 0, cz);
+  c.updateMatrixWorld(true); c.updateProjectionMatrix();
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  const right = new THREE.Vector3().setFromMatrixColumn(c.matrixWorld, 0);
+  const up = new THREE.Vector3().setFromMatrixColumn(c.matrixWorld, 1);
+  for (let i = 0; i < 360; i += 1) {
+    const a = (i / 360) * 2 * Math.PI;
+    const q = centre.clone().addScaledVector(right, R * Math.cos(a)).addScaledVector(up, R * Math.sin(a)).project(c);
+    const sx = (q.x + 1) / 2 * w, sy = (1 - q.y) / 2 * h;
+    x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+  }
+  const sw = [208, 12, 208 + 112, 12 + 40];
+  const hitsSwitch = x0 < sw[2] && x1 > sw[0] && y0 < sw[3] && y1 > sw[1];
+  return { w, h, top: y0, bottom: h - y1, left: x0, right: w - x1, hitsSwitch };
+});
 const view = await import(base);
 const root = mk("div");
 const api = view.mount(root);
@@ -74,21 +96,31 @@ const targets = new Set(built.roadMeshes);
 let inRoads = false;
 egg.traverse((o) => { if (targets.has(o)) inRoads = true; });
 api.dispose();
-console.log(JSON.stringify({ meshes, outside, behind, cos, inRoads, ndcX: ndc.x, ndcY: ndc.y, ndcZ: ndc.z, radiusRatio }));
+console.log(JSON.stringify({ meshes, outside, behind, cos, inRoads, vmin, vmax, nearest, minZ: b.minZ, sizes, radiusRatio: R / Math.max(b.maxX - b.minX, b.maxZ - b.minZ) }));
 """,
         encoding="utf-8",
     )
-    data = ROOT / "web" / "data" / "easy_ga.json"
+    data = ROOT / "web" / "data" / f"{name}_ga.json"
     result = subprocess.run(["node", str(script), str(APP / "view3d.js"), str(data)],
                             capture_output=True, text=True, timeout=120)
     assert result.returncode == 0, result.stderr
     out = __import__("json").loads(result.stdout.strip().splitlines()[-1])
-    assert out["meshes"] >= 4          # ball, two eyes, smile
+    assert out["meshes"] >= 7          # ball, two eyes, smile, two cheeks, glint
     assert out["outside"] is True
-    assert out["cos"] > 0.99
+    assert out["cos"] > 0.999
+    assert 0.99 <= out["vmin"] and out["vmax"] <= 1.06   # face parts hug the sphere
+    assert out["nearest"] < out["minZ"]                   # ball is clear of every node
     assert out["inRoads"] is False
     assert out["behind"] is True
-    assert 0.04 < out["radiusRatio"] < 0.06
-    assert abs(out["ndcX"]) < 0.5       # not under the van windows
-    assert abs(out["ndcY"]) < 0.75      # not under the 2D/3D switch
-    assert abs(out["ndcZ"]) < 1         # inside the frustum
+    assert abs(out["radiusRatio"] - 0.07) < 1e-6
+    for size in out["sizes"]:
+        assert size["top"] >= 8, size
+        assert size["bottom"] > 0 and size["left"] > 0 and size["right"] > 0, size
+        assert size["hitsSwitch"] is False, size
+
+
+def test_view_toggle_sits_right_after_overlay_buttons():
+    css = (APP / "app.css").read_text(encoding="utf-8")
+    block = css[css.index("#view-toggle {"):].split("}")[0]
+    assert "left: 208px" in block
+    assert "translateX" not in block

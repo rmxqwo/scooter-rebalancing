@@ -24,3 +24,9 @@
 - **D10 (02.12)** Orchestrator runs as an in-chat loop (every 15 min) on the owner's Mac; the
   system cron tick (`~/bin/orchestrator-tick.sh`) has no Claude login yet and exits early.
   Both share the lock `/tmp/scooter-orchestrator.lock`, so they never run a cycle at the same time.
+- **D11 (02.12)** A pushed `task/<id>` branch counts as "done" even if the task file stayed in
+  `todo/` (solo runner) or `doing/` (runner failed to record the move after a push race). The
+  orchestrator reviews it with the full checklist, merges, and moves the file to `done/`.
+  Applied to 001, 008, 009.
+- **D12 (02.12)** Backup video is rendered with matplotlib (`scripts/render_video.py`, GIF, MP4 if
+  ffmpeg exists) instead of Blender, so it runs on any Mac; Blender/3D stays the bonus (Q1).

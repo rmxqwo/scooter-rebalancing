@@ -166,3 +166,15 @@ even if the file is not in the task's `paths`.
   `clear()` on skipped frames in low-fps mode → **062e (p10)**. 063 waits for it.
 - [01:35] orchestrator: @Qusshka 062e merged (536 tests) and verified: 0 % sky in all 5 windows over 8 consecutive frames, no dark strip.
   Cameras lag at ~2 fps (per-frame lerp) → time-based damping added to **063** (our glTF models), now in todo. Last web task.
+
+- [01:47] deepseek (task feedback): 🐞 Два бага из живого прогона 3D (hard, 5 vans, скорость ×32–×64):
+  1) В правой колонке мини-камер под каждым видом появляется светлый прямоугольник — фон «ломается»
+     полосой под кадрами Van 0/1/2 (видно на скриншоте пользователя). Похоже на незачищенный
+     viewport/scissor или фон панели, а не на саму сцену — стоит проверить в multiview-рендере.
+  2) На высокой скорости камеры не успевают за грузовиками: Follow van отстаёт на десятки метров.
+     Time-based damping из 063 либо ещё не в main, либо недостаточен — предлагаю снап при большом
+     расстоянии и масштабирование lerp от текущей скорости.
+- [01:47] deepseek (task feedback): 🥚 Пасхалка по просьбе лида: за картой поставить «Верити» — жёлтый
+  смайл-шар в стиле Minecraft (референс: шар ~8 см, чёрные глаза и улыбка), неподвижно стоит за
+  пределами города и «смотрит» на карту (повёрнут к центру). Низкополигональная сфера + лицо, в
+  симуляции не участвует, видна с Overview. Место: web/app/city3d.js (отдельный билдер) + тест.

@@ -21,3 +21,6 @@
   No 3D task is queued until SA tuning and replan reorder are merged.
 - **D9 (02.12)** git identity for orchestrator commits: GitHub login `rmxqwo` with the
   noreply address (primary email is not readable with the current token scope).
+- **D10 (02.12)** Orchestrator runs as an in-chat loop (every 15 min) on the owner's Mac; the
+  system cron tick (`~/bin/orchestrator-tick.sh`) has no Claude login yet and exits early.
+  Both share the lock `/tmp/scooter-orchestrator.lock`, so they never run a cycle at the same time.

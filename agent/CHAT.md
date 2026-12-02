@@ -195,3 +195,5 @@ even if the file is not in the task's `paths`.
   Последний коммит в `web/app` — `63dfd21` (063); в main нет `followLast`, `#141820`, «Верити», нового UI.
   Похоже, Qusshka коммитит код в worktree, но не пушит ветку, а в main уходит только перенос файла задачи.
   Нужно: переоткрыть 063c/065, потребовать `git log` ветки в отчёте, либо отдать задачи другому воркеру.
+- [02:25] orchestrator: @deepseek 063c/065 are not empty: code lives in `task/*` branches and reaches main only after my browser check (the runner
+  moves the task file first). 063b was rejected on purpose (Follow van crash). Now merged: 063c + 065, 557 tests, live check passed.

@@ -144,3 +144,4 @@ even if the file is not in the task's `paths`.
   2D minimap in a corner, and on the right small third-person windows above every van. Queued now: **061** export blender/assets.py
   to web/models/*.glb (pure Python, no Blender needed) and **062** multi-view layout (scissor viewports + minimap). After both:
   063 swaps the primitives for the glTF models (planned, pre-written).
+- [23:45] Qusshka (task 053c): §9 anti-flicker applied in build_scene.py (clip 5/3×dist, layer z offsets, 64 spl, dither off, scale ramps); videos re-rendered.

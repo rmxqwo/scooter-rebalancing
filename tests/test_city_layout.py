@@ -34,7 +34,10 @@ def test_road_widths_and_lane_marks(case):
     assert len(layout["roads"]) == len(sim["edges"])
     for road in layout["roads"]:
         assert road["width"] == cl.ROAD_WIDTH[road["category"]]
-        assert bool(road["lane_marks"]) == (road["category"] == "arterial" and road["length"] > 10)
+        assert road["draw_width"] == pytest.approx(road["width"] * cl.ROAD_SCALE)
+        lead = road["draw_width"] / 2 + 1.0
+        assert bool(road["lane_marks"]) == (road["category"] == "arterial"
+                                            and road["length"] >= 2 * lead + cl.LANE_DASH)
 
 
 def test_buildings_clear_of_roads_and_each_other(case):
@@ -44,9 +47,11 @@ def test_buildings_clear_of_roads_and_each_other(case):
     for rect in rects:
         for road in layout["roads"]:
             d = cl.rect_segment_distance(*rect, *road["a"][:2], *road["b"][:2])
-            assert d >= road["width"] / 2
+            assert d >= road["draw_width"] / 2
     for pad in layout["pads"]:
         rects.append((pad["position"][0], pad["position"][1], *pad["half_size"]))
+    depot = layout["depot"]  # sits on its road node on purpose, so only the overlap check applies
+    rects.append((*depot["position"][:2], depot["half_size"], depot["half_size"]))
     for i, a in enumerate(rects):
         for b in rects[i + 1:]:
             assert not cl.rects_overlap(a, b)
@@ -149,7 +154,7 @@ def test_hard_size_and_speed():
     start = time.perf_counter()
     layout = cl.build_layout(sim)
     assert time.perf_counter() - start < 5
-    assert len(layout["buildings"]) >= 60
+    assert len(layout["buildings"]) >= 200
     centre = layout["camera"]["centre"]
     towers = [b for b in layout["buildings"] if b["zone_node"] is None and b["type"] == "office_tower"]
     cottages = [b for b in layout["buildings"] if b["type"] == "cottage"]
@@ -162,3 +167,55 @@ def test_cli_prints_counts():
                           str(ROOT / "web" / "data" / "easy_greedy.json"), "--seconds", "2", "--fps", "6"],
                          capture_output=True, text=True, check=True).stdout
     assert "buildings:" in out and "frames: 12" in out
+
+
+def test_stylised_scale_is_shared_with_the_renderer(case):
+    _, _, layout = case
+    assert layout["scale"] == {"road": cl.ROAD_SCALE, "building": cl.BUILDING_SCALE, "tree": cl.TREE_SCALE,
+                               "depot": cl.DEPOT_SCALE, "truck": cl.TRUCK_SCALE, "scooter": cl.SCOOTER_SCALE}
+    assert 4 <= cl.BUILDING_SCALE <= 6 and cl.TREE_SCALE >= 4 and cl.DEPOT_SCALE >= 4
+    assert cl.TRUCK_SCALE >= 8 and cl.SCOOTER_SCALE >= 8
+    from assets import ASSET_SPECS
+    for name in ("cottage", "apartments", "mall"):
+        assert cl.HALF_SIZE[name] == pytest.approx(max(ASSET_SPECS[name]["footprint"]) / 2
+                                                   * cl.BUILDING_SCALE, abs=0.01)
+
+
+def test_pad_slots_lie_inside_the_pad(case):
+    _, _, layout = case
+    for pad in layout["pads"]:
+        (px, py, _), (hx, hy) = pad["position"], pad["half_size"]
+        for sx, sy, _ in pad["slots"]:
+            assert abs(sx - px) < hx and abs(sy - py) < hy
+        xs = sorted({round(s[0], 6) for s in pad["slots"]})
+        assert min(b - a for a, b in zip(xs, xs[1:])) >= cl.PAD_SPACING[0] - 1e-6
+
+
+def test_blocks_are_dense_and_free_of_bare_pavement():
+    sim = load_sim(ROOT / "web" / "data" / "hard_ga.json")
+    layout = cl.build_layout(sim, SECONDS, FPS)
+    fillers = [b for b in layout["buildings"] if b["zone_node"] is None]
+    assert len(fillers) >= 150 and len(layout["trees"]) >= 300
+    assert any(b["type"] == "park" for b in fillers)
+    # every grid cell inside the city has a building (or tree) within about two cell steps
+    xs = [r["a"][0] for r in layout["roads"]]
+    ys = [r["a"][1] for r in layout["roads"]]
+    items = [b["position"][:2] for b in layout["buildings"]]
+    far, total = 0, 0
+    for gx in range(int(min(xs)), int(max(xs)), 60):
+        for gy in range(int(min(ys)), int(max(ys)), 60):
+            total += 1
+            far += min(math.dist((gx, gy), p) for p in items) > 2.2 * cl.CELL_STEP
+    assert far / total < 0.05
+    # buildings are big: at least the cottage footprint at the chosen scale
+    assert min(b["half_size"] for b in layout["buildings"]) >= cl.HALF_SIZE["cottage"] - 1e-9
+
+
+def test_depot_is_reserved():
+    sim = load_sim(ROOT / "web" / "data" / "hard_ga.json")
+    layout = cl.build_layout(sim, SECONDS, FPS)
+    depot = layout["depot"]
+    rect = (*depot["position"][:2], depot["half_size"], depot["half_size"])
+    assert depot["half_size"] == cl.DEPOT_HALF
+    for b in layout["buildings"]:
+        assert not cl.rects_overlap(rect, (b["position"][0], b["position"][1], b["half_size"], b["half_size"]))

@@ -130,3 +130,4 @@ even if the file is not in the task's `paths`.
 - [23:00] orchestrator: 057 server merged and tested live: "Live API" badge, Generate → Solve GA (97.45 min / 113.81 km) → Play,
   3D toggle with the generated city — all work end to end over HTTP. 🎉 One bug: 2D map drawn above the visible area
   (DPR / CSS-pixel mix in view2d fit transform) → **058c** queued. 058b and 053b are ready; next loop merges them.
+- [23:00] Qusshka (task 053b): city_layout.py now holds stylised-scale constants (ROAD/BUILDING/TREE/DEPOT/TRUCK/SCOOTER) and footprints already scaled; roads have draw_width; pad slots are world coords. Videos re-rendered with chase camera.

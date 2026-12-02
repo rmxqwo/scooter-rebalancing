@@ -22,15 +22,26 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from assets import ASSET_SPECS  # noqa: E402
 from scene_plan import VAN_COLORS, plan_scene  # noqa: E402
 
 UNITS_PER_KM = 100.0
 UNITS_PER_M = 0.1
 
+# Stylised scale (readability over realism): the city is ~9 km wide, so every asset is drawn
+# bigger than life. build_scene.py uses the same factors, and every footprint below already
+# includes them, so nothing drawn overlaps a road or a neighbour.
+ROAD_SCALE = 6.0
+BUILDING_SCALE = 5.0
+TREE_SCALE = 4.0
+DEPOT_SCALE = 4.0
+TRUCK_SCALE = 16.0
+SCOOTER_SCALE = 14.0
+
 ROAD_WIDTH = {"arterial": 1.2, "center": 1.0, "residential": 0.8}
 DEFAULT_ROAD_WIDTH = 0.8
-ROAD_MARGIN = 0.5
-BUILDING_GAP = 0.3
+ROAD_MARGIN = 1.2
+BUILDING_GAP = 1.5
 LANE_DASH = 3.0
 LANE_PERIOD = 8.0
 
@@ -45,24 +56,31 @@ ZONE_BUILDING = {
     "park": "park",
 }
 
-# asset -> half-size of its square footprint, in units
-HALF_SIZE = {
-    "cottage": 1.2, "two_storey": 1.4, "row_houses": 1.8, "apartments": 2.0,
-    "office_tower": 2.0, "mall": 3.0, "university": 3.0, "station": 2.6,
-    "cafe": 1.4, "park": 2.5,
-}
-TREE_HALF = 0.4
+PARK_HALF = 9.0
+
+
+def _native_half(name: str) -> float:
+    return max(ASSET_SPECS[name]["footprint"]) / 2
+
+
+# asset -> half-size of its (scaled) square footprint, in units
+HALF_SIZE = {name: round(_native_half(name) * BUILDING_SCALE, 2) for name in (
+    "cottage", "two_storey", "row_houses", "apartments", "office_tower", "mall", "university",
+    "station", "cafe")}
+HALF_SIZE["park"] = PARK_HALF
+TREE_HALF = round(_native_half("tree_round") * TREE_SCALE * 1.2, 2)
+DEPOT_HALF = round(_native_half("depot") * DEPOT_SCALE, 2)
 
 PAD_COLS, PAD_ROWS = 5, 3
-PAD_SPACING = 0.8
-PAD_HALF = (2.2, 1.4)
+PAD_SPACING = (2.8, 6.4)  # between scooter slots: across x, along y (scooters point along +y)
+PAD_HALF = ((PAD_COLS - 1) * PAD_SPACING[0] / 2 + 2.0, (PAD_ROWS - 1) * PAD_SPACING[1] / 2 + 3.2)
 MAX_VISIBLE = PAD_COLS * PAD_ROWS
 MAX_CARGO = 10
 MAX_HOP = 3
 
-CELL_STEP = 24.0
-MAX_FILLER = 450
-MAX_TREES = 400
+CELL_STEP = 34.0
+MAX_FILLER = 900
+MAX_TREES = 900
 
 
 # --------------------------------------------------------------------------- geometry
@@ -150,7 +168,7 @@ class _World:
     def road_clear(self, cx, cy, hx, hy, extra: float) -> bool:
         for i in self.road_grid.near(cx - hx - 4, cy - hy - 4, cx + hx + 4, cy + hy + 4):
             s = self.strips[i]
-            need = s["width"] / 2 + extra
+            need = s["draw_width"] / 2 + extra
             if rect_segment_distance(cx, cy, hx, hy, *s["a"][:2], *s["b"][:2]) < need:
                 return False
         return True
@@ -209,7 +227,7 @@ def road_strips(sim: dict) -> list[dict]:
         width = ROAD_WIDTH.get(edge["category"], DEFAULT_ROAD_WIDTH)
         marks = []
         if edge["category"] == "arterial" and length > 0:
-            lead = width + 1.0
+            lead = width * ROAD_SCALE / 2 + 1.0
             s = lead
             while s + LANE_DASH <= length - lead:
                 m = s + LANE_DASH / 2
@@ -220,17 +238,34 @@ def road_strips(sim: dict) -> list[dict]:
             "index": index, "u": edge["u"], "v": edge["v"], "category": edge["category"],
             "a": [ax, ay, 0.0], "b": [bx, by, 0.0],
             "centre": [(ax + bx) / 2, (ay + by) / 2, 0.0],
-            "length": length, "rotation": angle, "width": width, "lane_marks": marks,
+            "length": length, "rotation": angle, "width": width,
+            "draw_width": width * ROAD_SCALE, "lane_marks": marks,
         })
     return strips
 
 
 # --------------------------------------------------------------------------- zone sites
 
+def depot_position(sim: dict) -> tuple[float, float]:
+    """Where the trucks start: the exported depot node, else the first van position."""
+    nodes = _nodes(sim)
+    depot = sim.get("depot")
+    if isinstance(depot, int) and depot in nodes:
+        return nodes[depot]
+    van = sim["frames"][0]["vans"][0]
+    return van["x"] * UNITS_PER_KM, van["y"] * UNITS_PER_KM
+
+
+def _depot_rect(sim: dict) -> tuple:
+    x, y = depot_position(sim)
+    return (x, y, DEPOT_HALF, DEPOT_HALF)
+
+
 def _zone_sites(sim: dict, strips: list[dict]) -> tuple[list[dict], _World]:
     """Place pad + building for every zone (deterministic, seed independent)."""
     nodes = _nodes(sim)
     world = _World(strips)
+    world.add_rect(_depot_rect(sim))
     incident: dict[int, list[float]] = {}
     for s in strips:
         incident.setdefault(s["u"], []).append(s["rotation"])
@@ -250,23 +285,23 @@ def _zone_sites(sim: dict, strips: list[dict]) -> tuple[list[dict], _World]:
 
         angles = sorted((2 * math.pi * k / 16 for k in range(16)), key=lambda a: -gap_score(a))
         site = None
-        for dist_cap, extra in ((16.0, ROAD_MARGIN), (30.0, 0.1)):
+        for dist_cap, extra in ((70.0, ROAD_MARGIN), (140.0, 0.2)):
             for angle in angles:
                 ux, uy = math.cos(angle), math.sin(angle)
-                d = 2.0
+                d = 6.0
                 while d <= dist_cap and site is None:
                     pad = (nx + ux * d, ny + uy * d, *PAD_HALF)
                     if world.road_clear(*pad, extra) and world.rect_clear(pad, BUILDING_GAP):
                         reach = abs(ux) * PAD_HALF[0] + abs(uy) * PAD_HALF[1]
                         g = BUILDING_GAP
-                        while g <= 3.0 and site is None:
+                        while g <= 12.0 and site is None:
                             r = reach + bh + g
                             b = (pad[0] + ux * r, pad[1] + uy * r, bh, bh)
                             if (world.road_clear(*b, extra) and world.rect_clear(b, BUILDING_GAP)
                                     and not rects_overlap(b, pad, BUILDING_GAP)):
                                 site = (pad, b, angle)
-                            g += 0.5
-                    d += 0.5
+                            g += 1.0
+                    d += 2.0
                 if site:
                     break
             if site:
@@ -282,12 +317,32 @@ def _zone_sites(sim: dict, strips: list[dict]) -> tuple[list[dict], _World]:
 
 # --------------------------------------------------------------------------- buildings
 
+FILLER_FILL = 0.8  # share of grid cells that get a building in the first pass
+
+
+def _filler_kind(rng: random.Random, near: float) -> str:
+    roll = rng.random()
+    if roll < 0.07:
+        return "park"
+    roll = rng.random()
+    if near < 0.3:
+        return "office_tower" if roll < 0.55 else "apartments"
+    if near < 0.65:
+        return "row_houses" if roll < 0.4 else ("apartments" if roll < 0.75 else "two_storey")
+    return "two_storey" if roll < 0.5 else ("cottage" if roll < 0.8 else "row_houses")
+
+
 def building_lots(sim: dict, seed: int = 0, max_buildings: int = MAX_FILLER,
                   max_trees: int = MAX_TREES) -> list[dict]:
-    """Buildings (`kind == "building"`) and trees (`kind == "tree"`), no overlaps."""
+    """Buildings (`kind == "building"`, `park` included) and trees (`kind == "tree"`), no overlaps.
+
+    Pavement belongs under buildings only; everything else is grass with trees. Sizes are
+    already scaled by BUILDING_SCALE / TREE_SCALE.
+    """
     rng = random.Random(seed)
     strips = road_strips(sim)
     sites, world = _zone_sites(sim, strips)
+    base = list(world.rects)
     nodes = _nodes(sim)
     xs = [p[0] for p in nodes.values()]
     ys = [p[1] for p in nodes.values()]
@@ -307,6 +362,17 @@ def building_lots(sim: dict, seed: int = 0, max_buildings: int = MAX_FILLER,
 
     margin = CELL_STEP
     fillers: list[tuple] = []
+
+    def try_filler(px, py, kind, variant) -> bool:
+        h = HALF_SIZE[kind]
+        rect = (px, py, h, h)
+        if world.road_clear(*rect, ROAD_MARGIN) and world.rect_clear(rect, BUILDING_GAP):
+            world.add_rect(rect)
+            fillers.append((px, py, h, kind, variant))
+            return True
+        return False
+
+    missed: list[tuple] = []
     y = min(ys) - margin
     while y <= max(ys) + margin:
         x = min(xs) - margin
@@ -314,28 +380,27 @@ def building_lots(sim: dict, seed: int = 0, max_buildings: int = MAX_FILLER,
             px = x + rng.uniform(-0.2, 0.2) * CELL_STEP
             py = y + rng.uniform(-0.2, 0.2) * CELL_STEP
             near = math.hypot(px - cx0, py - cy0) / radius
-            roll = rng.random()
-            if near < 0.3:
-                kind = "office_tower" if roll < 0.6 else "apartments"
-            elif near < 0.65:
-                kind = "two_storey" if roll < 0.45 else ("row_houses" if roll < 0.8 else "apartments")
+            kind = _filler_kind(rng, near)
+            variant = rng.randrange(4)
+            if rng.random() < FILLER_FILL:
+                if not try_filler(px, py, kind, variant):
+                    missed.append((px, py, variant))
             else:
-                kind = "cottage" if roll < 0.75 else "two_storey"
-            h = HALF_SIZE[kind]
-            rect = (px, py, h, h)
-            if world.road_clear(*rect, ROAD_MARGIN) and world.rect_clear(rect, BUILDING_GAP):
-                world.add_rect(rect)
-                fillers.append((px, py, h, kind, rng.randrange(4)))
+                missed.append((px, py, variant))
             x += CELL_STEP
         y += CELL_STEP
+    # second pass: small buildings in cells the first pass left empty, so blocks do not stay bare
+    for px, py, variant in missed:
+        for kind in ("two_storey", "cottage"):
+            if try_filler(px, py, kind, variant):
+                break
 
     if len(fillers) > max_buildings:
         fillers = sorted(rng.sample(fillers, max_buildings))
     # rebuild the occupancy so trees only see surviving buildings
     world.rects, world.rect_grid = [], _Grid()
-    for site in sites:
-        world.add_rect(site["pad"])
-        world.add_rect(site["building"])
+    for rect in base:
+        world.add_rect(rect)
     for px, py, h, kind, variant in fillers:
         world.add_rect((px, py, h, h))
         angle = world.nearest_road_angle(px, py)
@@ -350,7 +415,7 @@ def building_lots(sim: dict, seed: int = 0, max_buildings: int = MAX_FILLER,
 
     def try_tree(tx: float, ty: float) -> None:
         rect = (tx, ty, TREE_HALF, TREE_HALF)
-        if world.road_clear(*rect, 0.3) and world.rect_clear(rect, 0.1):
+        if world.road_clear(*rect, 0.6) and world.rect_clear(rect, 0.4):
             world.add_rect(rect)
             trees.append({
                 "kind": "tree", "type": "pine" if rng.random() < 0.5 else "round",
@@ -359,22 +424,18 @@ def building_lots(sim: dict, seed: int = 0, max_buildings: int = MAX_FILLER,
                 "scale": round(rng.uniform(0.8, 1.2), 3),
             })
 
-    for site in sites:
-        if site["kind"] == "park":
-            bx, by, h, _ = site["building"]
-            for k in range(8):
-                a = 2 * math.pi * k / 8
-                try_tree(bx + math.cos(a) * (h + 0.9), by + math.sin(a) * (h + 0.9))
+    step = CELL_STEP / 2
     y = min(ys) - margin
     while y <= max(ys) + margin and len(trees) < max_trees:
         x = min(xs) - margin
         while x <= max(xs) + margin and len(trees) < max_trees:
-            px = x + CELL_STEP / 2 + rng.uniform(-0.3, 0.3) * CELL_STEP
-            py = y + CELL_STEP / 2 + rng.uniform(-0.3, 0.3) * CELL_STEP
-            if math.hypot(px - cx0, py - cy0) / radius > 0.55 or rng.random() < 0.2:
+            px = x + step / 2 + rng.uniform(-0.3, 0.3) * step
+            py = y + step / 2 + rng.uniform(-0.3, 0.3) * step
+            outer = math.hypot(px - cx0, py - cy0) / radius > 0.55
+            if rng.random() < (0.55 if outer else 0.3):
                 try_tree(px, py)
-            x += CELL_STEP / 2
-        y += CELL_STEP / 2
+            x += step
+        y += step
     return lots + trees
 
 
@@ -392,8 +453,8 @@ def zone_pads(sim: dict, seconds: int = 24, fps: int = 24) -> list[dict]:
         slots = []
         for row in range(PAD_ROWS):
             for col in range(PAD_COLS):
-                slots.append([px + (col - (PAD_COLS - 1) / 2) * PAD_SPACING,
-                              py + (row - (PAD_ROWS - 1) / 2) * PAD_SPACING, 0.0])
+                slots.append([px + (col - (PAD_COLS - 1) / 2) * PAD_SPACING[0],
+                              py + (row - (PAD_ROWS - 1) / 2) * PAD_SPACING[1], 0.0])
         key = str(zone["node"])
         counts = [sim["frames"][k]["zones"].get(key, 0) for k in index]
         rings = ["surplus" if c > zone["target"] else "deficit" if c < zone["target"] else "balanced"
@@ -511,9 +572,10 @@ def build_layout(sim: dict, seconds: int = 24, fps: int = 24, seed: int = 0) -> 
                    "radius": camera["radius"] * UNITS_PER_M,
                    "height": camera["height"] * UNITS_PER_M},
         "blocked": [frame["blocked"] for frame in plan["frames"]],
-        "depot": plan["objects"]["depot"] and {
-            "node": plan["objects"]["depot"]["node"],
-            "position": [c * UNITS_PER_M for c in plan["objects"]["depot"]["position"]]},
+        "depot": {"node": (plan["objects"]["depot"] or {}).get("node"),
+                  "position": [*depot_position(sim), 0.0], "half_size": DEPOT_HALF},
+        "scale": {"road": ROAD_SCALE, "building": BUILDING_SCALE, "tree": TREE_SCALE,
+                  "depot": DEPOT_SCALE, "truck": TRUCK_SCALE, "scooter": SCOOTER_SCALE},
     }
 
 

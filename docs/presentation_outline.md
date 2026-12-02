@@ -57,9 +57,9 @@ the tables from `results/summary.md`.
   field-realistic.
 * Traffic is constant within a slot: one travel-time matrix per run ignores
   the transition between slots (e.g. the 7:00 morning jump).
-* Replanning only re-routes around a block. The `reorders` column is 0 in all
-  9 runs, so the stop-reordering fallback never fires and the visit order is
-  never improved after a block.
+* Replanning only re-routes around a block by default. Stop reordering
+  (`reorders`) fires 0 times in all 9 official runs: these plans already have a
+  locally optimal visit order, so a block changes the path but never the order.
 * The SA vs GA gap is inconsistent: on `easy` GA beats Greedy by only 2% on
   makespan (56.7 min vs 55.6 min) and loses to SA by 12% (49.1 min), while on
   `hard` GA is ahead of SA by 13% (86.2 min vs 98.9 min).

@@ -22,8 +22,8 @@
    39.052
   ]
  },
- "runtime_ms": 1249.6,
- "matrix_ms": 9.51,
+ "runtime_ms": 1159.71,
+ "matrix_ms": 8.96,
  "plan": [
   [
    {
@@ -1410,7 +1410,7 @@
      47,
      57
     ],
-    "ms": 0.014,
+    "ms": 0.018,
     "expanded": 10,
     "ok": true,
     "new_path": [

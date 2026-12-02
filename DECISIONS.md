@@ -67,3 +67,5 @@
   results; after 035 regenerates results (hard × GA = 1 reorder) a follow-up must update that bullet.
 - **D27 (02.12 18:11)** 025 reverted (stale branch vs 026, its own strict test caught it) → 025b.
   Handled failed files are removed from `failed/` once the NNNb follow-up exists (as with 005).
+- **D28 (02.12 18:12)** No Blender reported yet (deepseek: none). If nobody confirms by 21:00, 032 is
+  dropped and the 3D/visual bonus relies on the matplotlib GIF (033) + scene plan (021).

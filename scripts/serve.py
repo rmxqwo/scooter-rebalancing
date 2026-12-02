@@ -24,6 +24,8 @@ from rebalance import service  # noqa: E402
 
 MAX_BODY = 2 * 1024 * 1024  # 2 MB
 JSON_ERROR_FIELDS = {"extra_events": 422}
+CACHEABLE_MAX_AGE = 3600  # /vendor/ and .glb: rarely change
+DEV_MODE = False  # --dev: no-store for static files too
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -51,6 +53,18 @@ class Handler(SimpleHTTPRequestHandler):
     def _log(self, status: int, started: float) -> None:
         elapsed = (time.perf_counter() - started) * 1000
         sys.stderr.write(f"[serve] {self.command} {self.path} {status} {elapsed:.1f}ms\n")
+
+    def _cache_policy(self) -> str:
+        path = urlparse(self.path).path
+        if path.startswith("/api/"):
+            return "no-store"
+        if path.startswith("/vendor/") or path.lower().endswith(".glb"):
+            return f"public, max-age={CACHEABLE_MAX_AGE}"
+        return "no-store" if DEV_MODE else "no-cache"
+
+    def end_headers(self) -> None:
+        self.send_header("Cache-Control", self._cache_policy())
+        super().end_headers()
 
     def _send_json(self, status: int, payload: dict) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -169,7 +183,11 @@ def main() -> int:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--open", action="store_true", help="open the app in a browser")
+    parser.add_argument("--dev", action="store_true",
+                        help="send Cache-Control: no-store for static files")
     args = parser.parse_args()
+    global DEV_MODE
+    DEV_MODE = args.dev
 
     server = build_server(args.host, args.port)
     url = f"http://{args.host}:{args.port}/app/"

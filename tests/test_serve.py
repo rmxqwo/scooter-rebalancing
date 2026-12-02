@@ -167,3 +167,28 @@ def test_static_files_and_mime_types():
 
     status, _, _ = get("/../src/rebalance/service.py")
     assert status == 404
+
+
+def _headers(path, extra=None):
+    request = urllib.request.Request(BASE + path, headers=extra or {})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.status, response.headers
+    except urllib.error.HTTPError as error:
+        return error.code, error.headers
+
+
+def test_cache_control_headers():
+    _, headers = _headers("/app/app.js")
+    assert "no-cache" in headers["Cache-Control"] or "no-store" in headers["Cache-Control"]
+
+    _, headers = _headers("/vendor/three/three.module.min.js")
+    assert "max-age" in headers["Cache-Control"]
+
+    _, headers = _headers("/api/health")
+    assert "no-store" in headers["Cache-Control"]
+
+    status, headers = _headers("/app/app.js")
+    assert status == 200
+    status, _ = _headers("/app/app.js", {"If-Modified-Since": headers["Last-Modified"]})
+    assert status in (200, 304)

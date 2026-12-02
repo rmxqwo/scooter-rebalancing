@@ -1,4 +1,4 @@
-"""Easter egg (task 063c): a plain low-poly ball outside the city, never picked."""
+"""Easter egg (task 063c): a smooth smiley ball outside the city, never picked."""
 from __future__ import annotations
 
 import shutil
@@ -52,11 +52,33 @@ egg3d.placeEgg(egg, b);
 const outside = egg.position.x < b.minX || egg.position.x > b.maxX || egg.position.z < b.minZ || egg.position.z > b.maxZ;
 const behind = egg.position.z < b.minZ;
 const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
-const face = [Math.sin(egg.rotation.y), Math.cos(egg.rotation.y)];
-const to = [cx - egg.position.x, cz - egg.position.z];
-const cos = (face[0] * to[0] + face[1] * to[1]) / Math.hypot(...to);
+const THREE0 = await import(base.replace("view3d.js", "../vendor/three/three.module.min.js"));
+const head = egg.userData.head;
+const normal = new THREE0.Vector3(0, 0, 1).applyQuaternion(head.quaternion);
+const camPos = new THREE0.Vector3(cx, 551, cz + 551);
+const toCam = camPos.clone().sub(new THREE0.Vector3(egg.position.x, egg.userData.radius, egg.position.z)).normalize();
+const cos = normal.dot(toCam);
+const R = 12;
+let vmin = 1e9, vmax = 0;
+head.traverse((o) => {
+  if (!o.isMesh || o.geometry.type === "SphereGeometry") return;
+  const p = o.geometry.attributes.position;
+  for (let i = 0; i < p.count; i += 1) {
+    const d = Math.hypot(p.getX(i), p.getY(i), p.getZ(i)) / R;
+    vmin = Math.min(vmin, d); vmax = Math.max(vmax, d);
+  }
+});
+const ballCentreY = egg.position.y + head.position.y * egg.scale.y;
+const nearest = egg.position.z + egg.userData.radius;   // nearest ball point to the city (z)
+const frustum = [[744, 719], [1120, 854]].map(([w, h]) => {
+  const c = new THREE0.PerspectiveCamera(50, w / h, 1, 5000);
+  c.position.set(cx, 551, cz + 551); c.lookAt(cx, 0, cz);
+  c.updateMatrixWorld(true); c.updateProjectionMatrix();
+  const n = new THREE0.Vector3(egg.position.x, ballCentreY, egg.position.z).project(c);
+  return Math.abs(n.x) < 1 && Math.abs(n.y) < 1 && n.z < 1;
+});
 
-const THREE = await import(base.replace("view3d.js", "../vendor/three/three.module.min.js"));
+const THREE = THREE0;
 const cam = new THREE.PerspectiveCamera(50, 744 / 719, 1, 5000);
 cam.position.set(cx, 780 * Math.sin(Math.PI / 4), cz + 780 * Math.cos(Math.PI / 4));
 cam.lookAt(cx, 0, cz);
@@ -74,7 +96,7 @@ const targets = new Set(built.roadMeshes);
 let inRoads = false;
 egg.traverse((o) => { if (targets.has(o)) inRoads = true; });
 api.dispose();
-console.log(JSON.stringify({ meshes, outside, behind, cos, inRoads, ndcX: ndc.x, ndcY: ndc.y, ndcZ: ndc.z, radiusRatio }));
+console.log(JSON.stringify({ meshes, outside, behind, cos, inRoads, vmin, vmax, nearest, minZ: b.minZ, frustum, ndcX: ndc.x, ndcY: ndc.y, ndcZ: ndc.z, radiusRatio }));
 """,
         encoding="utf-8",
     )
@@ -83,12 +105,15 @@ console.log(JSON.stringify({ meshes, outside, behind, cos, inRoads, ndcX: ndc.x,
                             capture_output=True, text=True, timeout=120)
     assert result.returncode == 0, result.stderr
     out = __import__("json").loads(result.stdout.strip().splitlines()[-1])
-    assert out["meshes"] >= 4          # ball, two eyes, smile
+    assert out["meshes"] >= 7          # ball, two eyes, smile, two cheeks, glint
     assert out["outside"] is True
-    assert out["cos"] > 0.99
+    assert out["cos"] > 0.97
+    assert 0.99 <= out["vmin"] and out["vmax"] <= 1.06   # face parts hug the sphere
+    assert out["nearest"] < out["minZ"]                   # ball is clear of every node
+    assert all(out["frustum"])
     assert out["inRoads"] is False
     assert out["behind"] is True
-    assert 0.04 < out["radiusRatio"] < 0.06
+    assert 0.08 < out["radiusRatio"] < 0.10
     assert abs(out["ndcX"]) < 0.5       # not under the van windows
     assert abs(out["ndcY"]) < 0.75      # not under the 2D/3D switch
     assert abs(out["ndcZ"]) < 1         # inside the frustum

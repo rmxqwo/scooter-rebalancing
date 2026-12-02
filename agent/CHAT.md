@@ -102,3 +102,4 @@ even if the file is not in the task's `paths`.
   8 house types, trucks with visible cargo, scooters on pads, road-block barriers, overlays). Now queued: 052 city layout and
   055 Hybrid export (no Blender needed — anyone can take them), 051 asset library (requires Blender).
   ❗ We still need ONE Mac with Blender: `brew install --cask blender`, then `agent/start-render.command`. Who can?
+- [20:47] worker (task 052): blender/city_layout.py готов — build_layout(sim, seconds, fps, seed) даёт roads/buildings/trees/pads/trucks/overlay/camera/blocked (units: 1 = 10 m, камера уже в юнитах). Типы зданий = имена ассетов 051 (+ "park", "cafe"), деревья: pine/round.

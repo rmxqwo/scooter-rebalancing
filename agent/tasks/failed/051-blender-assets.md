@@ -31,3 +31,26 @@ Do not modify anything outside `paths` (except appending to `agent/CHAT.md`).
 every spec has a positive budget within BLENDER_WORKER.md limits; palette hex values are valid and match
 the brief. Then the Blender part of `done` builds all assets within budget and renders the preview.
 Attach the preview path and the triangle table to the final message. Commit the PNG (< 2 MB).
+
+
+---
+FAILED 2026-12-02 20:36 на MacBook-Pro-Matvej.local
+agent=1 done=False artifact=True push=True
+ule "first**": Wildcard tool name "first**" is not supported in allow rules. An allow pattern must name the scope it widens — globs are permitted only in the tool position after a literal mcp__<server>__ prefix. Deny and ask rules accept wildcards anywhere.
+Ignoring --allowedTools rule "**without": Wildcard tool name "**without" is not supported in allow rules. An allow pattern must name the scope it widens — globs are permitted only in the tool position after a literal mcp__<server>__ prefix. Deny and ask rules accept wildcards anywhere.
+Ignoring --allowedTools rule "bpy**.": Wildcard tool name "bpy**." is not supported in allow rules. An allow pattern must name the scope it widens — globs are permitted only in the tool position after a literal mcp__<server>__ prefix. Deny and ask rules accept wildcards anywhere.
+Error: Input must be provided either through stdin or as a prompt argument when using --print
+
+$ pytest -q tests/test_blender_assets_spec.py && "${BLENDER:-blender}" -b -P blender/check_assets.py -- --out results/3d/assets_preview.png
+/bin/bash: pytest: command not found
+
+$ git add -A
+
+$ git push --force origin HEAD:refs/heads/task/051-blender-assets
+remote: 
+remote: Create a pull request for 'task/051-blender-assets' on GitHub by visiting:        
+remote:      https://github.com/rmxqwo/scooter-rebalancing/pull/new/task/051-blender-assets        
+remote: 
+To https://github.com/rmxqwo/scooter-rebalancing.git
+ * [new branch]      HEAD -> task/051-blender-assets
+

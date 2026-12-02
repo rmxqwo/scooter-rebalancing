@@ -67,8 +67,6 @@ export function mount(container) {
       canvas.width = bw;
       canvas.height = bh;
     }
-    canvas.style.width = `${cssW}px`;
-    canvas.style.height = `${cssH}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { width: cssW, height: cssH };
   }

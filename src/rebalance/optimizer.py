@@ -78,6 +78,29 @@ class OptResult:
 
 
 # =============================================================== Simulated Annealing
+def _rand_below(rng: random.Random, n: int) -> int:
+    """Index in [0, n) that depends only on `random()`, not on `randrange()`.
+
+    CPython changed the internal consumption of `randrange`/`sample` between 3.9
+    and 3.11, which made SA produce different plans for the same seed. Mersenne
+    Twister `random()` is stable across versions, so SA now derives every index
+    from it and stays reproducible on any supported Python.
+    """
+    return int(rng.random() * n) if n > 0 else 0
+
+
+def _pick(rng: random.Random, items: list):
+    return items[_rand_below(rng, len(items))]
+
+
+def _two_distinct(rng: random.Random, n: int) -> tuple[int, int]:
+    first = _rand_below(rng, n)
+    second = _rand_below(rng, n - 1)
+    if second >= first:
+        second += 1
+    return first, second
+
+
 def _neighbor(routes: Routes, rng: random.Random) -> Routes:
     """Random move: swap / relocate / move-between-vans / swap-between / 2-opt."""
     new = [list(r) for r in routes]
@@ -85,25 +108,25 @@ def _neighbor(routes: Routes, rng: random.Random) -> Routes:
     if not non_empty:
         return new
     move = rng.random()
-    a = rng.choice(non_empty)
+    a = _pick(rng, non_empty)
     ra = new[a]
     if move < 0.25 and len(ra) >= 2:                       # swap inside a route
-        i, j = rng.sample(range(len(ra)), 2)
+        i, j = _two_distinct(rng, len(ra))
         ra[i], ra[j] = ra[j], ra[i]
     elif move < 0.45 and len(ra) >= 2:                     # relocate inside a route
-        s = ra.pop(rng.randrange(len(ra)))
-        ra.insert(rng.randrange(len(ra) + 1), s)
+        s = ra.pop(_rand_below(rng, len(ra)))
+        ra.insert(_rand_below(rng, len(ra) + 1), s)
     elif move < 0.65 and len(new) > 1:                     # move stop to another van
-        b = rng.choice([k for k in range(len(new)) if k != a])
-        s = ra.pop(rng.randrange(len(ra)))
-        new[b].insert(rng.randrange(len(new[b]) + 1), s)
+        b = _pick(rng, [k for k in range(len(new)) if k != a])
+        s = ra.pop(_rand_below(rng, len(ra)))
+        new[b].insert(_rand_below(rng, len(new[b]) + 1), s)
     elif move < 0.8 and len(new) > 1:                      # swap stops between vans
-        b = rng.choice([k for k in range(len(new)) if k != a])
+        b = _pick(rng, [k for k in range(len(new)) if k != a])
         if new[b]:
-            i, j = rng.randrange(len(ra)), rng.randrange(len(new[b]))
+            i, j = _rand_below(rng, len(ra)), _rand_below(rng, len(new[b]))
             ra[i], new[b][j] = new[b][j], ra[i]
     elif len(ra) >= 3:                                     # 2-opt: reverse a segment
-        i, j = sorted(rng.sample(range(len(ra)), 2))
+        i, j = sorted(_two_distinct(rng, len(ra)))
         ra[i:j + 1] = reversed(ra[i:j + 1])
     return new
 
@@ -128,7 +151,10 @@ def initial_temperature(scenario: Scenario, matrix: TravelMatrix, plan: Routes,
     if not deltas:
         return max(1e-6, 0.01 * base)
     mean_delta = sum(deltas) / len(deltas)
-    return max(1e-6, mean_delta / -math.log(p0))
+    # Safety cap: never hotter than 5% of the plan cost (the pre-tuning default).
+    # The sampled mean is noisy on heavy-tailed neighbourhoods and a too-hot start
+    # turns SA into a random walk (hard cost 274 vs 240 at the capped temperature).
+    return max(1e-6, min(mean_delta / -math.log(p0), 0.05 * base))
 
 
 def simulated_annealing(scenario: Scenario, matrix: TravelMatrix, *, seed: int = 0,
@@ -147,8 +173,13 @@ def simulated_annealing(scenario: Scenario, matrix: TravelMatrix, *, seed: int =
     cur = initial or greedy_allocate(scenario, matrix)
     cur_cost, _ = objective(scenario, cur, matrix, lam)
     best, best_cost = cur, cur_cost
-    T0 = t_start if t_start is not None else initial_temperature(
-        scenario, matrix, cur, lam, rng, p0=p0)
+    if t_start is not None:
+        T0 = t_start
+    else:
+        # Separate stream for the calibration samples: the annealing stream must not
+        # depend on how many samples were drawn (that made seeds non-comparable).
+        calibration = random.Random((seed << 1) ^ 0x5EED)
+        T0 = initial_temperature(scenario, matrix, cur, lam, calibration, p0=p0)
     T = T0
     alpha = (t_end / T) ** (1.0 / max(1, iterations))
     stall_limit = max(1, iterations // 5)

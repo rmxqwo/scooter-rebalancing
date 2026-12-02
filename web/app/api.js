@@ -79,7 +79,9 @@ export function compare(scenario, algos, seed = 0, budget = "fast") {
 
 // ------------------------------------------------------------------ demo mode
 
-export async function loadManifest(url = "data/index.json") {
+const DATA_ROOT = new URL("../data/", import.meta.url);
+
+export async function loadManifest(url = new URL("index.json", DATA_ROOT)) {
   try {
     const response = await fetch(url, { cache: "no-cache" });
     if (!response.ok) return null;
@@ -91,7 +93,8 @@ export async function loadManifest(url = "data/index.json") {
 }
 
 export async function loadDemoTimeline(file) {
-  const response = await fetch(`data/${file}`, { cache: "no-cache" });
-  if (!response.ok) throw new ApiError(`cannot load data/${file}: HTTP ${response.status}`);
+  const url = new URL(encodeURIComponent(file), DATA_ROOT);
+  const response = await fetch(url, { cache: "no-cache" });
+  if (!response.ok) throw new ApiError(`cannot load ${url.pathname}: HTTP ${response.status}`);
   return response.json();
 }

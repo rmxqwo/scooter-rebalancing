@@ -253,6 +253,9 @@ async function init() {
   view = mount2d(els.view);
   view.onRoadClick(onRoadClick);
 
+  els.viewToggle.hidden = true;
+  import("./view3d.js").then(() => { els.viewToggle.hidden = false; }, () => {});
+
   els.imbalance.addEventListener("input", () => { els.imbalanceValue.textContent = Number(els.imbalance.value).toFixed(2); });
   els.dice.addEventListener("click", () => { els.seed.value = String(Math.floor(Math.random() * 100000)); });
   els.generate.addEventListener("click", onGenerate);
@@ -308,6 +311,10 @@ async function init() {
     });
   } catch {
     setStatus(false);
+    const hint = document.createElement("span");
+    hint.className = "hint";
+    hint.textContent = "Start `python scripts/serve.py` for generation";
+    els.status.insertAdjacentElement("afterend", hint);
     els.generate.disabled = true;
     els.solve.disabled = true;
     els.compare.disabled = true;

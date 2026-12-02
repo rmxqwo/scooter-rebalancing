@@ -52,6 +52,7 @@ python -m rebalance simulate benchmarks/easy.json results/plan.json --reoptimize
 | `scripts/demo_scenario.py` | scripted defence scenario: hard + GA, live block, fresh Greedy run | `results/demo_scenario/` (see `docs/demo_script.md`) |
 | `scripts/render_video.py` | matplotlib backup video of the simulation (GIF/MP4) if the live demo fails | `results/demo.gif` |
 | `scripts/export_sim.py` | export the simulation timeline as JSON for external render tools | sim JSON (format: `docs/sim_json_format.md`) |
+| `scripts/export_web_data.py` | export compact replays and a manifest for the static viewer | `web/data/` |
 | `scripts/make_slides.py` | Marp presentation from `results/metrics.json` + the outline | `docs/slides.md` |
 | `scripts/slides_to_pdf.py` | render `docs/slides.md` into a 16:9 PDF with matplotlib (no Marp/Node) | `results/presentation.pdf` |
 | `scripts/contrib_report.py` | per-author and per-task contribution report from git history | `results/contributions.md` |

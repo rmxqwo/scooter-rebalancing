@@ -82,3 +82,6 @@
 - **D33 (02.12 18:27)** Analysis artifacts merged (041). Honesty rule for slides/Q&A: official numbers are
   seed 0 with the full budget; multi-seed means (tuning budget) are worse (hard GA 102.3 ± 4.6 min) and
   must be mentioned as spread, not hidden.
+- **D34 (02.12 18:28)** Wind-down: every GOAL gap has a task; remaining queue (9 incl. doing) covers the
+  defense. Stop topping todo up to 8 — new tasks only for real gaps (failures, reverts, missing artefacts).
+  Next orchestrator action of substance: build results/presentation.pdf after 044.

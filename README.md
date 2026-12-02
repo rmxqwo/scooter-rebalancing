@@ -56,6 +56,7 @@ python -m rebalance simulate benchmarks/easy.json results/plan.json --reoptimize
 | `scripts/slides_to_pdf.py` | render `docs/slides.md` into a 16:9 PDF with matplotlib (no Marp/Node) | `results/presentation.pdf` |
 | `scripts/contrib_report.py` | per-author and per-task contribution report from git history | `results/contributions.md` |
 | `scripts/preflight.py` | pre-defence checks: Python, packages, benchmarks, demo, backups, disk | ✅/❌ table, exit code 1 on failure |
+| `scripts/leaderboard.py` | score other teams' plans on the shared benchmarks (validity, makespan, distance) | `results/leaderboard.md` |
 
 Demo controls: **click a road** to block/unblock it · `1/2/3` easy/medium/hard ·
 `G/S/A/H` Greedy/SA/GA/Hybrid · `O` reorder on/off · `Space` pause · `+/-` speed · `R` restart · `Esc` quit.
@@ -79,6 +80,8 @@ README does not copy it. Auxiliary reports: `results/tuning.md` (multi-seed),
 * **Benchmark JSON format:** [`docs/benchmark_format.md`](docs/benchmark_format.md);
   simulation JSON: `docs/sim_json_format.md`; solution format and API contracts:
   [`docs/interfaces.md`](docs/interfaces.md).
+* **Submit your plan:** drop it into `submissions/<your-team>/` and open a PR — rules and
+  format in [`submissions/README.md`](submissions/README.md); we rerun the leaderboard.
 * **Validate before using:** `python scripts/validate_benchmark.py benchmarks/easy.json`
   (checks required fields, road types, zone types, connectivity).
 * **Solve / check / replay from the command line:** use the CLI from *Quick start* —

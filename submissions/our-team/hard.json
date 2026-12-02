@@ -1,0 +1,242 @@
+{
+ "plan": [
+  [
+   {
+    "zone": 0,
+    "delta": 4
+   },
+   {
+    "zone": 5,
+    "delta": 3
+   },
+   {
+    "zone": 15,
+    "delta": -4
+   },
+   {
+    "zone": 9,
+    "delta": 5
+   },
+   {
+    "zone": 49,
+    "delta": -5
+   },
+   {
+    "zone": 59,
+    "delta": 3
+   },
+   {
+    "zone": 58,
+    "delta": 4
+   },
+   {
+    "zone": 56,
+    "delta": -4
+   },
+   {
+    "zone": 66,
+    "delta": 4
+   },
+   {
+    "zone": 71,
+    "delta": -7
+   },
+   {
+    "zone": 70,
+    "delta": -3
+   }
+  ],
+  [
+   {
+    "zone": 22,
+    "delta": 1
+   },
+   {
+    "zone": 10,
+    "delta": 4
+   },
+   {
+    "zone": 3,
+    "delta": 5
+   },
+   {
+    "zone": 4,
+    "delta": -7
+   },
+   {
+    "zone": 8,
+    "delta": 4
+   },
+   {
+    "zone": 29,
+    "delta": 3
+   },
+   {
+    "zone": 26,
+    "delta": -4
+   },
+   {
+    "zone": 41,
+    "delta": -4
+   },
+   {
+    "zone": 31,
+    "delta": 5
+   },
+   {
+    "zone": 20,
+    "delta": -7
+   }
+  ],
+  [
+   {
+    "zone": 40,
+    "delta": 6
+   },
+   {
+    "zone": 25,
+    "delta": 2
+   },
+   {
+    "zone": 35,
+    "delta": -4
+   },
+   {
+    "zone": 36,
+    "delta": -4
+   },
+   {
+    "zone": 46,
+    "delta": 3
+   },
+   {
+    "zone": 48,
+    "delta": 1
+   },
+   {
+    "zone": 38,
+    "delta": 2
+   },
+   {
+    "zone": 37,
+    "delta": -6
+   },
+   {
+    "zone": 58,
+    "delta": 1
+   },
+   {
+    "zone": 67,
+    "delta": 2
+   },
+   {
+    "zone": 75,
+    "delta": 2
+   },
+   {
+    "zone": 55,
+    "delta": 2
+   },
+   {
+    "zone": 34,
+    "delta": -7
+   }
+  ],
+  [
+   {
+    "zone": 90,
+    "delta": 5
+   },
+   {
+    "zone": 96,
+    "delta": 5
+   },
+   {
+    "zone": 85,
+    "delta": -7
+   },
+   {
+    "zone": 97,
+    "delta": 3
+   },
+   {
+    "zone": 87,
+    "delta": 4
+   },
+   {
+    "zone": 51,
+    "delta": -7
+   },
+   {
+    "zone": 62,
+    "delta": 1
+   },
+   {
+    "zone": 52,
+    "delta": -4
+   }
+  ],
+  [
+   {
+    "zone": 63,
+    "delta": 3
+   },
+   {
+    "zone": 86,
+    "delta": 7
+   },
+   {
+    "zone": 76,
+    "delta": -4
+   },
+   {
+    "zone": 79,
+    "delta": -5
+   },
+   {
+    "zone": 69,
+    "delta": 5
+   },
+   {
+    "zone": 99,
+    "delta": -6
+   },
+   {
+    "zone": 88,
+    "delta": 4
+   },
+   {
+    "zone": 67,
+    "delta": 6
+   },
+   {
+    "zone": 73,
+    "delta": -7
+   },
+   {
+    "zone": 70,
+    "delta": -3
+   }
+  ]
+ ],
+ "metrics": {
+  "makespan_min": 86.23,
+  "total_distance_km": 171.526,
+  "total_time_min": 407.55,
+  "van_time_min": [
+   83.49,
+   80.25,
+   86.23,
+   76.21,
+   81.36
+  ],
+  "van_distance_km": [
+   36.726,
+   36.806,
+   31.453,
+   35.315,
+   31.225
+  ]
+ },
+ "valid": true
+}

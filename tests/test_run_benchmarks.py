@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -43,3 +44,20 @@ def test_run_all_exports_slide_metrics(tmp_path):
     summary = (out_dir / "summary.md").read_text()
     assert "A* vs Dijkstra" in summary
     assert not list(out_dir.glob("*.png"))
+
+
+def test_cli_passes_output_directory_and_keeps_default(tmp_path, monkeypatch):
+    calls = []
+
+    def fake_run_all(out_dir, fast, plots, lam):
+        calls.append((out_dir, fast, plots, lam))
+        return {"benchmarks": {"easy": {"Greedy": {"valid": True, "balanced": True}}}}
+
+    monkeypatch.setattr(runner, "run_all", fake_run_all)
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT)])
+    assert runner.main() == 0
+
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "--fast", "--no-plots", "--lam", "2",
+                                     "--out-dir", str(tmp_path)])
+    assert runner.main() == 0
+    assert calls == [(runner.ROOT / "results", False, True, 0.5), (tmp_path, True, False, 2.0)]

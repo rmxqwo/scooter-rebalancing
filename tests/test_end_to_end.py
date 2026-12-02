@@ -7,17 +7,13 @@ the smallest arguments (easy benchmark, fast flags, tiny fps/seconds)
 and every output redirected into ``tmp_path`` so the repo's ``results/``
 is never touched. Assertions: exit code 0 plus the expected artefact or
 a key metric on stdout.
-
-Known gap: ``scripts/run_benchmarks.py`` has no output option — it always
-writes into ``ROOT/results/``, so that command is skipped (see the test).
 """
+import hashlib
 import json
 import os
 import subprocess
 import sys
 from pathlib import Path
-
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 EASY = str(ROOT / "benchmarks" / "easy.json")
@@ -75,12 +71,17 @@ def test_validate_benchmark(tmp_path):
     assert "OK" in result.stdout
 
 
-@pytest.mark.skip(reason="scripts/run_benchmarks.py has no --out-dir / --out "
-                         "option: run_all() is hardwired to ROOT / 'results', "
-                         "so a subprocess run would overwrite the shared "
-                         "results/ directory inside the repo.")
-def test_run_benchmarks_cannot_redirect_output():
-    pass
+def test_run_benchmarks_redirects_all_outputs(tmp_path):
+    official_metrics = ROOT / "results" / "metrics.json"
+    before = hashlib.sha256(official_metrics.read_bytes()).digest()
+
+    result = run(["scripts/run_benchmarks.py", "--fast", "--no-plots",
+                  "--out-dir", str(tmp_path)])
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (tmp_path / "metrics.json").is_file()
+    assert (tmp_path / "summary.md").is_file()
+    assert hashlib.sha256(official_metrics.read_bytes()).digest() == before
 
 
 def test_pathfinding_report(tmp_path):

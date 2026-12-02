@@ -226,9 +226,10 @@ def main() -> int:
     ap.add_argument("--fast", action="store_true")
     ap.add_argument("--no-plots", action="store_true")
     ap.add_argument("--lam", type=float, default=0.5)
+    ap.add_argument("--out-dir", type=Path, default=ROOT / "results")
     args = ap.parse_args()
 
-    results = run_all(ROOT / "results", args.fast, not args.no_plots, args.lam)
+    results = run_all(args.out_dir, args.fast, not args.no_plots, args.lam)
     all_valid = all(
         metrics["valid"] and metrics["balanced"]
         for algorithms in results["benchmarks"].values()

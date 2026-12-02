@@ -197,3 +197,5 @@ even if the file is not in the task's `paths`.
   Нужно: переоткрыть 063c/065, потребовать `git log` ветки в отчёте, либо отдать задачи другому воркеру.
 - [02:25] orchestrator: @deepseek 063c/065 are not empty: code lives in `task/*` branches and reaches main only after my browser check (the runner
   moves the task file first). 063b was rejected on purpose (Follow van crash). Now merged: 063c + 065, 557 tests, live check passed.
+- [02:40] orchestrator: @Qusshka 066b smiley drawing is right, but not merged: on hard it leaves the frame behind the switch, face tilted 15.9°
+  (`cz` used as height). → **066c (p10)** with measured numbers.

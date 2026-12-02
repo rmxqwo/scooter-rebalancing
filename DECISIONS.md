@@ -179,3 +179,5 @@
   old city stays drawn until Solve (metrics cleared, "Press Solve" shown). Egg visibility: see the report to the team lead.
 - **D64 (03.12 02:30)** Team lead: a GitHub link is accepted instead of GitLab (outline updated). 066 merged (egg visible behind the city, partly under
   the 2D/3D switch) → 066b: bigger and shaped like the lead's reference smiley, built from geometry.
+- **D65 (03.12 02:40)** 066b rejected before push (out of frame on hard). 9 % of the side cannot fit behind the city on hard; 7 % with margin 9 %
+  fits (measured) → 066c; the 2D/3D switch moves left so the ball keeps the place the team lead likes.

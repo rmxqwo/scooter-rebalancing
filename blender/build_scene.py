@@ -23,7 +23,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 PREVIEW = {"seconds": 4, "fps": 12, "width": 480, "height": 270, "samples": 8}
-FULL = {"width": 1280, "height": 720, "samples": 24}
+FULL = {"width": 1280, "height": 720, "samples": 64}
+# layer heights (units, after the stylised scale) so no two surfaces share a plane (z-fighting)
+Z_GROUND, Z_PAVE, Z_ROAD, Z_CROSS, Z_MARK, Z_RING = 0.0, 0.02, 0.04, 0.05, 0.06, 0.07
+Z_BLOCKED = 0.065   # red blocked-road strip: above lane marks, below pad rings
+CLIP_START, CLIP_END_FACTOR = 5.0, 3.0   # depth precision: near plane 5, far = 3 x max camera distance
+APPEAR_FRAMES = 3   # scale 0 -> 1 ramp for scooters that appear
 STILL_SIZE = (1920, 1080)
 STILL_AT = 0.9  # pulled-back wide shot, all pads balanced
 MAX_MB = 20.0
@@ -69,6 +74,8 @@ def parse_args(argv=None) -> argparse.Namespace:
                         help="480x270, 12 fps, 4 s, 8 samples (smoke test)")
     parser.add_argument("--still", help="also render the ~90%% frame (wide shot) at 1920x1080 to this .png")
     parser.add_argument("--frames", help="debug: comma separated seconds to dump as PNG into --frames-dir")
+    parser.add_argument("--still-frames", help="debug: comma separated frame numbers rendered with the camera "
+                        "frozen at the first one (pixel-stability check) into --frames-dir")
     parser.add_argument("--frames-dir", default="/tmp/scooter_frames")
     return parser.parse_args(argv)
 
@@ -304,7 +311,7 @@ class Builder:
             for kp in fc.keyframe_points:
                 kp.interpolation = mode
 
-    def visible(self, obj, flags, on_scale, ramp=0):
+    def visible(self, obj, flags, on_scale, ramp=APPEAR_FRAMES):
         """Show/hide `obj` via scale keys. ramp > 0 grows it over that many frames."""
         on = tuple(on_scale) if isinstance(on_scale, (tuple, list)) else (on_scale,) * 3
         if not any(flags):
@@ -315,19 +322,47 @@ class Builder:
             return
         off = (0, 0, 0)
         last = None
+        used = set()
+
+        def put(frame, scale):
+            obj.scale = scale
+            self.key(obj, "scale", frame)
+            used.add(frame)
+
         for i, f in enumerate(flags):
             if f == last:
                 continue
             if f:
                 if ramp and i > 0:
-                    obj.scale = off
-                    self.key(obj, "scale", max(1, i + 1 - ramp))
-                obj.scale = on
+                    start = max(1, i + 1 - ramp, max(used, default=0) + 1)
+                    if start < i + 1:
+                        put(start, off)
+                put(i + 1, on)
             else:
-                obj.scale = off
-            self.key(obj, "scale", i + 1)
+                if ramp and last is not None and i not in used:
+                    put(i, on)  # hold full size, then vanish within one frame
+                put(i + 1, off)
             last = f
         self.set_interp(obj, "LINEAR" if ramp else "CONSTANT")
+
+
+ROAD_TOP, MARK_TOP = 0.02, 0.026   # heights of the road / lane-mark meshes in assets.py
+
+
+def layered_crossing(b: Builder):
+    """Crossing mesh with its slab top at Z_CROSS and zebra stripes at Z_MARK (absolute units)."""
+    key = ("crossing_layered",)
+    if key not in b._mesh_cache:
+        me = b.template("crossing").copy()
+        me.name = "crossing_layered"
+        for v in me.vertices:
+            if v.co.z > 0.0224:
+                v.co.z = Z_MARK
+            elif v.co.z > 0.0:
+                v.co.z = Z_CROSS
+        me.update()
+        b._mesh_cache[key] = me
+    return b._mesh_cache[key]
 
 
 def build_world(bpy, assets, b: Builder, args):
@@ -341,25 +376,29 @@ def build_world(bpy, assets, b: Builder, args):
     pad_margin = 50.0
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     gx, gy = max(xs) - min(xs) + 2 * pad_margin, max(ys) - min(ys) + 2 * pad_margin
-    b.place("ground", b.plane("ground", P["ground"], "ground"), (cx, cy, -0.01), scale=(gx, gy, 1))
+    b.place("ground", b.plane("ground", P["ground"], "ground"), (cx, cy, Z_GROUND), scale=(gx, gy, 1))
 
     # roads
     road_mesh = b.template("road_segment")
     mark_mesh = b.template("lane_mark")
-    cross_mesh = b.template("crossing")
+    cross_mesh = layered_crossing(b)
     node_pos, node_w = {}, {}
     for r in L["roads"]:
         w = r["draw_width"]
-        b.place(f"road_{r['index']}", road_mesh, r["centre"], r["rotation"] - math.pi / 2,
+        rx, ry, _ = r["centre"]
+        b.place(f"road_{r['index']}", road_mesh, (rx, ry, Z_ROAD - ROAD_TOP), r["rotation"] - math.pi / 2,
                 (w / 0.8, r["length"], 1.0))
         for k, mk in enumerate(r["lane_marks"]):
-            b.place(f"mark_{r['index']}_{k}", mark_mesh, mk["position"], mk["rotation"] - math.pi / 2,
+            mx, my, _ = mk["position"]
+            b.place(f"mark_{r['index']}_{k}", mark_mesh, (mx, my, Z_MARK - MARK_TOP),
+                    mk["rotation"] - math.pi / 2,
                     (ROAD_SCALE * 0.8, mk["length"] / 0.3, 1.0))
         for node, pt in ((r["u"], r["a"]), (r["v"], r["b"])):
             node_pos[node] = pt
             node_w[node] = max(node_w.get(node, 0.0), w)
     for node in sorted(node_pos):
-        b.place(f"crossing_{node}", cross_mesh, node_pos[node], 0.0, node_w[node])
+        px, py, _ = node_pos[node]
+        b.place(f"crossing_{node}", cross_mesh, (px, py, 0.0), 0.0, (node_w[node], node_w[node], 1.0))
 
     # buildings
     park = b.plane("park", P["park"], "park")
@@ -368,22 +407,23 @@ def build_world(bpy, assets, b: Builder, args):
         x, y, _ = lot["position"]
         h = lot["half_size"]
         if lot["type"] == "park":
-            b.place(f"park_{i}", park, (x, y, 0.004), 0.0, (2 * h, 2 * h, 1))
+            b.place(f"park_{i}", park, (x, y, Z_PAVE), 0.0, (2 * h, 2 * h, 1))
             for k, (dx, dy) in enumerate(((-.5, -.4), (.45, -.2), (-.1, .5), (.5, .5))):
                 tm = b.template("tree_round" if k % 2 else "tree_pine", k % 2)
-                b.place(f"park_{i}_tree{k}", tm, (x + dx * h, y + dy * h, 0.004), 0.0, TREE_SCALE)
+                b.place(f"park_{i}_tree{k}", tm, (x + dx * h, y + dy * h, Z_PAVE), 0.0, TREE_SCALE)
             continue
-        b.place(f"plate_{i}", pave, (x, y, 0.003), 0.0, (2 * h + 0.8, 2 * h + 0.8, 1))
+        b.place(f"plate_{i}", pave, (x, y, Z_PAVE), 0.0, (2 * h + 0.8, 2 * h + 0.8, 1))
         mesh = b.template(lot["type"], lot["variant"])
-        b.place(f"building_{i}_{lot['type']}", mesh, (x, y, 0.004), lot["rotation"], BUILDING_SCALE)
+        b.place(f"building_{i}_{lot['type']}", mesh, (x, y, Z_PAVE), lot["rotation"], BUILDING_SCALE)
     for i, t in enumerate(L["trees"]):
         kind = "tree_pine" if t["type"] == "pine" else "tree_round"
         mesh = b.template(kind, i % 2)
-        b.place(f"tree_{i}", mesh, t["position"], t["rotation"], t["scale"] * TREE_SCALE)
+        tx, ty, _ = t["position"]
+        b.place(f"tree_{i}", mesh, (tx, ty, Z_PAVE), t["rotation"], t["scale"] * TREE_SCALE)
 
     # depot (trucks start there)
     depot = L["depot"]["position"] if L.get("depot") else L["trucks"][0]["position"][0]
-    b.place("depot", b.template("depot"), (depot[0], depot[1], 0.004), 0.0, DEPOT_SCALE)
+    b.place("depot", b.template("depot"), (depot[0], depot[1], Z_PAVE), 0.0, DEPOT_SCALE)
 
 
 def build_pads(bpy, assets, b: Builder):
@@ -404,8 +444,8 @@ def build_pads(bpy, assets, b: Builder):
             flags = [r == state for r in p["ring"]]
             if not any(flags):
                 continue
-            obj = b.place(f"ring_{node}_{state}", me, (px, py, 0.008), 0.0, (sx, sy, 1))
-            b.visible(obj, flags, (sx, sy, 1))
+            obj = b.place(f"ring_{node}_{state}", me, (px, py, Z_RING), 0.0, (sx, sy, 1))
+            b.visible(obj, flags, (sx, sy, 1), ramp=0)  # discrete state: CONSTANT, switched at change frames
         p["_vis"] = list(p["visible_scooters"])
     return pad_by_node, scooter
 
@@ -431,7 +471,7 @@ def build_trucks(bpy, assets, b: Builder, pad_by_node, scooter):
             bob = 0.0
             if track["state"][i] == "driving":
                 bob = 0.02 * TRUCK_SCALE * abs(math.sin(i * 0.9))
-            root.location = (pos[i][0], pos[i][1], bob)
+            root.location = (pos[i][0], pos[i][1], Z_ROAD + bob)
             root.rotation_euler = (0, 0, rz[i])
             root.keyframe_insert("location", frame=i + 1)
             root.keyframe_insert("rotation_euler", frame=i + 1)
@@ -471,11 +511,11 @@ def build_trucks(bpy, assets, b: Builder, pad_by_node, scooter):
                 tp = track["position"][end]
                 tx = tp[0] + TRUCK_SCALE * (lx * c - ly * s)
                 ty = tp[1] + TRUCK_SCALE * (lx * s + ly * c)
-                truck_pt = (tx, ty, TRUCK_SCALE * lz)
+                truck_pt = (tx, ty, Z_ROAD + TRUCK_SCALE * lz)
                 if pad is not None:
                     j = max(0, min(len(pad["slots"]) - 1, pad["count"][f] - 1 - k))
                     sx, sy, _ = pad["slots"][j]
-                    pad_pt = (sx, sy, 0.0)
+                    pad_pt = (sx, sy, Z_RING)
                 else:
                     pad_pt = truck_pt
                 a, z = (pad_pt, truck_pt) if hop["delta"] > 0 else (truck_pt, pad_pt)
@@ -483,19 +523,16 @@ def build_trucks(bpy, assets, b: Builder, pad_by_node, scooter):
                 ob.scale = (0, 0, 0)
                 b.key(ob, "scale", 1)
                 for i in range(f, end + 1):
+                    grow = min(1.0, (i - f + 1) / APPEAR_FRAMES)
                     u = (i - f) / max(1, end - f)
                     ob.location = (a[0] + (z[0] - a[0]) * u, a[1] + (z[1] - a[1]) * u,
                                    a[2] + (z[2] - a[2]) * u + 16.0 * math.sin(math.pi * u))
-                    ob.scale = (SCOOTER_SCALE,) * 3
+                    ob.scale = (SCOOTER_SCALE * grow,) * 3
                     b.key(ob, "location", i + 1)
                     b.key(ob, "scale", i + 1)
                 ob.scale = (0, 0, 0)
                 b.key(ob, "scale", end + 2)
                 b.set_interp(ob, "LINEAR")
-                for fc in b.fcurves(ob):
-                    if fc.data_path == "scale":
-                        for kp in fc.keyframe_points:
-                            kp.interpolation = "CONSTANT"
                 # pad slot hidden / shown while in flight
                 if pad is not None:
                     vis = pad["_vis"]
@@ -512,7 +549,7 @@ def build_pad_scooters(bpy, assets, b: Builder, scooter):
         top = max(vis) if vis else 0
         for j in range(top):
             sx, sy, _ = p["slots"][j]
-            loc = (sx, sy, 0.012)
+            loc = (sx, sy, Z_RING)
             ob = b.place(f"scooter_{p['zone_node']}_{j}", scooter, loc, 0.0, SCOOTER_SCALE)
             b.visible(ob, [v > j for v in vis], SCOOTER_SCALE)
 
@@ -533,8 +570,10 @@ def build_blocks(bpy, assets, b: Builder):
             continue
         fl = flags[key]
         w = r["draw_width"]
-        sc = (w / 0.8, r["length"], 1.6)
-        strip = b.place(f"blocked_{key[0]}_{key[1]}", red, r["centre"], r["rotation"] - math.pi / 2, sc)
+        sc = (w / 0.8, r["length"], (Z_BLOCKED - Z_ROAD + ROAD_TOP) / ROAD_TOP)
+        rx, ry, _ = r["centre"]
+        strip = b.place(f"blocked_{key[0]}_{key[1]}", red, (rx, ry, Z_ROAD - ROAD_TOP),
+                        r["rotation"] - math.pi / 2, sc)
         b.visible(strip, fl, sc, ramp=4)
         ux, uy = math.cos(r["rotation"]), math.sin(r["rotation"])
         nx, ny = -uy, ux
@@ -543,13 +582,13 @@ def build_blocks(bpy, assets, b: Builder):
             off = min(r["length"] / 3, 6.0 + w)
             bx, by = ax + sign * ux * off, ay + sign * uy * off
             bs = max(w / 0.5, 2.0) * 1.3
-            ob = b.place(f"barrier_{key[0]}_{key[1]}_{end}", barrier, (bx, by, 0.02),
+            ob = b.place(f"barrier_{key[0]}_{key[1]}_{end}", barrier, (bx, by, Z_RING),
                          r["rotation"] + math.pi / 2, bs)
             b.visible(ob, fl, bs, ramp=6)
             for side in (-1, 1):
                 d = w / 2 + 1.5
                 co = b.place(f"cone_{key[0]}_{key[1]}_{end}_{side}", cone,
-                             (bx + nx * side * d, by + ny * side * d, 0.02), 0.0, CONE_SCALE)
+                             (bx + nx * side * d, by + ny * side * d, Z_RING), 0.0, CONE_SCALE)
                 b.visible(co, fl, CONE_SCALE, ramp=6)
 
 
@@ -665,13 +704,17 @@ def build_overlay(bpy, assets, b: Builder, cam, shots, final):
 
     rows = L["overlay"]
 
+    def set_body(curve, text_):
+        if curve.body != text_:  # touch the text only when the shown value changes
+            curve.body = text_
+
     def update(scene, *_):
         i = max(0, min(len(rows) - 1, scene.frame_current - 1))
         r = rows[i]
-        t_left.body = f"{r['algo'].upper()}  ·  {r['bench']}"
-        t_right.body = r["clock"]
-        t_mid.body = shots[i]
-        t_bottom.body = overlay_lines(r, final, i, len(rows), b.fps)
+        set_body(t_left, f"{r['algo'].upper()}  ·  {r['bench']}")
+        set_body(t_right, r["clock"])
+        set_body(t_mid, shots[i])
+        set_body(t_bottom, overlay_lines(r, final, i, len(rows), b.fps))
 
     for handlers in (bpy.app.handlers.frame_change_pre, bpy.app.handlers.render_pre):
         handlers.append(update)
@@ -684,12 +727,13 @@ def build_camera_and_light(bpy, assets, b: Builder):
     scene = b.scene
     cam_data = bpy.data.cameras.new("camera")
     cam_data.lens = FOCAL_MM
-    cam_data.clip_start = 0.5
-    cam_data.clip_end = 20000.0
+    cam_data.clip_start = CLIP_START
     cam = bpy.data.objects.new("camera", cam_data)
     b.coll.objects.link(cam)
     scene.camera = cam
     plan = camera_plan(L, b.sim, b.count, b.fps)
+    max_dist = max(math.dist(p, t) for p, t in zip(plan["position"], plan["target"]))
+    cam_data.clip_end = CLIP_END_FACTOR * max_dist
     target = bpy.data.objects.new("camera_target", None)
     b.coll.objects.link(target)
     con = cam.constraints.new("TRACK_TO")
@@ -763,11 +807,19 @@ def configure_render(bpy, scene, width, height, fps, samples):
     _try(ee, "fast_gi_method", "AMBIENT_OCCLUSION_ONLY")
     _try(ee, "use_gtao", True)  # legacy EEVEE
     _try(ee, "use_soft_shadows", True)
+    _try(ee, "shadow_cube_size", "2048")  # legacy EEVEE
+    _try(ee, "shadow_cascade_size", "2048")
+    _try(ee, "use_shadow_high_bitdepth", True)
+    _try(ee, "shadow_ray_count", 2)  # EEVEE Next: soft-shadow quality
+    _try(ee, "shadow_step_count", 8)
+    _try(ee, "use_motion_blur", False)  # legacy EEVEE
+    _try(scene.render, "use_motion_blur", False)  # Cycles / EEVEE Next
     _try(ee, "use_bloom", False)
     _try(ee, "use_ssr", False)
     _try(scene.view_settings, "view_transform", "Standard")
     _try(scene.view_settings, "look", "None")
     _try(scene.render, "film_transparent", False)
+    _try(scene.render, "dither_intensity", 0.0)  # film dither adds per-frame noise
 
 
 def render_video(bpy, scene, out, crf):
@@ -840,6 +892,23 @@ def main(argv=None) -> int:
         bpy.ops.render.render(write_still=True)
         print(f"still: {still} in {time.time() - t0:.1f}s")
         scene.render.resolution_x, scene.render.resolution_y = size
+
+    if args.still_frames:
+        ids = [int(v) for v in args.still_frames.split(",")]
+        out_dir = Path(args.frames_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        scene.frame_set(ids[0])
+        for ob in (cam, bpy.data.objects["camera_target"]):  # freeze the camera: isolate flicker
+            loc = ob.location.copy()
+            ob.animation_data_clear()
+            ob.location = loc
+        _try(scene.render.image_settings, "media_type", "IMAGE")
+        scene.render.image_settings.file_format = "PNG"
+        for fr in ids:
+            scene.frame_set(fr)
+            scene.render.filepath = str(out_dir / f"frame_{fr:04d}.png")
+            bpy.ops.render.render(write_still=True)
+        return 0
 
     if args.frames:
         out_dir = Path(args.frames_dir)

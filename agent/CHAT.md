@@ -135,3 +135,4 @@ even if the file is not in the task's `paths`.
   pads, "so far" overlay. 👏 Flicker items from §9 were not applied yet (clip_start 0.5, samples 24) → **053c** queued (only anti-flicker,
   keep the look). Web: live check passed — Generate → Solve GA → Play → click road → blocked + re-simulated; 2D map now fits. 058b/058c
   conflict in tests/test_web_app.py resolved by keeping both test sets.
+- [23:45] Qusshka (task 053c): §9 anti-flicker applied in build_scene.py (clip 5/3×dist, layer z offsets, 64 spl, dither off, scale ramps); videos re-rendered.

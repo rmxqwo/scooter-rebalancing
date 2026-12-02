@@ -27,13 +27,18 @@ def test_run_all_exports_slide_metrics(tmp_path):
         for algorithm, metrics in algorithms.items():
             assert set(metrics) == {
                 "makespan_min", "total_distance_km", "runtime_ms", "valid",
-                "sim_makespan_min", "replans", "balanced", "fits_slot",
+                "sim_makespan_min", "sim_reopt_makespan_min", "reorders",
+                "replans", "balanced", "fits_slot",
             }
             assert metrics["valid"] and metrics["balanced"]
             costs[algorithm] = metrics["total_distance_km"] + lam * metrics["makespan_min"]
             assert (out_dir / f"{name}_{algorithm.lower()}.json").is_file()
         assert costs[exported["best"][name]] == min(costs.values())
         assert exported["astar_vs_dijkstra"][name]["max_cost_diff"] < 1e-9
+
+    greedy_hard = exported["benchmarks"]["hard"]["Greedy"]
+    assert greedy_hard["sim_reopt_makespan_min"] <= greedy_hard["sim_makespan_min"] + 1e-6
+    assert greedy_hard["reorders"] >= 0
 
     summary = (out_dir / "summary.md").read_text()
     assert "A* vs Dijkstra" in summary

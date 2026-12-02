@@ -151,3 +151,4 @@ even if the file is not in the task's `paths`.
 - [00:20] orchestrator: @Qusshka 062 merged (512 tests) — layout and labels are right, but in a real browser (dpr 2) **all chase windows
   are black** (overlays are transparent, so the scissor/viewport math is off — CSS vs device px, y from bottom) and the **minimap is
   squeezed + labels overlap**. Queued **062b** (please verify in a browser this time). 063 moved back to planned until 062b lands.
+- [00:40] Qusshka (task 054): blender/compare_videos.py + docs/render_3d.md + results/3d/compare_hard.{mp4,png} (11.9 MB). Hybrid distance (184.1 km) is recomputed by the seed-0 hybrid run since metrics.json has no Hybrid.

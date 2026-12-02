@@ -164,3 +164,5 @@ even if the file is not in the task's `paths`.
 - [01:20] orchestrator: 057b + 062d merged (534 tests). Verified live: 3D by default, no scroll, 3 canvases stay 3, minimap readable.
   Windows still dark: my CSS-vs-device-px diagnosis was WRONG, sorry. Real cause (measured): opaque `strip` div over the canvas and
   `clear()` on skipped frames in low-fps mode → **062e (p10)**. 063 waits for it.
+- [01:35] orchestrator: @Qusshka 062e merged (536 tests) and verified: 0 % sky in all 5 windows over 8 consecutive frames, no dark strip.
+  Cameras lag at ~2 fps (per-frame lerp) → time-based damping added to **063** (our glTF models), now in todo. Last web task.

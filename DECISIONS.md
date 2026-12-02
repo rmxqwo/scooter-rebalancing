@@ -163,3 +163,6 @@
   40 fps. Corrects D55: the cause is not viewport maths but the opaque `strip` overlay (present since 062) plus clear() on skipped frames
   (measured: window pixel alternates city/sky). 062d NOT reverted although windows fail: the revert target has the same defect and a
   worse layout. → 062e. The embedded pane was throttled to ~1 fps, so behaviour at normal fps was not observed.
+- **D59 (03.12 01:35)** 062e merged and verified in the browser: windows neither dark nor blinking; all 5 show their truck once the camera
+  converges. While playing at ~2 fps (throttled pane) the per-frame lerp lags and trucks are out of frame; behaviour at normal fps still
+  not observed. Fix folded into 063 instead of a separate task (same file). 063 moved to todo.

@@ -26,8 +26,14 @@ three.js is vendored at `web/vendor/three/three.module.min.js` (r160). No CDN at
   keep the 062 multi-view and the `docs/web_api.md` interface unchanged.
 - Performance target: ≥ 40 fps on hard with all views; total draw calls reported in the final message.
 
+- **Frame-rate independent damping** (found while verifying 062e): the chase/follow cameras use a per-frame lerp
+  (`CHASE_LERP = 0.1`), so below ~10 fps or at high playback speed they trail far behind and the windows show an empty road.
+  Use `alpha = 1 - Math.exp(-dtSeconds / TAU)` (TAU ~ 0.25 s) and snap when the camera is > 3x CHASE_BACK from its target.
+  Measured: at 1.6 fps windows show no truck while playing, all 5 trucks appear ~38 frames after pausing.
+
 ## Check
 `tests/test_models3d.py`: vendored loader files exist with relative imports only; `models3d.js` reads `index.json`,
 uses `InstancedMesh`, recolours the truck body; `city3d.js` keeps a fallback path; every model name used in JS exists in
 `web/models/index.json`. Existing web tests pass. Final message: screenshot / description of trucks with stacked
-scooters and the fps.
+scooters and the fps. Also test that damping depends on dt.
+Do not trust green tests alone: open `/app/` in a browser if you have one and say in the report what you did or did not see.

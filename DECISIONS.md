@@ -37,3 +37,9 @@
 - **D15 (02.12 17:50)** Faster review: mechanical checklist (paths, stubs, binaries) is scripted
   over all ready branches at once, then core diffs are read in full, others skimmed; merges go
   one by one with `pytest` after each. Loop cadence raised to every 5 minutes.
+- **D16 (02.12 18:00)** 013 failed for an external reason (worker on INBOOK_Y3_Max could not read
+  agent/WORKER.md) → requeued unchanged. 005 removed from failed (superseded by 005b).
+- **D17 (02.12 18:00)** 3D split: 021 = pure-Python scene plan (any worker); Blender render
+  (`requires: blender`) is queued only after 021 is in main, so the bonus never waits on a
+  machine that may not exist.
+- **D18 (02.12 18:00)** Loop cadence 2 minutes at the owner's request.

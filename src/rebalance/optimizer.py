@@ -108,18 +108,52 @@ def _neighbor(routes: Routes, rng: random.Random) -> Routes:
     return new
 
 
+def initial_temperature(scenario: Scenario, matrix: TravelMatrix, plan: Routes,
+                        lam: float, rng: random.Random, samples: int = 200,
+                        p0: float = 0.5) -> float:
+    """T0 from the acceptance-rate rule: T0 = -mean(positive delta) / ln(p0).
+
+    Only feasible neighbours are sampled: an infeasible one carries the 1000-point
+    penalty and would inflate T0 by orders of magnitude.
+    """
+    if not 0.0 < p0 < 1.0:
+        raise ValueError("p0 must be in (0, 1)")
+    base, _ = objective(scenario, plan, matrix, lam)
+    deltas: list[float] = []
+    for _ in range(max(1, samples)):
+        candidate = _neighbor(plan, rng)
+        cost, viol = objective(scenario, candidate, matrix, lam)
+        if viol == 0 and cost > base:
+            deltas.append(cost - base)
+    if not deltas:
+        return max(1e-6, 0.01 * base)
+    mean_delta = sum(deltas) / len(deltas)
+    return max(1e-6, mean_delta / -math.log(p0))
+
+
 def simulated_annealing(scenario: Scenario, matrix: TravelMatrix, *, seed: int = 0,
                         iterations: int = 50000, t_start: float | None = None,
                         t_end: float = 0.01, lam: float = 0.5,
-                        initial: Routes | None = None) -> OptResult:
-    """SA starting from the greedy plan, geometric cooling T_k = T0 * a^k."""
+                        initial: Routes | None = None,
+                        p0: float = 0.5, reheat: bool = True) -> OptResult:
+    """SA starting from the greedy plan, geometric cooling T_k = T0 * a^k.
+
+    T0 is chosen from the sampled neighbourhood (see `initial_temperature`) unless
+    `t_start` is given. With `reheat=True` the temperature is raised to 30% of T0
+    (at most twice) after 20% of the iterations without a new best plan.
+    """
     t0 = time.perf_counter()
     rng = random.Random(seed)
     cur = initial or greedy_allocate(scenario, matrix)
     cur_cost, _ = objective(scenario, cur, matrix, lam)
     best, best_cost = cur, cur_cost
-    T = t_start if t_start is not None else max(1.0, 0.05 * cur_cost)
+    T0 = t_start if t_start is not None else initial_temperature(
+        scenario, matrix, cur, lam, rng, p0=p0)
+    T = T0
     alpha = (t_end / T) ** (1.0 / max(1, iterations))
+    stall_limit = max(1, iterations // 5)
+    reheats_left = 2 if reheat else 0
+    last_improvement = 0
     history = [best_cost]
     for it in range(iterations):
         cand = _neighbor(cur, rng)
@@ -128,7 +162,12 @@ def simulated_annealing(scenario: Scenario, matrix: TravelMatrix, *, seed: int =
             cur, cur_cost = cand, c_cost
             if viol == 0 and c_cost < best_cost:
                 best, best_cost = cand, c_cost
+                last_improvement = it
         T *= alpha
+        if reheats_left > 0 and it - last_improvement > stall_limit and T < 0.5 * T0:
+            T = max(T, 0.3 * T0)   # gentle restart, not a full reheat
+            last_improvement = it
+            reheats_left -= 1
         if it % 200 == 0:
             history.append(best_cost)
     best = merge_consecutive(best)

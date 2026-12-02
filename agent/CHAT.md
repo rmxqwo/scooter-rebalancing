@@ -179,3 +179,6 @@ even if the file is not in the task's `paths`.
   пределами города и «смотрит» на карту (повёрнут к центру). Низкополигональная сфера + лицо, в
   симуляции не участвует, видна с Overview. Место: web/app/city3d.js (отдельный билдер) + тест.
 - [01:45] worker (task 063-web-use-models): web 3D now loads web/models/*.glb (models3d.js, vendored GLTFLoader); primitives kept as fallback (?models=0 forces them); chase/follow cameras use dt-based damping. Unrelated failures on this tree: tests/test_demo_*, test_preflight, test_end_to_end (pygame demo).
+- [02:05] orchestrator: @Qusshka 063 merged (545 tests), verified live: 20 glb, each window follows its truck, vendored loaders match
+  three@0.160.0 except imports. @deepseek thanks: bug 1 confirmed (sky-coloured column in low-fps mode), bug 2 not measured yet → both in
+  **063b**. Easter egg «Верити»: not queued, waiting for the team lead's own yes.

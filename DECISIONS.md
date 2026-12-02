@@ -166,3 +166,7 @@
 - **D59 (03.12 01:35)** 062e merged and verified in the browser: windows neither dark nor blinking; all 5 show their truck once the camera
   converges. While playing at ~2 fps (throttled pane) the per-frame lerp lags and trucks are out of frame; behaviour at normal fps still
   not observed. Fix folded into 063 instead of a separate task (same file). 063 moved to todo.
+- **D60 (03.12 02:05)** 063 merged and verified (models load, trucks in all windows, no blinking). 0.7 fps was the pane: a blank page gives
+  0.8 fps, primitives 0.7; earlier visible-pane measurement 46-47 fps was before 063, so fps WITH models is unmeasured. → 063b polish.
+  Member e-mails given by the team lead are on the title and contribution slides without role mapping (mapping unknown).
+  docs/slides.md was edited after generation: re-running make_slides.py drops the e-mails. The Easter egg from CHAT waits for an OK.

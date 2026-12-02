@@ -8,7 +8,7 @@ marp: true
 
 Introduction to AI hackathon · IU · 03.12.2026
 
-**Team:** _TBD_
+**Team:** n.ionov@innopolis.university · p.iakovleva@innopolis.university · m.gerasimov@innopolis.university · ma.akhmadullin@innopolis.university · e.bayazitov@innopolis.university
 
 [rmxqwo/scooter-rebalancing](https://github.com/rmxqwo/scooter-rebalancing)
 
@@ -37,11 +37,12 @@ Introduction to AI hackathon · IU · 03.12.2026
 
 ## Responsibilities
 
-- **Role 1 · City & Data** — _TBD_
-- **Role 2 · Pathfinding & Replanning** — _TBD_
-- **Role 3 · Optimization** — _TBD_
-- **Role 4 · Simulation & Demo** — _TBD_
-- **Role 5 · Metrics, Integration & Presentation** — _TBD_
+- **Role 1 · City & Data**
+- **Role 2 · Pathfinding & Replanning**
+- **Role 3 · Optimization**
+- **Role 4 · Simulation & Demo**
+- **Role 5 · Metrics, Integration & Presentation**
+- **Members:** n.ionov@innopolis.university, p.iakovleva@innopolis.university, m.gerasimov@innopolis.university, ma.akhmadullin@innopolis.university, e.bayazitov@innopolis.university
 
 ---
 

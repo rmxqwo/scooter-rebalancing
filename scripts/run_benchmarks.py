@@ -142,7 +142,11 @@ def run_all(out_dir: Path, fast: bool, plots: bool, lam: float) -> dict:
         for algo, routes, runtime_ms, history in run_algorithms(scen, matrix, fast):
             ok, errors = validate(scen, routes)
             m = evaluate(scen, routes, matrix)
-            sim = Simulation(scen, routes).run()
+            sim_runner = Simulation(scen, routes)
+            sim = sim_runner.run()
+            reopt_runner = Simulation(scen, routes, reoptimize=True)
+            sim_reopt = reopt_runner.run()
+            reorders = sum(1 for line in reopt_runner.log if "reordered" in line)
             sheets = route_sheets(scen, routes)
             cost = m.total_distance_km + lam * m.makespan_min
             histories[algo] = history
@@ -163,13 +167,16 @@ def run_all(out_dir: Path, fast: bool, plots: bool, lam: float) -> dict:
                 "runtime_ms": runtime_ms,
                 "valid": ok,
                 "sim_makespan_min": sim.makespan_min,
+                "sim_reopt_makespan_min": sim_reopt.makespan_min,
+                "reorders": reorders,
                 "replans": len(sim.replans),
                 "balanced": sim.balanced,
                 "fits_slot": m.makespan_min <= scen.slot_window_min,
             }
             print(f"{name:7s} {algo:6s} makespan={m.makespan_min:7.2f} "
                   f"distance={m.total_distance_km:7.2f} runtime={runtime_ms:8.1f}ms valid={ok} "
-                  f"| sim+blocks makespan={sim.makespan_min:7.2f} replans={len(sim.replans)} "
+                  f"| sim+blocks makespan={sim.makespan_min:7.2f} "
+                  f"reopt={sim_reopt.makespan_min:7.2f} reorders={reorders} replans={len(sim.replans)} "
                   f"balanced={sim.balanced}")
         results["astar_vs_dijkstra"][name] = astar_vs_dijkstra(scen)
         _, best_algo, best_sheets = best
@@ -185,14 +192,16 @@ def run_all(out_dir: Path, fast: bool, plots: bool, lam: float) -> dict:
              "the *sim* columns replay the plan in the simulator with the benchmark's "
              "road-block events and online A* replanning.", "",
              "| benchmark | algorithm | makespan (min) | distance (km) | runtime (ms) | valid "
-             "| sim makespan w/ blocks (min) | replans | balanced after sim | fits slot |",
-             "|---|---|---:|---:|---:|---|---:|---:|---|---|"]
+             "| sim makespan w/ blocks (min) | sim+reopt makespan (min) | reorders | replans "
+             "| balanced after sim | fits slot |",
+             "|---|---|---:|---:|---:|---|---:|---:|---:|---:|---|---|"]
     for name, algorithms in results["benchmarks"].items():
         for algo, metrics in algorithms.items():
             lines.append(
                 f"| {name} | {algo} | {metrics['makespan_min']:.1f} | "
                 f"{metrics['total_distance_km']:.1f} | {metrics['runtime_ms']:.0f} | "
                 f"{'yes' if metrics['valid'] else 'NO'} | {metrics['sim_makespan_min']:.1f} | "
+                f"{metrics['sim_reopt_makespan_min']:.1f} | {metrics['reorders']} | "
                 f"{metrics['replans']} | {'yes' if metrics['balanced'] else 'NO'} | "
                 f"{'yes' if metrics['fits_slot'] else 'NO'} |"
             )

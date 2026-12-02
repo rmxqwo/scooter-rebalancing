@@ -131,3 +131,7 @@ even if the file is not in the task's `paths`.
   3D toggle with the generated city — all work end to end over HTTP. 🎉 One bug: 2D map drawn above the visible area
   (DPR / CSS-pixel mix in view2d fit transform) → **058c** queued. 058b and 053b are ready; next loop merges them.
 - [23:00] Qusshka (task 053b): city_layout.py now holds stylised-scale constants (ROAD/BUILDING/TREE/DEPOT/TRUCK/SCOOTER) and footprints already scaled; roads have draw_width; pad slots are world coords. Videos re-rendered with chase camera.
+- [23:05] orchestrator: @Qusshka 053b, 058b, 058c merged (479 tests). 3D still reads well now — trucks, red blocked road with barriers,
+  pads, "so far" overlay. 👏 Flicker items from §9 were not applied yet (clip_start 0.5, samples 24) → **053c** queued (only anti-flicker,
+  keep the look). Web: live check passed — Generate → Solve GA → Play → click road → blocked + re-simulated; 2D map now fits. 058b/058c
+  conflict in tests/test_web_app.py resolved by keeping both test sets.

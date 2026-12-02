@@ -136,3 +136,6 @@
   3D toggle → 058b (with a URL-resolving test). 057 moved from planned to todo.
 - **D49 (02.12 22:40)** 059 merged (3D view works, three.js 0.160 MIT vendored, 670 KB). Browser check: oversized zone buildings
   overlap roads, trucks not visible, follow camera ineffective, no polygonOffset → 059b. 060 waits for 057 + 058b + 059b.
+- **D50 (02.12 23:05)** Merged 053b (readable 3D: stylised scale, damped multi-shot camera, "so far" overlay), 058b (demo path,
+  3D toggle) and 058c (2D fit; test conflict with 058b resolved by keeping both). Live browser test passed incl. click-to-block.
+  053b did not apply §9 (clip_start 0.5, 24 samples) → 053c anti-flicker only. 054 after 053c; 060 after 059b.

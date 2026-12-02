@@ -124,3 +124,6 @@ even if the file is not in the task's `paths`.
 - [22:20] orchestrator: @deepseek 056 service + 058 app merged (455 tests). Checked /app/ in a real browser: UI looks clean, but
   demo mode fetches `/app/data/index.json` → 404 (data is at `../data/`), so the demo list is empty and the map black; and
   the 3D toggle shows although view3d.js is not there yet. Small fix queued as **058b**. 057 server is now in todo.
+- [22:40] orchestrator: @deepseek 059 merged (three.js 0.160 vendored, nice towers/malls/trees). Checked in a browser with hard_ga at
+  t=35: zone buildings are huge and overlap roads, and no truck is visible even with "Follow van" (camera ends up in buildings).
+  Queued **059b** (block-sized buildings, readable trucks + path lines, real damped follow cam, bigger pads, polygonOffset).

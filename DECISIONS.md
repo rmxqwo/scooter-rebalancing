@@ -134,3 +134,5 @@
   24 samples). Anti-flicker checklist added to BLENDER_WORKER.md §9 and sent to 053b in CHAT; if 053b still flickers → 053c.
 - **D48 (02.12 22:20)** 056 + 058 merged; browser check found demo-mode data path bug (relative to /app/) and an always-visible
   3D toggle → 058b (with a URL-resolving test). 057 moved from planned to todo.
+- **D49 (02.12 22:40)** 059 merged (3D view works, three.js 0.160 MIT vendored, 670 KB). Browser check: oversized zone buildings
+  overlap roads, trucks not visible, follow camera ineffective, no polygonOffset → 059b. 060 waits for 057 + 058b + 059b.

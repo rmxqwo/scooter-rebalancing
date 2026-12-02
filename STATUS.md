@@ -1,18 +1,16 @@
 # STATUS
 
-Updated: 02.12 18:06 (orchestrator, loop every 2 min)
+Updated: 02.12 18:09 (orchestrator, loop every 2 min)
 
-**Merged this cycle (3):** 026 contribution report · 029 stdlib example solver · 030 reorder fix
-(reorders on hard 0/0/1, gain myopic). `pytest` 129 passed. Total merged: 28 tasks.
+**Merged this cycle (2):** 027 ALT in pathfinding report · 031 Pros/Cons + Future Work with real
+numbers (test-enforced). `pytest` 135 passed. Total merged: 30 tasks.
 
-**Team:** 4 active workers (darklllidan, deepseek, polinaiakovleva, MuS0rKa). Chat icebreaker pinned in
-`agent/CHAT.md` + task 034.
+**In progress:** 022 demo keys (deepseek) · 025 README (MuS0rKa) · 033 backup GIF (polinaiakovleva).
 
-**In progress:** 031 Pros/Cons real numbers (MuS0rKa).
+**Queued (todo, 8):** 037 PDF (p5) · 038 end-to-end smoke (p5) · 040 defense preflight (p5) · 035 results v2 (p5) ·
+034 chat icebreaker · 036 reorder study · 039 Q&A prep · 032 Blender render (requires blender).
 
-**Queued (todo, 8):** 033 backup GIF (p5) · 035 results after 030 (p5) · 034 chat icebreaker · 022 demo keys ·
-025 README · 027 ALT in report · 036 reorder study · 032 Blender render (requires blender).
+**Next:** refresh the reorder bullet after 035; build PDF; 07:00 queue freeze.
 
-**Next:** final slides after 031+035; 07:00 queue freeze.
-
-**Blocked:** 032 waits for a Blender machine. Open questions: Q1 (3D), Q2 (names).
+**Blocked:** 032 waits for a Blender machine. Open questions: Q1 (3D), Q2 (names) — names are needed for
+the contribution slide.

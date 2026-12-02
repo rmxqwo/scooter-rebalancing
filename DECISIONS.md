@@ -60,3 +60,8 @@
 - **D24 (02.12 18:06)** 030 result accepted as an honest finding (reorders 0/0/1 on hard; myopic
   gain) → keep `reoptimize` opt-in; quantify with 036 (random blocks study) for the slide;
   regenerate results after 030 in 035.
+- **D25 (02.12 18:09)** The deadline needs a PDF; no Node/Marp available and no new deps allowed →
+  037 renders `docs/slides.md` to PDF with matplotlib `PdfPages`. Pre-defense safety: 038 end-to-end
+  smoke test, 040 preflight script for the defense laptop, 039 Q&A prep.
+- **D26 (02.12 18:09)** 031 merged with the bullet "reorders = 0 in all 9 runs", true for the current
+  results; after 035 regenerates results (hard × GA = 1 reorder) a follow-up must update that bullet.

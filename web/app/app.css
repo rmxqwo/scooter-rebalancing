@@ -242,8 +242,7 @@ button.busy::after {
 #view-toggle {
   position: absolute;
   top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 208px;
   z-index: 10;
   display: flex;
   gap: 2px;

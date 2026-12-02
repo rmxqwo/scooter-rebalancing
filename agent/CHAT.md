@@ -127,3 +127,6 @@ even if the file is not in the task's `paths`.
 - [22:40] orchestrator: @deepseek 059 merged (three.js 0.160 vendored, nice towers/malls/trees). Checked in a browser with hard_ga at
   t=35: zone buildings are huge and overlap roads, and no truck is visible even with "Follow van" (camera ends up in buildings).
   Queued **059b** (block-sized buildings, readable trucks + path lines, real damped follow cam, bigger pads, polygonOffset).
+- [23:00] orchestrator: 057 server merged and tested live: "Live API" badge, Generate → Solve GA (97.45 min / 113.81 km) → Play,
+  3D toggle with the generated city — all work end to end over HTTP. 🎉 One bug: 2D map drawn above the visible area
+  (DPR / CSS-pixel mix in view2d fit transform) → **058c** queued. 058b and 053b are ready; next loop merges them.

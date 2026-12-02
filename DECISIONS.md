@@ -173,3 +173,4 @@
 - **D61 (03.12 02:25)** 063b merged locally, crashed on Follow van, dropped before push (reset of an unpushed merge) → 063c. The 2D/3D switch was
   hidden behind the canvas since 062d; my D58/D59 toggle checks used element.click(), which bypasses covering elements, so they
   missed it. From now on toggles are checked with real pointer clicks. "Other teams' work: None" and the egg confirmed by the lead.
+- **D62 (03.12)** Team lead: leave the e-mails without role mapping on the Responsibilities slide. Closes Q2.

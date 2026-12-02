@@ -48,3 +48,26 @@ def test_python_module_entry_point(tmp_path):
     assert result.returncode == 0, result.stderr
     assert "valid=True" in result.stdout
     assert json.loads(plan.read_text())["valid"]
+
+
+def test_hybrid_solve_writes_valid_plan(tmp_path):
+    plan = tmp_path / "hybrid.json"
+    assert main(["solve", BENCHMARK, "--algo", "hybrid", "--out", str(plan)]) == 0
+    assert main(["check", BENCHMARK, str(plan)]) == 0
+
+
+def test_hybrid_options_keep_plan_valid(tmp_path):
+    plan = tmp_path / "hybrid.json"
+    assert main(["solve", BENCHMARK, "--algo", "hybrid", "--lam", "2",
+                 "--generations", "5", "--sa-iterations", "300", "--out", str(plan)]) == 0
+    assert main(["check", BENCHMARK, str(plan)]) == 0
+
+
+def test_simulate_reports_stop_reorders(tmp_path, capsys):
+    bench = str(ROOT / "benchmarks" / "hard.json")
+    plan = tmp_path / "greedy.json"
+    assert main(["solve", bench, "--algo", "greedy", "--out", str(plan)]) == 0
+    capsys.readouterr()
+    assert main(["simulate", bench, str(plan), "--reoptimize"]) == 0
+    output = capsys.readouterr().out
+    assert "balanced=True" in output and "reorders=" in output

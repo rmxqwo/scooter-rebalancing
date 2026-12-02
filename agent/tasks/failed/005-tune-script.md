@@ -23,3 +23,7 @@ Tests (use `fast` sizes, `tmp_path` for outputs): `multi_seed` on easy with 2 se
 finite means, `std >= 0`, `all_valid True`; `lambda_sweep` returns one point per λ, and with λ=2
 makespan <= makespan with λ=0 + 1e-6 (or document if GA noise breaks it — then compare best of 2 seeds);
 `main(fast=True)` creates both files.
+
+
+---
+REVERTED 02.12 17:50 by orchestrator: merged fine alone, but `test_larger_lambda_does_not_increase_makespan` fails after task 004 (new SA initial temperature): lam=2 gives 51.60, lam=0 gives 48.36 on easy with 3000 iterations. Follow-up: 005b.

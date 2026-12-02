@@ -30,3 +30,10 @@
   Applied to 001, 008, 009.
 - **D12 (02.12)** Backup video is rendered with matplotlib (`scripts/render_video.py`, GIF, MP4 if
   ffmpeg exists) instead of Blender, so it runs on any Mac; Blender/3D stays the bonus (Q1).
+- **D13 (02.12 17:50)** Task 005 reverted after merge (incompatible with 004's new SA temperature,
+  only its test fails); requeued as 005b with the numbers. 004 kept: it is the core fix.
+- **D14 (02.12 17:50)** 3D prep unblocked (003 and 004 are in main): queued 017 `sim.json` export.
+  Blender/three.js render task comes after 017 is merged.
+- **D15 (02.12 17:50)** Faster review: mechanical checklist (paths, stubs, binaries) is scripted
+  over all ready branches at once, then core diffs are read in full, others skimmed; merges go
+  one by one with `pytest` after each. Loop cadence raised to every 5 minutes.

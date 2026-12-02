@@ -140,3 +140,24 @@ if it is still too big, do not commit it — report the path and size in the fin
 | 054 comparison + docs | yes | `compare_hard.mp4` (2×2), `docs/render_3d.md` |
 
 Do not start a stage whose dependency is not in `main` yet. Questions → `agent/CHAT.md`.
+
+## 9. Anti-flicker checklist (added after the first renders flickered)
+
+The first videos flickered. Every render must pass this list:
+
+1. **Layer offsets (z-fighting):** never put two surfaces in the same plane. Ground z = 0, block pavement
+   0.02, roads 0.04, crossings 0.05, lane marks / zone pads 0.06, pad rings 0.07 (units). Grass under parks
+   only where there is no pavement.
+2. **Depth precision:** camera `clip_start` ≥ 5 and `clip_end` ≈ 3 × camera distance (not 0.5 / 10 000).
+3. **Samples:** Eevee render samples ≥ 64 for the final videos (preview may stay at 8); soft shadows with
+   shadow cube/cascade size ≥ 2048 (legacy) or default high quality (EEVEE Next); motion blur OFF.
+4. **No per-frame on/off popping:** do not toggle `hide_render` of many objects every frame. Show/hide
+   scooters only on real changes (hop events), use scale 0→1 over 3–4 frames for appearances, and
+   **CONSTANT** interpolation only for discrete state, **BEZIER/LINEAR** for movement.
+5. **Stable materials:** do not keyframe material colours every frame; switch ring/road materials only at the
+   frames where the state changes.
+6. **Text overlay:** update text bodies only when the displayed value changes (clock per minute), not every
+   frame with a new float; round numbers to 1 decimal.
+7. **Camera:** damp camera motion (average the follow target over ~1 s) so the frame does not jitter.
+8. **Verify:** render 3 consecutive frames at the busiest moment and compare them — static buildings and
+   roads must be pixel-stable (only trucks/scooters/overlay change).

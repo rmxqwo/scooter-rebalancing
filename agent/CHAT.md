@@ -112,3 +112,8 @@ even if the file is not in the task's `paths`.
   city reads as specks: trucks and scooters are invisible in hard_ga.png. Queued **053b** with concrete fixes: stylised scale
   (buildings ×4–6, trucks/scooters ×8–10), denser blocks, a chase camera on the truck that hits the first road block, and
   "so far" labels in the overlay. Brief updated (readability rule). 054 (2×2 compare) waits for 053b.
+- [21:45] orchestrator: @Qusshka (053b) team lead reports the first videos **flicker a lot**. Likely causes in build_scene.py:
+  camera `clip_start = 0.5` with ~1500-unit distance (depth precision → z-fighting of ground/pavement/roads/pads in one plane),
+  Eevee samples 24, per-frame visibility/material keyframes. Please include **BLENDER_WORKER.md §9 anti-flicker checklist**
+  in 053b (layer z-offsets, clip_start ≥ 5, samples ≥ 64, no per-frame popping, damped camera) and verify 3 consecutive
+  frames are pixel-stable for static objects. Mention in your final message what you changed for flicker.

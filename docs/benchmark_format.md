@@ -12,6 +12,65 @@ Files: `benchmarks/easy.json`, `benchmarks/medium.json`, `benchmarks/hard.json`.
 | medium | 64  | 105 | 30 | 3 | 175 | 62  | 1 |
 | hard   | 100 | 167 | 50 | 5 | 200 | 109 | 3 |
 
+## Benchmark statistics
+
+Scooters to move is the sum of zone surpluses. Mean and maximum are computed
+from the absolute imbalance of every zone, including balanced zones.
+
+### easy
+
+| Metric | Value |
+|---|---:|
+| Zones: residential | 5 |
+| Zones: transport_hub | 3 |
+| Zones: university | 3 |
+| Zones: business | 1 |
+| Zones: mall | 0 |
+| Zones: park | 3 |
+| Zones: nightlife | 0 |
+| Roads: center | 6 |
+| Roads: arterial | 13 |
+| Roads: residential | 26 |
+| Scooters to move | 30 |
+| Mean absolute imbalance (scooters) | 4.00 |
+| Maximum absolute imbalance (scooters) | 6 |
+
+### medium
+
+| Metric | Value |
+|---|---:|
+| Zones: residential | 14 |
+| Zones: transport_hub | 7 |
+| Zones: university | 2 |
+| Zones: business | 2 |
+| Zones: mall | 1 |
+| Zones: park | 3 |
+| Zones: nightlife | 1 |
+| Roads: center | 13 |
+| Roads: arterial | 29 |
+| Roads: residential | 63 |
+| Scooters to move | 62 |
+| Mean absolute imbalance (scooters) | 4.13 |
+| Maximum absolute imbalance (scooters) | 7 |
+
+### hard
+
+| Metric | Value |
+|---|---:|
+| Zones: residential | 19 |
+| Zones: transport_hub | 7 |
+| Zones: university | 5 |
+| Zones: business | 8 |
+| Zones: mall | 5 |
+| Zones: park | 4 |
+| Zones: nightlife | 2 |
+| Roads: center | 18 |
+| Roads: arterial | 54 |
+| Roads: residential | 95 |
+| Scooters to move | 109 |
+| Mean absolute imbalance (scooters) | 4.36 |
+| Maximum absolute imbalance (scooters) | 8 |
+
 ## Top-level fields
 
 | field | type | meaning |

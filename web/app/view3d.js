@@ -3,14 +3,14 @@
 
 import * as THREE from "../vendor/three/three.module.min.js";
 import { OrbitControls } from "../vendor/three/OrbitControls.js";
-import { buildCity, setLabelText, KM, PALETTE } from "./city3d.js";
+import { buildCity, setLabelText, setCargoLoad, updatePadScooters, flushPadScooters, KM, PALETTE } from "./city3d.js";
+import { loadModels } from "./models3d.js";
 
 const SKY = "#CFE3F2";
 // Follow camera: behind the truck along its heading, raised, damped per frame.
 const FOLLOW_BACK = 120;
 const FOLLOW_UP = 90;
 const FOLLOW_LERP = 0.08;
-const TARGET_LERP = 0.12;
 const OVERVIEW_TILT = Math.PI / 4;   // 45° bird view
 const OVERVIEW_RADIUS = 780;
 const PATH_HORIZON_MIN = 45;         // minutes of remaining path drawn ahead
@@ -18,7 +18,9 @@ const PATH_HORIZON_MIN = 45;         // minutes of remaining path drawn ahead
 const CHASE_BACK = 60;
 const CHASE_UP = 45;
 const CHASE_AHEAD = 30;
-const CHASE_LERP = 0.1;
+const DAMPING_TAU = 0.25;            // s: chase/follow cameras close ~63 % of the gap per TAU, at any fps
+const SNAP_FACTOR = 3;               // farther than 3 x CHASE_BACK from the target: jump instead of gliding
+const MODELS_URL = "../models/";
 const WINDOWS_PER_PAGE = 5;
 const WINDOW_WIDTH_SHARE = 0.22;
 const WINDOW_GAP = 8;
@@ -65,6 +67,27 @@ export function chasePose(position, heading, back = CHASE_BACK, up = CHASE_UP, a
 export function debugViewsEnabled(search) {
   const query = search ?? (typeof location !== "undefined" ? location.search : "");
   return new URLSearchParams(query).get("debugViews") === "1";
+}
+
+/** Frame-rate independent lerp factor: 1 - exp(-dt / tau). dt in seconds. */
+export function dampingAlpha(dt, tau = DAMPING_TAU) {
+  if (!(dt > 0)) return 0;
+  return 1 - Math.exp(-dt / tau);
+}
+
+/**
+ * Move `current` (Vector3-like with copy/lerp/distanceTo) toward `target` for a frame of `dt`
+ * seconds; snaps when farther than `snapDistance`. Returns true when it snapped.
+ */
+export function dampedStep(current, target, dt, snapDistance = SNAP_FACTOR * CHASE_BACK) {
+  if (current.distanceTo(target) > snapDistance) { current.copy(target); return true; }
+  current.lerp(target, dampingAlpha(dt));
+  return false;
+}
+
+/** `?models=0` forces the primitive city (A/B comparison, debugging). */
+function modelsDisabled() {
+  return typeof location !== "undefined" && new URLSearchParams(location.search).get("models") === "0";
 }
 
 function interpolate(frames, t) {
@@ -115,6 +138,7 @@ export function mount(container) {
   renderer.setClearColor(new THREE.Color(SKY), 1);   // never leave a black hole
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;      // one shadow pass per frame (main view), reused by the windows
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.appendChild(renderer.domElement);
 
@@ -203,6 +227,22 @@ export function mount(container) {
   let lastFrameTs = 0;
   let frameCount = 0;
   let columnDirty = true;              // gaps between windows need one repaint
+  let frameDt = 1 / 60;                // s since the previous animation frame
+  let windowDt = 1 / 60;               // s since the chase windows were last updated
+  let library = null;                  // glTF model library; null = primitive fallback
+  let libraryReady = false;
+  const loadingLabel = document.createElement("div");
+  loadingLabel.className = "models-loading";
+  loadingLabel.textContent = "Loading models…";
+  loadingLabel.style.cssText = "position:absolute;left:12px;bottom:12px;z-index:2;display:none;"
+    + "padding:4px 10px;border-radius:7px;font:12px sans-serif;color:#fff;background:rgba(20,24,32,0.7)";
+  container.appendChild(loadingLabel);
+  const libraryPromise = (globalThis.__TEST_NO_GL__ || modelsDisabled())
+    ? Promise.resolve(null)             // node tests have no web server: primitives
+    : loadModels(new URL(MODELS_URL, import.meta.url).href)
+      .catch((error) => { console.warn("3D models failed to load, using primitives:", error); return null; });
+  if (globalThis.__TEST_NO_GL__ || modelsDisabled()) libraryReady = true;
+  else libraryPromise.then((loaded) => { library = loaded; libraryReady = true; });
 
   function overviewPosition() {
     return new THREE.Vector3(
@@ -216,10 +256,11 @@ export function mount(container) {
     if (!city) return;
     scene.remove(city.root);
     city.root.traverse((object) => {
-      if (object.geometry) object.geometry.dispose();
+      if (object.geometry && !object.geometry.userData.shared) object.geometry.dispose();
       if (object.material) {
         const materials = Array.isArray(object.material) ? object.material : [object.material];
         for (const material of materials) {
+          if (material.userData.shared) continue;       // owned by the model library
           if (material.map && material.map.dispose) material.map.dispose();
           material.dispose();
         }
@@ -366,10 +407,21 @@ export function mount(container) {
              dir: Math.atan2(direction.z, direction.x) };
   }
 
+  /** Build the city once the model library is settled (loaded or failed). */
   function load(nextTimeline) {
     timeline = nextTimeline;
+    time = 0;
     disposeCity();
-    city = buildCity(timeline, { seed: timeline.meta?.seed || 0 });
+    if (libraryReady) { build(); return; }
+    loadingLabel.style.display = "block";
+    libraryPromise.then(() => {
+      loadingLabel.style.display = "none";
+      if (timeline === nextTimeline && !city && running) build();   // a newer load() wins
+    });
+  }
+
+  function build() {
+    city = buildCity(timeline, { seed: timeline.meta?.seed || 0, library });
     scene.add(city.root);
 
     const xs = timeline.nodes.map((node) => node.x * KM);
@@ -390,8 +442,7 @@ export function mount(container) {
       option.textContent = `Follow van ${van.id}`;
       followSelect.appendChild(option);
     }
-    time = 0;
-    setTime(0);
+    setTime(time);
   }
 
   function updatePath(truck, vanId, tMinutes) {
@@ -417,8 +468,8 @@ export function mount(container) {
   }
 
   function setTime(minutes) {
+    time = Math.max(0, Number(minutes) || 0);       // remembered even while models are loading
     if (!city || !timeline) return;
-    time = Math.max(0, Number(minutes) || 0);
     const frame = interpolate(timeline.frames, time);
     if (!frame) return;
     updateLabels(frame);
@@ -436,34 +487,24 @@ export function mount(container) {
           truck.rotation.y = -angle;
         }
       }
-      const cargo = truck.userData.cargo;
-      if (cargo) {
-        cargo.children.forEach((scooter, index) => { scooter.visible = index < van.load; });
-      }
+      setCargoLoad(truck, van.load);
       updatePath(truck, van.id, time);
     }
 
     const zoneTargets = new Map(timeline.zones.map((zone) => [zone.node, zone.target]));
-    const dummy = new THREE.Object3D();
+    let padsChanged = false;
     for (const [nodeId, pad] of city.pads) {
       const current = Math.round(frame.zones[String(nodeId)] ?? 0);
       const count = Math.max(0, Math.min(pad.max, current));
-      pad.scooters.count = count;
-      const columns = 5;
-      for (let i = 0; i < count; i += 1) {
-        dummy.position.set(pad.x - 8 + (i % columns) * 4,
-                          3 + Math.floor(i / columns) * 2.2, pad.z - 4);
-        dummy.rotation.set(0, 0, 0);
-        dummy.updateMatrix();
-        pad.scooters.setMatrixAt(i, dummy.matrix);
-      }
-      pad.scooters.instanceMatrix.needsUpdate = true;
+      if (updatePadScooters(city, pad, count)) padsChanged = true;
       const target = zoneTargets.get(nodeId) ?? current;
       const color = current > target ? PALETTE.ringSurplus
         : current < target ? PALETTE.ringDeficit : PALETTE.ringBalanced;
       pad.ring.material.color.set(color);
       if (pad.label) setLabelText(pad.label, `${current}/${Math.round(target)}`);
     }
+
+    if (padsChanged) flushPadScooters(city);
 
     const blocked = new Set((frame.blocked || []).map(([u, v]) => (u < v ? `${u}-${v}` : `${v}-${u}`)));
     for (let i = 0; i < city.roadMeshes.length; i += 1) {
@@ -538,7 +579,7 @@ export function mount(container) {
   }
 
   /** Chase camera: behind the van along its heading, above it, looking a bit ahead. */
-  function updateChase(truck, entry, rect) {
+  function updateChase(truck, entry, rect, dt = windowDt) {
     const heading = truck.userData.heading || 0;
     const pose = chasePose(truck.position, heading);
     const desired = new THREE.Vector3(pose.position.x, pose.position.y, pose.position.z);
@@ -556,8 +597,8 @@ export function mount(container) {
       entry.look = ahead;
       entry.snap = false;
     } else {
-      entry.camera.position.lerp(desired, CHASE_LERP);
-      entry.look.lerp(ahead, CHASE_LERP);
+      if (dampedStep(entry.camera.position, desired, dt)) entry.look.copy(ahead);
+      else entry.look.lerp(ahead, dampingAlpha(dt));
     }
     if (rect && rect.w > 0 && rect.h > 0) {
       const aspect = rect.w / rect.h;
@@ -574,6 +615,8 @@ export function mount(container) {
   function trackFps(timestamp) {
     if (lastFrameTs) {
       const dt = Math.max(1, timestamp - lastFrameTs);
+      frameDt = Math.min(1, dt / 1000);
+      windowDt += frameDt;
       fpsAverage += (1000 / dt - fpsAverage) * 0.05;
       const was = lowFps;
       if (!lowFps && fpsAverage < FPS_LOW) lowFps = true;
@@ -592,6 +635,7 @@ export function mount(container) {
     renderer.setScissorTest(true);
     renderer.setViewport(0, 0, width, height);
     renderer.setScissor(0, 0, mainWidth, height);
+    renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
     if (!col) { renderer.setScissorTest(false); return; }
     if (skipSmall) { renderer.setScissorTest(false); return; }
@@ -603,6 +647,8 @@ export function mount(container) {
       }
     }
     debugBoxes.length = 0;
+    const elapsed = windowDt;
+    windowDt = 0;                          // accumulates again until the windows are drawn next
     for (const id of vanIds) {
       const entry = windows.get(id);
       const chase = chaseCameras.get(id);
@@ -610,7 +656,7 @@ export function mount(container) {
       const truck = city.trucks.find((item) => item.userData.vanId === id);
       if (!truck) continue;
       const view = chaseViewport(width, height, entry.rect);
-      updateChase(truck, chase, view);
+      updateChase(truck, chase, view, elapsed);
       renderer.setViewport(view.x, view.y, view.w, view.h);
       renderer.setScissor(view.x, view.y, view.w, view.h);
       renderer.render(scene, chase.camera);
@@ -651,14 +697,14 @@ export function mount(container) {
       const truck = city.trucks.find((item) => item.userData.vanId === followId);
       if (truck) {
         const desired = followPosition(truck);
-        camera.position.lerp(desired, FOLLOW_LERP);
+        dampedStep(camera.position, desired, frameDt, 3 * FOLLOW_BACK);
         lookTarget.copy(truck.position).setY(truck.position.y + 6);
-        controls.target.lerp(lookTarget, TARGET_LERP);
+        controls.target.lerp(lookTarget, dampingAlpha(frameDt, DAMPING_TAU / 2));
         camera.lookAt(controls.target);
       }
     } else if (fly) {
-      camera.position.lerp(fly.position, FOLLOW_LERP);
-      controls.target.lerp(fly.target, TARGET_LERP);
+      camera.position.lerp(fly.position, dampingAlpha(frameDt));
+      controls.target.lerp(fly.target, dampingAlpha(frameDt, DAMPING_TAU / 2));
       if (camera.position.distanceTo(fly.position) < 1 && controls.target.distanceTo(fly.target) < 1) fly = null;
     }
     controls.update();
@@ -672,6 +718,7 @@ export function mount(container) {
     renderer.domElement.removeEventListener("pointerup", onPointerUp);
     disposeCity();
     overlay.remove();
+    loadingLabel.remove();
     column.remove();
     controls.dispose();
     renderer.dispose();

@@ -178,3 +178,4 @@ even if the file is not in the task's `paths`.
   смайл-шар в стиле Minecraft (референс: шар ~8 см, чёрные глаза и улыбка), неподвижно стоит за
   пределами города и «смотрит» на карту (повёрнут к центру). Низкополигональная сфера + лицо, в
   симуляции не участвует, видна с Overview. Место: web/app/city3d.js (отдельный билдер) + тест.
+- [01:45] worker (task 063-web-use-models): web 3D now loads web/models/*.glb (models3d.js, vendored GLTFLoader); primitives kept as fallback (?models=0 forces them); chase/follow cameras use dt-based damping. Unrelated failures on this tree: tests/test_demo_*, test_preflight, test_end_to_end (pygame demo).

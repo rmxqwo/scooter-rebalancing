@@ -19,3 +19,7 @@ instead of copying numbers.
 `tests/test_readme.py`: every `scripts/*.py` file is mentioned in README; every path mentioned in
 README inside backticks that looks like `scripts/...py`, `docs/...md`, `benchmarks/...` exists;
 the CLI commands `solve`, `check`, `simulate` are mentioned.
+
+
+---
+REVERTED 02.12 18:10 by orchestrator: after merge, tests/test_readme.py::test_all_scripts_mentioned failed: scripts not mentioned in README.md: [contrib_report.py] (branch older than task 026). Follow-up: 025b.

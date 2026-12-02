@@ -65,3 +65,5 @@
   smoke test, 040 preflight script for the defense laptop, 039 Q&A prep.
 - **D26 (02.12 18:09)** 031 merged with the bullet "reorders = 0 in all 9 runs", true for the current
   results; after 035 regenerates results (hard × GA = 1 reorder) a follow-up must update that bullet.
+- **D27 (02.12 18:11)** 025 reverted (stale branch vs 026, its own strict test caught it) → 025b.
+  Handled failed files are removed from `failed/` once the NNNb follow-up exists (as with 005).

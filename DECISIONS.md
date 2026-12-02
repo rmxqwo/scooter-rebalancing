@@ -99,5 +99,5 @@
   randrange/sample changed between 3.9 and 3.11), capped T0 (<= 5% of plan cost), separate calibration RNG.
   New official SA (seed 0): easy 48.8/37.7, medium 79.1/82.9, hard 99.2/190.0 (min/km) — results/ and every
   doc citing SA numbers are now stale. Plan: once 044 (deck) and 045 (talk) are merged, queue ONE final
-  consistency task (050): regenerate results on 3.11, update outline / qa_prep / talk_script numbers, rebuild
+  consistency task (050): regenerate results + web/data on 3.11, update outline / qa_prep / talk_script numbers, rebuild
   slides.md and presentation.pdf. Greedy and GA numbers are unchanged.

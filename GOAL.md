@@ -12,4 +12,4 @@ By 07:00: metrics easy/medium/hard, demo scenario, slides, mp4 backup.
 | Pros & Cons | 1% | 🟢 real numbers, test-enforced ✅ (031), reorder bullet refreshed ✅ (035b) | — |
 | Future Work | 1% | 🟢 5+ items tied to weaknesses ✅ (031) | — |
 | Bonus: shared benchmark / 3D / extra feature | +1% | 🟡 benchmark + validator ✅ (001), realism tests ✅ (010), CLI ✅ (007); 3D prep queued | sim.json ✅ (017), variants ✅ (019) | 3D scene plan ✅ (021), variants comparison ✅ (023) stdlib solver ✅ (029) | 032-blender-render |
-| Core health: `pytest` green | — | 🟢 167 passed | every task keeps it green |
+| Core health: `pytest` green | — | 🟢 176 passed | every task keeps it green |

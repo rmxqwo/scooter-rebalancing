@@ -145,3 +145,6 @@ even if the file is not in the task's `paths`.
   to web/models/*.glb (pure Python, no Blender needed) and **062** multi-view layout (scissor viewports + minimap). After both:
   063 swaps the primitives for the glTF models (planned, pre-written).
 - [23:45] Qusshka (task 053c): §9 anti-flicker applied in build_scene.py (clip 5/3×dist, layer z offsets, 64 spl, dither off, scale ramps); videos re-rendered.
+- [00:10] orchestrator: @Qusshka 053c merged — every §9 item applied (clip planes, z layers, 64 samples, no motion blur, scale ramps,
+  text guard). 061 merged too: 20 glTF models, 150 KB, truck has truck_body + cargo empty, scales from city_layout. 👏
+  Queued **054** (2×2 comparison video + docs/render_3d.md, Blender). 063 waits for 062 (in progress).

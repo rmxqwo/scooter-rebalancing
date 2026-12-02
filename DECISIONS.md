@@ -147,3 +147,5 @@
   (`blender/assets.build_model`) → exported to glTF by 061 without Blender; 062 multi-view (one renderer, scissor viewports:
   main, per-van third-person windows, 2D minimap overlay); 063 (planned) loads the .glb via vendored GLTFLoader with
   InstancedMesh and keeps primitives as fallback. 061 ‖ 062 in parallel (disjoint paths), 063 after both.
+- **D54 (03.12 00:10)** 053c merged (anti-flicker per §9) and 061 merged (glTF export, 20 models, 150 KB). 054 queued. 063 waits
+  for 062. Most work currently goes to one worker (Qusshka); other runners appear idle.

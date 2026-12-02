@@ -14,6 +14,7 @@ The replanning time (ms) and the number of A* expansions are logged.
 """
 from __future__ import annotations
 
+import math
 import time
 from dataclasses import dataclass, field
 
@@ -53,8 +54,10 @@ class ReplanRecord:
 
 
 class Simulation:
-    def __init__(self, scenario: Scenario, routes: Routes, apply_events: bool = True):
+    def __init__(self, scenario: Scenario, routes: Routes, apply_events: bool = True,
+                 reoptimize: bool = False):
         self.scenario = scenario.copy()           # never mutate the caller's scenario
+        self.reoptimize = reoptimize              # reorder remaining stops after a block
         self.city = self.scenario.city
         self.zones = self.scenario.zones
         self.v_max = self.city.max_speed_km_per_min()
@@ -102,6 +105,106 @@ class Simulation:
             a.finish_time = self.t
         self._next_stop(a)
 
+    # ------------------------------------------------------- reoptimization
+    def _travel_time(self, cache: dict[tuple[int, int], float], a: int, b: int) -> float:
+        """A* travel time between two nodes on the current (blocked) graph, cached."""
+        if (a, b) not in cache:
+            res = astar(self.city, a, b, self.v_max)
+            cache[(a, b)] = res.time_min if res.found else math.inf
+        return cache[(a, b)]
+
+    def _reorder_remaining(self, a: VanAgent) -> None:
+        """Reorder the stops after the current target to cut the van's remaining time.
+
+        Best-improvement hill climbing (relocate + swap) over the movable stops. The
+        current target stays first and the return-to-depot stop stays last. A candidate
+        order is accepted only if the load after every stop stays within capacity.
+        """
+        stops = a.stops
+        if len(stops) < 3:
+            return
+
+        tail: list[tuple[int, int]] = []
+        movable = list(stops[1:])
+        if self.scenario.return_to_depot and movable and movable[-1][0] == self.scenario.depot:
+            tail = [movable.pop()]
+        if len(movable) < 2:
+            return
+
+        capacity = self.scenario.vans[a.idx].capacity
+        load_after_target = a.load + stops[0][1]
+        if not 0 <= load_after_target <= capacity:
+            return
+        start_load = load_after_target
+
+        cache: dict[tuple[int, int], float] = {}
+
+        def feasible(seq: list[tuple[int, int]]) -> bool:
+            load = start_load
+            for _, delta in seq:
+                load += delta
+                if not 0 <= load <= capacity:
+                    return False
+            return True
+
+        def cost(seq: list[tuple[int, int]]) -> float:
+            total = 0.0
+            node = stops[0][0]
+            for zone, _ in seq:
+                step = self._travel_time(cache, node, zone)
+                if step == math.inf:
+                    return math.inf
+                total += step
+                node = zone
+            if tail:
+                step = self._travel_time(cache, node, tail[0][0])
+                if step == math.inf:
+                    return math.inf
+                total += step
+            return total
+
+        if not feasible(movable):
+            return
+        best = list(movable)
+        best_cost = cost(best)
+        if best_cost == math.inf:
+            return
+
+        for _ in range(100):                       # strictly improving moves only
+            candidate, candidate_cost = None, best_cost
+            n = len(best)
+            for i in range(n):                     # relocate one stop
+                for j in range(n):
+                    if i == j:
+                        continue
+                    trial = list(best)
+                    trial.insert(j, trial.pop(i))
+                    if not feasible(trial):
+                        continue
+                    trial_cost = cost(trial)
+                    if trial_cost < candidate_cost - 1e-9:
+                        candidate, candidate_cost = trial, trial_cost
+            for i in range(n - 1):                 # swap two stops
+                for j in range(i + 1, n):
+                    trial = list(best)
+                    trial[i], trial[j] = trial[j], trial[i]
+                    if not feasible(trial):
+                        continue
+                    trial_cost = cost(trial)
+                    if trial_cost < candidate_cost - 1e-9:
+                        candidate, candidate_cost = trial, trial_cost
+            if candidate is None:
+                break
+            best, best_cost = candidate, candidate_cost
+
+        saved = cost(movable) - best_cost
+        if saved > 1e-9:
+            a.stops = [stops[0]] + best + tail
+            self.log.append(
+                f"t={self.t:6.2f} van {a.idx} reordered {len(best)} stops, "
+                f"saved {saved:.2f} min"
+            )
+
     # ------------------------------------------------------------ events
     def block_edge(self, u: int, v: int) -> list[ReplanRecord]:
         """Block road (u, v) now and replan every affected van."""
@@ -135,6 +238,8 @@ class Simulation:
             self.log.append(f"t={self.t:6.2f} van {a.idx} replanned in {ms:.2f} ms "
                             f"({res.expanded} nodes expanded){'' if res.found else ' - NO PATH'}")
             out.append(rec)
+            if self.reoptimize:
+                self._reorder_remaining(a)
         return out
 
     def unblock_edge(self, u: int, v: int) -> None:

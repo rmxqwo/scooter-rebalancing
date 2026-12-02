@@ -1,9 +1,9 @@
 # STATUS
 
-Updated: 02.12 18:36 (orchestrator, wind-down phase D34, loop every 2 min)
+Updated: 02.12 18:38 (orchestrator, wind-down phase D34, loop every 2 min)
 
 **Merged this cycle (2):** 025b README · 046 run_benchmarks --out-dir (end-to-end test has no skips now).
-`pytest` 164 passed. Total merged: 40 tasks. Official results untouched.
+`pytest` 167 passed. Total merged: 41 tasks (+039 Q&A prep, 30 questions, honest about seeds). Official results untouched.
 
 **In progress:** 044 deck design (MuS0rKa) · 042 leaderboard (deepseek).
 

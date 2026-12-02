@@ -14,4 +14,4 @@ laptop (`python scripts/preflight.py`, `docs/demo_script.md`, `docs/talk_script.
 
 **Web app track (D46): ✅ complete** — `python scripts/serve.py --open`; docs `docs/web_app.md`; e2e tests green.
 
-**Web 3D upgrade (D53): complete** — 063c and 065 merged and verified in a browser (D63).
+**Web 3D upgrade (D53):** 063c + 065 merged and verified (D63); only 066 (egg behind the city) left.

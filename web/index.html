@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Scooter Rebalancing — 2D viewer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!--
+  Static 2D viewer for sim.json. No build step, no npm, no CDN.
+
+  Run it from the repository root:
+      python -m http.server -d web 8000
+  then open http://localhost:8000/ .
+
+  data/index.json is optional: if it is missing, use the file input to open any
+  sim.json produced by `python scripts/export_sim.py`.
+-->
+<main id="app">
+  <canvas id="map" aria-label="City map with vans"></canvas>
+
+  <aside id="panel">
+    <h1>Smart Scooter Rebalancing</h1>
+    <p class="sub">Night-time rebalancing · 2D viewer</p>
+
+    <section>
+      <label for="run-select">Run</label>
+      <select id="run-select"><option value="">— no manifest —</option></select>
+      <label for="file-input" class="file">…or open a sim.json</label>
+      <input id="file-input" type="file" accept="application/json,.json">
+    </section>
+
+    <section class="row">
+      <button id="play-btn" type="button">Pause</button>
+      <label for="speed">speed</label>
+      <select id="speed">
+        <option>1</option><option>2</option><option selected>4</option>
+        <option>8</option><option>16</option><option>32</option><option>64</option>
+      </select>
+    </section>
+
+    <section>
+      <input id="time-slider" type="range" min="0" max="1" step="0.1" value="0">
+      <div class="row spread">
+        <span id="clock">22:00</span>
+        <span id="time-text">0.0 / 0.0 min</span>
+      </div>
+    </section>
+
+    <section class="metrics">
+      <div><span>makespan</span><b id="makespan">—</b></div>
+      <div><span>distance</span><b id="distance">—</b></div>
+      <div><span>frame</span><b id="frame-text">—</b></div>
+    </section>
+
+    <section>
+      <h2>Vans</h2>
+      <ul id="vans"></ul>
+    </section>
+
+    <section>
+      <h2>Events</h2>
+      <pre id="log">no events yet</pre>
+    </section>
+
+    <p class="hint">Click the canvas to pause. Drag the slider to scrub.</p>
+  </aside>
+</main>
+
+<script type="module" src="viewer.js"></script>
+</body>
+</html>

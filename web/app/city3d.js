@@ -59,6 +59,14 @@ const ZONE_ASSET = {
   park: "park",
 };
 
+const MAX_CARGO = 10;
+// Scooter slots on a pad (blender/city_layout.py PAD_COLS/PAD_ROWS/PAD_SPACING).
+const PAD_COLS = 5;
+const PAD_SPACING = [2.8, 6.4];
+const PAD_HALF = [7.6, 9.6];
+const FILLER_HOUSES = ["cottage", "two_storey", "row_houses"];
+const FILLER_TREES = ["tree_pine", "tree_round"];
+
 const TALL_ZONES = new Set(["apartments", "office_tower", "mall", "university", "station"]);
 
 const ROAD_WIDTH = { center: 9, arterial: 7, residential: 5 };
@@ -321,7 +329,64 @@ export function makeTruckMarker(color, radius = 15) {
   return marker;
 }
 
-export function makeTruck(color) {
+/** Cargo layout in truck-model space: 2 layers x 2 rows x 5 columns around the `cargo` empty. */
+export function cargoSlots(center, bedTop, scooterScale, count = MAX_CARGO) {
+  const slots = [];
+  for (let i = 0; i < count; i += 1) {
+    const column = i % 5;
+    const row = Math.floor(i / 5) % 2;
+    const layer = Math.floor(i / 10);
+    slots.push({
+      x: center.x + (column - 2) * 0.105 * scooterScale,
+      y: bedTop + layer * 0.2 * scooterScale,
+      z: center.z + (row - 0.5) * 0.38 * scooterScale,
+    });
+  }
+  return slots;
+}
+
+/** Truck from the glTF library: body recoloured to the van colour, scooters stacked at `cargo`. */
+export function makeLibraryTruck(library, color) {
+  const truck = new THREE.Group();
+  const inner = new THREE.Group();                 // model forward is -z; the city drives along +x
+  inner.rotation.y = -Math.PI / 2;
+  const model = library.instance("truck");
+  library.recolor(model, "truck_body", color);
+  inner.add(model);
+
+  const cargoPoint = library.empty("truck", "cargo") || new THREE.Vector3(0, 0.17, 0.22);
+  const body = library.partBounds("truck", "truck_body");
+  const bedTop = body ? body.max.y : cargoPoint.y;
+  const ratio = library.scale("scooter") / library.scale("truck");
+  const stack = library.instancedMesh("scooter", MAX_CARGO);
+  const matrix = new THREE.Matrix4();
+  cargoSlots(cargoPoint, bedTop, ratio).forEach((slot, index) => {
+    matrix.compose(new THREE.Vector3(slot.x, slot.y, slot.z), new THREE.Quaternion(),
+                   new THREE.Vector3(ratio, ratio, ratio));
+    for (const mesh of stack.children) mesh.setMatrixAt(index, matrix);
+  });
+  for (const mesh of stack.children) mesh.instanceMatrix.needsUpdate = true;
+  inner.add(stack);
+  truck.add(inner);
+  truck.add(makeTruckMarker(color, 0.8));
+  truck.userData.cargo = stack;
+  truck.userData.marker = truck.children[truck.children.length - 1];
+  return truck;
+}
+
+/** Show the first `load` scooters on a truck's cargo (instanced or primitive stack). */
+export function setCargoLoad(truck, load) {
+  const cargo = truck.userData.cargo;
+  if (!cargo) return;
+  if (cargo.userData.model) {
+    for (const mesh of cargo.children) mesh.count = Math.max(0, Math.min(MAX_CARGO, load));
+  } else {
+    cargo.children.forEach((scooter, index) => { scooter.visible = index < load; });
+  }
+}
+
+export function makeTruck(color, library = null) {
+  if (library) return makeLibraryTruck(library, color);
   const truck = new THREE.Group();
   truck.add(box(7, 6, 6, PALETTE.truckCabs[0], 0.6));
   const cargo = box(14, 7, 6, color, 1.2);
@@ -398,7 +463,12 @@ export function setLabelText(sprite, text) {
   texture.needsUpdate = true;
 }
 
-export function makeDepot() {
+export function makeDepot(library = null) {
+  if (library) {
+    const model = library.instance("depot");
+    model.scale.setScalar(library.scale("depot"));
+    return model;
+  }
   const depot = group(box(30, 7, 20, PALETTE.depot));
   depot.add(box(30, 1.2, 20, PALETTE.depotStripe, 7));
   return depot;
@@ -443,7 +513,12 @@ function seeded(seed) {
   };
 }
 
-export function buildCity(timeline, { seed = 0 } = {}) {
+/**
+ * Build the city. With `library` (models3d.js) buildings, trees, pads, depot, trucks and
+ * scooters are glTF models (instanced where repeated); without it the primitive builders
+ * above are the fallback.
+ */
+export function buildCity(timeline, { seed = 0, library = null } = {}) {
   const random = seeded(seed);
   const root = new THREE.Group();
   const nodes = new Map(timeline.nodes.map((node) => [node.id, node]));
@@ -495,32 +570,52 @@ export function buildCity(timeline, { seed = 0 } = {}) {
   const pads = new Map();
   const buildings = new THREE.Group();
   const placed = [];
+  const zoneInstances = [];
   for (const zone of timeline.zones) {
     const node = nodes.get(zone.node);
     if (!node) continue;
     const x = node.x * KM, z = node.y * KM;
 
-    const pad = new THREE.Mesh(new THREE.CylinderGeometry(PAD_RADIUS, PAD_RADIUS, 0.6, 28),
-                               groundMaterial(PALETTE.pavement));
-    pad.position.set(x, GROUND_LEVELS.pad + 0.3, z);
-    pad.receiveShadow = true;
-    pad.renderOrder = 0;
-    root.add(pad);
+    let ring;
+    if (library) {                       // zone_pad model: its colour shows surplus / deficit
+      ring = library.instance("zone_pad").children[0];
+      ring.material = ring.material.clone();
+      ring.material.userData.shared = false;
+      Object.assign(ring.material, POLYGON_OFFSET);
+      ring.scale.set(PAD_HALF[0] / 0.9, 1, PAD_HALF[1] / 0.9);
+      ring.position.set(x, GROUND_LEVELS.pad + 0.1, z);
+      ring.castShadow = false;
+      ring.renderOrder = 0;
+      root.add(ring);
+    } else {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(PAD_RADIUS, PAD_RADIUS, 0.6, 28),
+                                 groundMaterial(PALETTE.pavement));
+      pad.position.set(x, GROUND_LEVELS.pad + 0.3, z);
+      pad.receiveShadow = true;
+      pad.renderOrder = 0;
+      root.add(pad);
 
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(PAD_RADIUS - 1, 1.4, 8, 36),
-                                material(PALETTE.ringBalanced));
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(x, GROUND_LEVELS.ring + 0.4, z);
-    root.add(ring);
+      ring = new THREE.Mesh(new THREE.TorusGeometry(PAD_RADIUS - 1, 1.4, 8, 36),
+                            material(PALETTE.ringBalanced));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, GROUND_LEVELS.ring + 0.4, z);
+      root.add(ring);
+    }
 
     const slot = placeBuilding(x, z, strips, placed, PAD_RADIUS + 2);
     if (slot) {
       const zoneType = ZONE_ASSET[zone.type] || "cottage";
-      const building = makeZoneBuilding(zone.type);
       if (zoneType !== "park") {
-        fitBuilding(building, zone.type, slot.w);
-        building.position.set(slot.x, GROUND_LEVELS.pad + 0.4, slot.z);
-        buildings.add(building);
+        if (library && library.has(zoneType)) {
+          const proto = library.instance(zoneType);      // measured only, drawn through instances
+          fitBuilding(proto, zone.type, slot.w);
+          zoneInstances.push({ name: zoneType, x: slot.x, z: slot.z, proto });
+        } else {
+          const building = makeZoneBuilding(zone.type);
+          fitBuilding(building, zone.type, slot.w);
+          building.position.set(slot.x, GROUND_LEVELS.pad + 0.4, slot.z);
+          buildings.add(building);
+        }
       }
       placed.push(slot);
     }
@@ -535,30 +630,47 @@ export function buildCity(timeline, { seed = 0 } = {}) {
       x, z,
     });
   }
+  const dummy = new THREE.Object3D();
+  if (library) addInstanced(buildings, library, zoneInstances.map((item) => {
+    dummy.position.set(item.x, GROUND_LEVELS.pad + 0.4, item.z);
+    dummy.scale.copy(item.proto.scale);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    return { name: item.name, matrix: dummy.matrix.clone() };
+  }));
   root.add(buildings);
 
-  // instanced scooters on the pads
-  const scooterGeometry = new THREE.BoxGeometry(3.0, 1.8, 1.4);
-  const scooterMaterial = material(PALETTE.scooterAccent);
-  for (const pad of pads.values()) {
-    const mesh = new THREE.InstancedMesh(scooterGeometry, scooterMaterial, pad.max);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.count = 0;
-    mesh.castShadow = true;
-    root.add(mesh);
-    pad.scooters = mesh;
+  // scooters on the pads
+  let scooterPool = null;
+  if (library) {                  // one pool for all pads, `max` slots each; unused slots are scaled to 0
+    const capacity = [...pads.values()].reduce((sum, pad) => sum + pad.max, 0);
+    scooterPool = library.instancedMesh("scooter", capacity);
+    let offset = 0;
+    for (const pad of pads.values()) { pad.offset = offset; pad.shown = -1; offset += pad.max; }
+    for (const mesh of scooterPool.children) mesh.count = capacity;
+    root.add(scooterPool);
+  } else {
+    const scooterGeometry = new THREE.BoxGeometry(3.0, 1.8, 1.4);
+    const scooterMaterial = material(PALETTE.scooterAccent);
+    for (const pad of pads.values()) {
+      const mesh = new THREE.InstancedMesh(scooterGeometry, scooterMaterial, pad.max);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.count = 0;
+      mesh.castShadow = true;
+      root.add(mesh);
+      pad.scooters = mesh;
+    }
   }
 
   // filler houses and trees, instanced — kept off the roads and pads
-  const fillerCount = 130;
-  const fillerGeometry = new THREE.BoxGeometry(1, 1, 1);
-  const filler = new THREE.InstancedMesh(fillerGeometry, material(PALETTE.wall2), fillerCount);
-  const dummy = new THREE.Object3D();
   const roadBoxes = stripBoxes(strips);
   const padBoxes = [...pads.values()].map((pad) => ({ x: pad.x, z: pad.z, w: 44, d: 44 }));
-  let placedFillers = 0;
+  const fillerCount = 130;
+  const treeCount = 120;
+  const fillers = [];
+  const trees = [];
   let attempts = 0;
-  while (placedFillers < fillerCount && attempts < fillerCount * 40) {
+  while (fillers.length < fillerCount && attempts < fillerCount * 40) {
     attempts += 1;
     const x = (random() - 0.5) * 1200;
     const z = (random() - 0.5) * 1200;
@@ -566,51 +678,80 @@ export function buildCity(timeline, { seed = 0 } = {}) {
     const candidate = { x, z, w: size * 1.6, d: size * 1.6 };
     if (roadBoxes.some((road) => boxesOverlap(candidate, road, 4))) continue;
     if (padBoxes.some((pad) => boxesOverlap(candidate, pad, 6))) continue;
-    dummy.position.set(x, 0, z);
-    dummy.scale.set(size, 5 + random() * 8, size);
-    dummy.rotation.y = random() * Math.PI;
-    dummy.updateMatrix();
-    filler.setMatrixAt(placedFillers, dummy.matrix);
-    placedFillers += 1;
+    fillers.push({ x, z, size, height: 5 + random() * 8, turn: random() * Math.PI, pick: random() });
   }
-  filler.count = placedFillers;
-  root.add(filler);
-
-  const treeCount = 120;
-  const treeCrowns = new THREE.InstancedMesh(new THREE.ConeGeometry(4, 8, 6),
-                                             material(PALETTE.treeCrown), treeCount);
-  let placedTrees = 0;
   attempts = 0;
-  while (placedTrees < treeCount && attempts < treeCount * 40) {
+  while (trees.length < treeCount && attempts < treeCount * 40) {
     attempts += 1;
     const x = (random() - 0.5) * 1100;
     const z = (random() - 0.5) * 1100;
     const candidate = { x, z, w: 10, d: 10 };
     if (roadBoxes.some((road) => boxesOverlap(candidate, road, 2))) continue;
     if (padBoxes.some((pad) => boxesOverlap(candidate, pad, 4))) continue;
-    dummy.position.set(x, 4 + random() * 2, z);
-    dummy.scale.setScalar(0.7 + random() * 0.8);
-    dummy.rotation.set(0, random() * Math.PI, 0);
-    dummy.updateMatrix();
-    treeCrowns.setMatrixAt(placedTrees, dummy.matrix);
-    placedTrees += 1;
+    trees.push({ x, z, y: 4 + random() * 2, scale: 0.7 + random() * 0.8, turn: random() * Math.PI, pick: random() });
   }
-  treeCrowns.count = placedTrees;
-  root.add(treeCrowns);
+
+  if (library) {
+    const houseScale = library.scale("building");
+    addInstanced(root, library, fillers.map((item) => {
+      const name = FILLER_HOUSES[Math.floor(item.pick * FILLER_HOUSES.length)];
+      const factor = houseScale * (0.7 + (item.size - 5) / 6 * 0.5);   // 0.7 .. 1.2 x the Blender scale
+      dummy.position.set(item.x, 0, item.z);
+      dummy.scale.setScalar(factor);
+      dummy.rotation.set(0, item.turn, 0);
+      dummy.updateMatrix();
+      return { name, matrix: dummy.matrix.clone() };
+    }));
+    const treeScale = library.scale("tree");
+    addInstanced(root, library, trees.map((item) => {
+      const name = FILLER_TREES[Math.floor(item.pick * FILLER_TREES.length)];
+      dummy.position.set(item.x, 0, item.z);
+      dummy.scale.setScalar(treeScale * (0.8 + (item.scale - 0.7) / 0.8 * 0.5));
+      dummy.rotation.set(0, item.turn, 0);
+      dummy.updateMatrix();
+      return { name, matrix: dummy.matrix.clone() };
+    }));
+  } else {
+    const filler = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), material(PALETTE.wall2), fillerCount);
+    fillers.forEach((item, index) => {
+      dummy.position.set(item.x, 0, item.z);
+      dummy.scale.set(item.size, item.height, item.size);
+      dummy.rotation.y = item.turn;
+      dummy.updateMatrix();
+      filler.setMatrixAt(index, dummy.matrix);
+    });
+    filler.count = fillers.length;
+    root.add(filler);
+    const treeCrowns = new THREE.InstancedMesh(new THREE.ConeGeometry(4, 8, 6),
+                                               material(PALETTE.treeCrown), treeCount);
+    trees.forEach((item, index) => {
+      dummy.position.set(item.x, item.y, item.z);
+      dummy.scale.setScalar(item.scale);
+      dummy.rotation.set(0, item.turn, 0);
+      dummy.updateMatrix();
+      treeCrowns.setMatrixAt(index, dummy.matrix);
+    });
+    treeCrowns.count = trees.length;
+    root.add(treeCrowns);
+  }
 
   const depotNode = timeline.depot ? nodes.get(timeline.depot) : null;
   if (depotNode) {
-    const depot = makeDepot();
+    const depot = makeDepot(library);
     depot.position.set(depotNode.x * KM, GROUND_LEVELS.pad + 0.4, depotNode.y * KM);
     root.add(depot);
   }
 
   // trucks: ~1/3 of a residential block, bright colour, ground marker, path line
-  const truckScale = Math.min(2.4, Math.max(1.6, blockFootprint(
-    depotNode ? depotNode.x * KM : 0, depotNode ? depotNode.y * KM : 0, strips) / 12));
+  const depotFootprint = blockFootprint(
+    depotNode ? depotNode.x * KM : 0, depotNode ? depotNode.y * KM : 0, strips);
+  const truckScale = library
+    ? Math.min(library.scale("truck"), Math.max(10, depotFootprint / 1.5))   // model is ~1.3 long
+    : Math.min(2.4, Math.max(1.6, depotFootprint / 12));
   const trucks = (timeline.frames[0]?.vans || []).map((van) => {
-    const color = PALETTE.vanColors[van.id % PALETTE.vanColors.length];
-    const truck = makeTruck(color);
+    const colors = library && library.vanColors.length ? library.vanColors : PALETTE.vanColors;
+    const color = colors[van.id % colors.length];
+    const truck = makeTruck(color, library);
     truck.scale.setScalar(truckScale);
     truck.position.set(van.x * KM, 0, van.y * KM);
     truck.userData.vanId = van.id;
@@ -622,5 +763,65 @@ export function buildCity(timeline, { seed = 0 } = {}) {
     return truck;
   });
 
-  return { root, roadMeshes, barriers, laneMarks, pads, trucks, buildings, strips, roadBoxes, stripByEdge };
+  return { root, roadMeshes, barriers, laneMarks, pads, trucks, buildings, strips, roadBoxes, stripByEdge,
+           scooterPool, library };
+}
+
+/** One InstancedMesh group per model name; `items` = [{name, matrix}] (instanced, merged per material). */
+function addInstanced(parent, library, items) {
+  const byName = new Map();
+  for (const item of items) {
+    if (!byName.has(item.name)) byName.set(item.name, []);
+    byName.get(item.name).push(item.matrix);
+  }
+  for (const [name, matrices] of byName) {
+    const group = library.instancedMesh(name, matrices.length);
+    matrices.forEach((matrix, index) => {
+      for (const mesh of group.children) mesh.setMatrixAt(index, matrix);
+    });
+    for (const mesh of group.children) { mesh.count = matrices.length; mesh.instanceMatrix.needsUpdate = true; }
+    parent.add(group);
+  }
+}
+
+/**
+ * Show `count` scooters on a pad: instanced model slots (5 x 3 grid, Blender spacing) with the
+ * shared pool, or the primitive per-pad mesh. Returns true when matrices changed (call flushPads).
+ */
+export function updatePadScooters(city, pad, count) {
+  const shown = Math.max(0, Math.min(pad.max, count));
+  if (city.scooterPool) {
+    if (pad.shown === shown) return false;
+    pad.shown = shown;
+    const dummy = new THREE.Object3D();
+    const scale = city.library.scale("scooter");
+    const rows = Math.ceil(pad.max / PAD_COLS);
+    for (let i = 0; i < pad.max; i += 1) {
+      const column = i % PAD_COLS;
+      const row = Math.floor(i / PAD_COLS);
+      dummy.position.set(pad.x + (column - (PAD_COLS - 1) / 2) * PAD_SPACING[0], 0.3,
+                         pad.z + (row - (rows - 1) / 2) * PAD_SPACING[1]);
+      dummy.scale.setScalar(i < shown ? scale : 0);      // unused slots collapse to a point
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      for (const mesh of city.scooterPool.children) mesh.setMatrixAt(pad.offset + i, dummy.matrix);
+    }
+    return true;
+  }
+  const dummy = new THREE.Object3D();
+  pad.scooters.count = shown;
+  for (let i = 0; i < shown; i += 1) {
+    dummy.position.set(pad.x - 8 + (i % 5) * 4, 3 + Math.floor(i / 5) * 2.2, pad.z - 4);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    pad.scooters.setMatrixAt(i, dummy.matrix);
+  }
+  pad.scooters.instanceMatrix.needsUpdate = true;
+  return false;
+}
+
+/** Upload pool matrices after updatePadScooters changed some. */
+export function flushPadScooters(city) {
+  if (!city.scooterPool) return;
+  for (const mesh of city.scooterPool.children) mesh.instanceMatrix.needsUpdate = true;
 }

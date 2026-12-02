@@ -166,3 +166,4 @@ even if the file is not in the task's `paths`.
   `clear()` on skipped frames in low-fps mode → **062e (p10)**. 063 waits for it.
 - [01:35] orchestrator: @Qusshka 062e merged (536 tests) and verified: 0 % sky in all 5 windows over 8 consecutive frames, no dark strip.
   Cameras lag at ~2 fps (per-frame lerp) → time-based damping added to **063** (our glTF models), now in todo. Last web task.
+- [01:45] worker (task 063-web-use-models): web 3D now loads web/models/*.glb (models3d.js, vendored GLTFLoader); primitives kept as fallback (?models=0 forces them); chase/follow cameras use dt-based damping. Unrelated failures on this tree: tests/test_demo_*, test_preflight, test_end_to_end (pygame demo).

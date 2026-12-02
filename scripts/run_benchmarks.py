@@ -6,6 +6,7 @@
 Outputs (in results/):
     <bench>_<algo>.json      plan, route sheets, metrics, simulation log
     summary.md               markdown tables (go straight to the slides)
+    metrics.json             aggregate metrics for slide generation
     convergence_<bench>.png  best cost vs. iteration for SA and GA
     routes_<bench>.png       map with the best plan
 """
@@ -15,6 +16,7 @@ import argparse
 import random
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -119,31 +121,30 @@ def plot_routes(scen, sheets, title, path):
     plt.close(fig)
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--fast", action="store_true")
-    ap.add_argument("--no-plots", action="store_true")
-    ap.add_argument("--lam", type=float, default=0.5)
-    args = ap.parse_args()
-
-    out = ROOT / "results"
-    out.mkdir(exist_ok=True)
-    rows, ad_rows = [], []
-    all_valid = True
+def run_all(out_dir: Path, fast: bool, plots: bool, lam: float) -> dict:
+    """Run the benchmarks and return the aggregate data written to metrics.json."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    results = {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "lam": lam,
+        "benchmarks": {},
+        "astar_vs_dijkstra": {},
+        "best": {},
+    }
     for name in BENCHMARKS:
         scen = load_benchmark(ROOT / "benchmarks" / f"{name}.json")
         t0 = time.perf_counter()
         matrix = scenario_matrix(scen)
         matrix_ms = (time.perf_counter() - t0) * 1000
         histories, best = {}, None
-        for algo, routes, runtime_ms, history in run_algorithms(scen, matrix, args.fast):
+        benchmark_results = results["benchmarks"][name] = {}
+        for algo, routes, runtime_ms, history in run_algorithms(scen, matrix, fast):
             ok, errors = validate(scen, routes)
-            all_valid &= ok
             m = evaluate(scen, routes, matrix)
             sim = Simulation(scen, routes).run()
-            all_valid &= sim.balanced
             sheets = route_sheets(scen, routes)
-            cost = m.total_distance_km + args.lam * m.makespan_min
+            cost = m.total_distance_km + lam * m.makespan_min
             histories[algo] = history
             if algo == "Greedy":
                 histories["Greedy_cost"] = cost
@@ -155,47 +156,78 @@ def main() -> None:
                 "matrix_ms": round(matrix_ms, 2),
                 "plan": routes_to_json(routes), "route_sheets": sheets,
                 "simulation_with_blocks": sim.as_dict(),
-            }, out / f"{name}_{algo.lower()}.json")
-            rows.append((name, algo, m.makespan_min, m.total_distance_km, runtime_ms, ok,
-                         sim.makespan_min, len(sim.replans), sim.balanced,
-                         m.makespan_min <= scen.slot_window_min))
+            }, out_dir / f"{name}_{algo.lower()}.json")
+            benchmark_results[algo] = {
+                "makespan_min": m.makespan_min,
+                "total_distance_km": m.total_distance_km,
+                "runtime_ms": runtime_ms,
+                "valid": ok,
+                "sim_makespan_min": sim.makespan_min,
+                "replans": len(sim.replans),
+                "balanced": sim.balanced,
+                "fits_slot": m.makespan_min <= scen.slot_window_min,
+            }
             print(f"{name:7s} {algo:6s} makespan={m.makespan_min:7.2f} "
                   f"distance={m.total_distance_km:7.2f} runtime={runtime_ms:8.1f}ms valid={ok} "
                   f"| sim+blocks makespan={sim.makespan_min:7.2f} replans={len(sim.replans)} "
                   f"balanced={sim.balanced}")
-        ad = astar_vs_dijkstra(scen)
-        ad_rows.append((name, ad))
-        if not args.no_plots:
-            plot_convergence(name, histories, out / f"convergence_{name}.png")
-            plot_routes(scen, best[2], f"{name}: best plan ({best[1]})", out / f"routes_{name}.png")
+        results["astar_vs_dijkstra"][name] = astar_vs_dijkstra(scen)
+        _, best_algo, best_sheets = best
+        results["best"][name] = best_algo
+        if plots:
+            plot_convergence(name, histories, out_dir / f"convergence_{name}.png")
+            plot_routes(scen, best_sheets, f"{name}: best plan ({best_algo})",
+                        out_dir / f"routes_{name}.png")
 
     lines = ["# Benchmark results", "",
-             f"Objective for SA/GA: `distance_km + {args.lam} * makespan_min`. "
+             f"Objective for SA/GA: `distance_km + {lam} * makespan_min`. "
              "Plan metrics come from the travel-time matrix (no road blocks); "
              "the *sim* columns replay the plan in the simulator with the benchmark's "
              "road-block events and online A* replanning.", "",
              "| benchmark | algorithm | makespan (min) | distance (km) | runtime (ms) | valid "
              "| sim makespan w/ blocks (min) | replans | balanced after sim | fits slot |",
              "|---|---|---:|---:|---:|---|---:|---:|---|---|"]
-    for r in rows:
-        lines.append(f"| {r[0]} | {r[1]} | {r[2]:.1f} | {r[3]:.1f} | {r[4]:.0f} | "
-                     f"{'yes' if r[5] else 'NO'} | {r[6]:.1f} | {r[7]} | "
-                     f"{'yes' if r[8] else 'NO'} | {'yes' if r[9] else 'NO'} |")
+    for name, algorithms in results["benchmarks"].items():
+        for algo, metrics in algorithms.items():
+            lines.append(
+                f"| {name} | {algo} | {metrics['makespan_min']:.1f} | "
+                f"{metrics['total_distance_km']:.1f} | {metrics['runtime_ms']:.0f} | "
+                f"{'yes' if metrics['valid'] else 'NO'} | {metrics['sim_makespan_min']:.1f} | "
+                f"{metrics['replans']} | {'yes' if metrics['balanced'] else 'NO'} | "
+                f"{'yes' if metrics['fits_slot'] else 'NO'} |"
+            )
     lines += ["", "## A* vs Dijkstra (200 random node pairs per benchmark)", "",
               "| benchmark | Dijkstra expanded (avg) | A* expanded (avg) | saved | "
               "Dijkstra ms | A* ms | max cost diff |",
               "|---|---:|---:|---:|---:|---:|---:|"]
-    for name, ad in ad_rows:
+    for name, ad in results["astar_vs_dijkstra"].items():
         saved = 1 - ad["astar_expanded_avg"] / ad["dijkstra_expanded_avg"]
         lines.append(f"| {name} | {ad['dijkstra_expanded_avg']:.1f} | "
                      f"{ad['astar_expanded_avg']:.1f} | {saved:.0%} | "
                      f"{ad['dijkstra_ms_avg']:.3f} | {ad['astar_ms_avg']:.3f} | "
                      f"{ad['max_cost_diff']:.2e} |")
-    (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (out_dir / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    save_json(results, out_dir / "metrics.json")
     print("\n".join(lines))
+    return results
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--fast", action="store_true")
+    ap.add_argument("--no-plots", action="store_true")
+    ap.add_argument("--lam", type=float, default=0.5)
+    args = ap.parse_args()
+
+    results = run_all(ROOT / "results", args.fast, not args.no_plots, args.lam)
+    all_valid = all(
+        metrics["valid"] and metrics["balanced"]
+        for algorithms in results["benchmarks"].values()
+        for metrics in algorithms.values()
+    )
     print(f"\nAll plans valid and balanced: {all_valid}")
-    sys.exit(0 if all_valid else 1)
+    return 0 if all_valid else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

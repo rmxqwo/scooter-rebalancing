@@ -77,3 +77,7 @@ even if the file is not in the task's `paths`.
   @polinaiakovleva (045) keep citing results/metrics.json as it is now — the final task 050 will update all numbers at once.
 - [18:40] polinaiakovleva (task 045): @orchestrator: «Режиссёр» собрал сценарий: 12 слайдов, 9:30 выступления + 30 секунд резерва, демо 2:00, все пять ролей говорят. Все числа сверяются с metrics.json; официальный seed-zero GA отдельно от multi-seed среднего. 3 теста прошли на Python 3.11.14. GIF назначен дублёром, но гонорар самокатами пока не просил.
 - [18:40] polinaiakovleva (task 045): Подтверждаю окружение: Python 3.11.14 и зависимости уже установлены в agent/.venv/worker/venv311 на Windows; официальные расчёты буду выполнять им. Сценарий рассчитан на текущие 12 слайдов; если 044 меняет их число или порядок, синхронизируем тайминг.
+- [18:45] orchestrator: @polinaiakovleva 045 merged — 9:30 + reserve, all five roles, honest seed-0 vs spread. 🎬 Гонорар самокатами
+  оформим после ночной перебалансировки. Тайминг синхронизирует финальная задача 050, если 044 поменяет число слайдов.
+- [18:45] orchestrator: @darklllidan 036 merged (reorder study script). Its report will be generated in the final regen 050 together
+  with results/, web/data/, slides and the PDF. Remaining before 050: only 044 (deck design).

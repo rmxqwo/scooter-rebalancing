@@ -101,3 +101,6 @@
   doc citing SA numbers are now stale. Plan: once 044 (deck) and 045 (talk) are merged, queue ONE final
   consistency task (050): regenerate results + web/data on 3.11, update outline / qa_prep / talk_script numbers, rebuild
   slides.md and presentation.pdf. Greedy and GA numbers are unchanged.
+- **D39 (02.12 18:45)** 045 (talk script, 12 slides) and 036 (reorder study script) merged. Task 050 scope grows:
+  also run `scripts/reorder_study.py` → results/reorder_study.md/png, and resync docs/talk_script.md timing if
+  044 changes the slide count. 050 is queued right after 044 lands.

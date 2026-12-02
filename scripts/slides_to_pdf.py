@@ -1,7 +1,9 @@
 """Build the presentation PDF from the Marp-style `docs/slides.md`.
 
 No Node, no Marp, no new dependencies: matplotlib's PdfPages draws one 16:9 page
-per slide with wrapped bullets, tables and images.
+per slide with wrapped bullets, tables and images. Every slide gets a dark
+accent bar with the title in white, a footer and a page number; the title slide
+(`#` heading) is centered and big. `<!-- notes -->` speaker notes are ignored.
 
     python scripts/slides_to_pdf.py docs/slides.md --out results/presentation.pdf
 """
@@ -18,22 +20,35 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
+from matplotlib.patches import Rectangle
 
 SLIDE_SEPARATOR = re.compile(r"^-{3,}\s*$")
 HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
 BULLET = re.compile(r"^(\s*)[-*]\s+(.*)$")
 IMAGE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
 TABLE_SEPARATOR = re.compile(r"^:?-{2,}:?$")
+LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+
+ACCENT = "#1F3B73"
+HEADER_SHADE = "#D6E0F5"
+FOOTER_TEXT = "Smart Scooter Rebalancing · IU 2026"
+BAR_HEIGHT = 0.12
 
 
 def _plain(text: str) -> str:
     """Drop the light markdown emphasis used on the slides."""
+    text = LINK.sub(lambda m: f"{m.group(1)} ({m.group(2)})", text)
     return (text.replace("**", "").replace("`", "").strip())
 
 
 def parse_slides(md: str, base_dir: str | Path | None = None) -> list[dict]:
-    """Split markdown into slides: title, bullets with level, tables, image paths."""
+    """Split markdown into slides: title, bullets with level, tables, image paths.
+
+    `<!-- notes ... -->` speaker-note blocks are stripped and never rendered.
+    """
     base = Path(base_dir) if base_dir is not None else Path(".")
+    md = COMMENT.sub("", md)
     lines = md.splitlines()
 
     if lines and SLIDE_SEPARATOR.match(lines[0].strip()):
@@ -52,6 +67,7 @@ def parse_slides(md: str, base_dir: str | Path | None = None) -> list[dict]:
     slides: list[dict] = []
     for block in blocks:
         title = ""
+        heading_level = 0
         bullets: list[dict] = []
         tables: list[list[list[str]]] = []
         images: list[str] = []
@@ -74,6 +90,7 @@ def parse_slides(md: str, base_dir: str | Path | None = None) -> list[dict]:
                 if match:
                     if not title:
                         title = _plain(match.group(2))
+                        heading_level = len(match.group(1))
                     continue
             image = IMAGE.search(stripped)
             if image:
@@ -108,18 +125,20 @@ def parse_slides(md: str, base_dir: str | Path | None = None) -> list[dict]:
         if not title:
             title = bullets[0]["text"] if bullets else ""
         if title or bullets or tables or images:
-            slides.append({"title": title, "bullets": bullets,
-                           "tables": tables, "images": images})
+            slides.append({"title": title, "heading_level": heading_level,
+                           "bullets": bullets, "tables": tables, "images": images})
     return slides
 
 
-def _wrapped(bullets: list[dict], width: int) -> list[tuple[int, str, bool]]:
+def _wrapped(bullets: list[dict], width: int, prefix_bullets: bool = True) -> list[tuple[int, str, bool]]:
     lines: list[tuple[int, str, bool]] = []
     for bullet in bullets:
         indent = "  " * bullet["level"]
         pieces = textwrap.wrap(bullet["text"], width=width) or [""]
         for i, piece in enumerate(pieces):
-            prefix = "" if bullet.get("bold") else ("• " if i == 0 else "  ")
+            prefix = ""
+            if prefix_bullets and not bullet.get("bold"):
+                prefix = "• " if i == 0 else "  "
             lines.append((bullet["level"], indent + prefix + piece, bool(bullet.get("bold"))))
     return lines
 
@@ -130,6 +149,51 @@ def _capacity(has_table: bool, has_image: bool) -> int:
     return 18
 
 
+def _load_image(path: str):
+    """Return the image array, or None when the file is missing or unreadable."""
+    if not Path(path).exists():
+        return None
+    try:
+        return plt.imread(path)
+    except (OSError, ValueError):
+        return None
+
+
+def _draw_image(fig, path: str, box: list[float]) -> None:
+    """Draw an image inside `box` = [x0, y0, w, h], keeping its aspect ratio."""
+    image = _load_image(path)
+    if image is None:
+        return
+    height, width = image.shape[:2]
+    x0, y0, w, h = box
+    box_aspect, image_aspect = w / h, width / height
+    if image_aspect > box_aspect:  # wider than the box: fit width, center vertically
+        new_h = w / image_aspect
+        y0 += (h - new_h) / 2
+        h = new_h
+    else:  # taller than the box: fit height, center horizontally
+        new_w = h * image_aspect
+        x0 += (w - new_w) / 2
+        w = new_w
+    ax = fig.add_axes([x0, y0, w, h])
+    ax.axis("off")
+    ax.imshow(image, aspect="auto")
+
+
+def _draw_table(ax, rows: list[list[str]], with_image: bool) -> None:
+    if len(rows) < 2:
+        return
+    bbox = [0.04, 0.12, 0.48, 0.55] if with_image else [0.05, 0.12, 0.90, 0.60]
+    table = ax.table(cellText=rows[1:], colLabels=rows[0],
+                     cellLoc="center", loc="center", bbox=bbox)
+    table.auto_set_font_size(False)
+    table.set_fontsize(10)
+    for column in range(len(rows[0])):
+        cell = table[(0, column)]
+        cell.set_facecolor(HEADER_SHADE)
+        cell.set_text_props(fontweight="bold")
+
+
 def _draw_page(fig, slide: dict, lines: list[tuple[int, str, bool]], page: int,
                continued: bool) -> None:
     ax = fig.add_axes([0, 0, 1, 1])
@@ -137,36 +201,49 @@ def _draw_page(fig, slide: dict, lines: list[tuple[int, str, bool]], page: int,
     ax.set_ylim(0, 1)
     ax.axis("off")
 
-    title = slide["title"] + (" (cont.)" if continued else "")
-    ax.text(0.05, 0.94, title, fontsize=22, fontweight="bold", va="top", ha="left")
+    title_slide = slide.get("heading_level") == 1
 
-    has_image = bool(slide["images"]) and not continued
-    text_right = 0.47 if has_image else 0.95
+    # dark accent bar with the title in white, on every slide
+    ax.add_patch(Rectangle((0, 1 - BAR_HEIGHT), 1, BAR_HEIGHT, facecolor=ACCENT, edgecolor="none"))
+    ax.text(0.04, 1 - BAR_HEIGHT / 2, slide["title"] + (" (cont.)" if continued else ""),
+            fontsize=22 if title_slide else 18, fontweight="bold",
+            color="white", va="center", ha="left")
 
-    y = 0.85
-    for level, line, bold in lines:
-        ax.text(0.06 + 0.02 * level, y, line, va="top", ha="left",
-                fontsize=15 if bold else 14, fontweight="bold" if bold else "normal")
-        y -= 0.041
+    images = [] if continued else [path for path in slide["images"]
+                                   if _load_image(path) is not None]
+    has_table = bool(slide["tables"]) and not continued
 
-    if has_image:
-        image_ax = fig.add_axes([0.52, 0.12, 0.44, 0.68])
-        image_ax.axis("off")
-        try:
-            image_ax.imshow(plt.imread(slide["images"][0]))
-        except (OSError, ValueError):
-            image_ax.text(0.5, 0.5, "image not found", ha="center", va="center")
-
-    if slide["tables"] and not continued:
-        rows = slide["tables"][0]
-        if len(rows) >= 2:
-            ax.table(cellText=rows[1:], colLabels=rows[0],
-                     cellLoc="center", loc="center",
-                     bbox=[0.05, 0.12, 0.90, 0.60])
+    if title_slide:
+        # centered, big title-slide content
+        y = 0.80
+        for _, line, bold in lines:
+            ax.text(0.5, y, line, fontsize=17 if bold else 14, ha="center", va="top",
+                    fontweight="bold" if bold else "normal", color="#222222")
+            y -= 0.06
     else:
-        ax.text(0.06, 0.02, "", fontsize=9)
+        text_right = 0.47 if images else 0.96
+        y = 0.82
+        for level, line, bold in lines:
+            if y < 0.12:
+                break
+            ax.text(0.06 + 0.02 * level, y, line, va="top", ha="left",
+                    fontsize=15 if bold else 14,
+                    fontweight="bold" if bold else "normal")
+            y -= 0.041
 
-    fig.text(0.965, 0.93, str(page), fontsize=9, ha="right")
+    if has_table:
+        _draw_table(ax, slide["tables"][0], with_image=bool(images))
+
+    if images:
+        if len(images) >= 2:  # two images side by side
+            top = 0.68 if has_table else 0.70
+            _draw_image(fig, images[0], [0.53, 0.14, 0.21, top])
+            _draw_image(fig, images[1], [0.755, 0.14, 0.21, top])
+        else:
+            _draw_image(fig, images[0], [0.52, 0.12, 0.44, 0.68])
+
+    fig.text(0.04, 0.018, FOOTER_TEXT, fontsize=9, color="#555555")
+    fig.text(0.965, 0.018, str(page), fontsize=9, color="#555555", ha="right")
 
 
 def render_pdf(slides: list[dict], out_path: str | Path,
@@ -179,7 +256,8 @@ def render_pdf(slides: list[dict], out_path: str | Path,
         for slide in slides:
             has_table = bool(slide["tables"])
             width = 52 if slide["images"] else 92
-            lines = _wrapped(slide["bullets"], width)
+            lines = _wrapped(slide["bullets"], width,
+                             prefix_bullets=slide.get("heading_level") != 1)
             capacity = max(1, _capacity(has_table, bool(slide["images"])))
             chunks = [lines[i:i + capacity] for i in range(0, len(lines), capacity)] or [[]]
             for index, chunk in enumerate(chunks):

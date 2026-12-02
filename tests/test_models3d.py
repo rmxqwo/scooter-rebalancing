@@ -208,3 +208,54 @@ def test_chase_cameras_use_time_based_damping_and_snap():
     assert "1 - Math.exp(-dt / tau)" in js
     assert "dampedStep(entry.camera.position" in js
     assert "SNAP_FACTOR * CHASE_BACK" in js
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_trucks_are_big_and_depot_is_drawn_without_a_depot_key(tmp_path):
+    out = _run(tmp_path, f'''
+import * as THREE from "''' + (VENDOR / "three.module.min.js").as_uri() + f'''";
+const lib = await models.loadModels("http://x/models/", {{ fetch: fakeFetch }});
+const timeline = {TIMELINE};
+delete timeline.depot;
+const nodes = new Map(timeline.nodes.map((n) => [n.id, n]));
+const median = city.medianEdgeLength(timeline.edges, nodes, "residential");
+const lengthOf = (built) => {{
+  built.trucks[0].updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(built.trucks[0].children[0]);
+  const size = box.getSize(new THREE.Vector3());
+  return Math.max(size.x, size.z);
+}};
+const withLib = city.buildCity(timeline, {{ seed: 3, library: lib }});
+const plain = city.buildCity(timeline, {{ seed: 3 }});
+const depotAt = (built) => built.root.children.some((o) => o.position.x === 0 && o.position.z === 0
+  && Math.abs(o.position.y - 0.4) < 2 && !o.isMesh && o !== built.buildings && o.type === "Group" && o.children.length);
+console.log(JSON.stringify({{ median, lib: lengthOf(withLib), plain: plain.trucks[0].scale.x * 21,
+  depotLib: depotAt(withLib), depotPlain: depotAt(plain) }}));
+''')
+    assert out["median"] > 0
+    assert out["lib"] >= out["median"] / 3 * 0.99 and out["lib"] >= 29
+    assert out["plain"] >= out["median"] / 3 * 0.99
+    assert out["depotLib"] and out["depotPlain"]
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_follow_lag_at_x64_stays_within_one_chase_back(tmp_path):
+    out = _run(tmp_path, '''
+import * as THREE from "''' + (VENDOR / "three.module.min.js").as_uri() + '''";
+const lag = (speed, fps = 30) => {
+  const dt = 1 / fps;
+  const target = new THREE.Vector3(0, 0, 0), camera = new THREE.Vector3(0, 0, 0);
+  let worst = 0;
+  for (let i = 0; i < fps * 20; i += 1) {
+    target.x += speed * dt;
+    view.dampedStep(camera, target, dt, 3 * 60, view.chaseTau(speed));
+    if (i > fps * 10) worst = Math.max(worst, target.distanceTo(camera));
+  }
+  return worst;
+};
+const base = 15;                         // units/s at x1
+console.log(JSON.stringify({ x1: lag(base), x16: lag(base * 16), x64: lag(base * 64), untuned: (() => { const c = new THREE.Vector3(), t = new THREE.Vector3(); let w = 0; for (let i = 0; i < 600; i += 1) { t.x += base * 64 / 30; view.dampedStep(c, t, 1 / 30, 1e9); if (i > 300) w = Math.max(w, t.x - c.x); } return w; })(),
+  tau1: view.chaseTau(base), tau64: view.chaseTau(base * 64), tau0: view.chaseTau(0) }));
+''')
+    assert out["x64"] <= 60 and out["x16"] <= 60 and out["x1"] <= 60
+    assert out["untuned"] > 60 and out["tau64"] < out["tau1"] and out["tau0"] == pytest.approx(0.25)

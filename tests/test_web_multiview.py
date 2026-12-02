@@ -367,7 +367,9 @@ for (let i = 0; i < 6; i += 1) {
   log.length = 0;
   tick(100);
   const scissors = log.filter((c) => c.name === "setScissor").map((c) => c.args);
+  const colors = log.filter((c) => c.name === "setClearColor").map((c) => c.args[0].getHexString());
   frames.push({
+    colors,
     clears: log.filter((c) => c.name === "clear").length,
     renders: log.filter((c) => c.name === "render").length,
     scissors,
@@ -391,5 +393,7 @@ console.log(JSON.stringify(frames));
         assert f["clears"] == 0
         assert len(f["scissors"]) == 1 and f["scissors"][0][0] == 0 and f["scissors"][0][2] < 800
     for f in full:
-        assert f["clears"] == 0                      # gaps are cleared on resize/mode change only
+        assert f["clears"] <= 1                      # the column is painted on resize/mode change only
+        if f["clears"]:
+            assert f["colors"][0] == "141820" and f["colors"][-1] == "cfe3f2"   # dark column, sky restored
         assert f["renders"] == 1 + 3                  # main + every window

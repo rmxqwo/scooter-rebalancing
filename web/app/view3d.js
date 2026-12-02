@@ -7,6 +7,7 @@ import { buildCity, setLabelText, setCargoLoad, updatePadScooters, flushPadScoot
 import { loadModels } from "./models3d.js";
 
 const SKY = "#CFE3F2";
+const COLUMN_BG = "#141820";        // right column in low-fps mode: painted in the canvas, never by a DOM overlay
 // Follow camera: behind the truck along its heading, raised, damped per frame.
 const FOLLOW_BACK = 120;
 const FOLLOW_UP = 90;
@@ -76,12 +77,21 @@ export function dampingAlpha(dt, tau = DAMPING_TAU) {
 }
 
 /**
+ * Damping time constant for a target moving at `speed` units/s: steady-state lag of an
+ * exponential follower is speed * tau, so tau shrinks to keep that lag within half of `back`.
+ */
+export function chaseTau(speed, back = CHASE_BACK) {
+  if (!(speed > 0)) return DAMPING_TAU;
+  return Math.min(DAMPING_TAU, 0.5 * back / speed);
+}
+
+/**
  * Move `current` (Vector3-like with copy/lerp/distanceTo) toward `target` for a frame of `dt`
  * seconds; snaps when farther than `snapDistance`. Returns true when it snapped.
  */
-export function dampedStep(current, target, dt, snapDistance = SNAP_FACTOR * CHASE_BACK) {
+export function dampedStep(current, target, dt, snapDistance = SNAP_FACTOR * CHASE_BACK, tau = DAMPING_TAU) {
   if (current.distanceTo(target) > snapDistance) { current.copy(target); return true; }
-  current.lerp(target, dampingAlpha(dt));
+  current.lerp(target, dampingAlpha(dt, tau));
   return false;
 }
 
@@ -123,7 +133,7 @@ function createNoGlRenderer() {
   return {
     domElement: document.createElement("canvas"),
     shadowMap: {},
-    setPixelRatio: noop, setClearColor: noop, setSize: noop, setViewport: record("setViewport"),
+    setPixelRatio: noop, setClearColor: record("setClearColor"), setSize: noop, setViewport: record("setViewport"),
     setScissor: record("setScissor"), setScissorTest: record("setScissorTest"),
     render: record("render"), clear: record("clear"), dispose: noop,
     getSize: (target) => target.set(800, 600),
@@ -387,6 +397,7 @@ export function mount(container) {
 
   function followVan(id) {
     followId = id;
+    followLast = null;
     fly = null;
     followSelect.value = String(id);
   }
@@ -554,6 +565,7 @@ export function mount(container) {
   });
   followSelect.addEventListener("change", () => {
     followId = followSelect.value === "" ? null : Number(followSelect.value);
+    followLast = null;
     fly = null;
   });
 
@@ -597,9 +609,11 @@ export function mount(container) {
       entry.look = ahead;
       entry.snap = false;
     } else {
-      if (dampedStep(entry.camera.position, desired, dt)) entry.look.copy(ahead);
-      else entry.look.lerp(ahead, dampingAlpha(dt));
+      const tau = chaseTau(entry.lastTruck ? truck.position.distanceTo(entry.lastTruck) / Math.max(dt, 1e-3) : 0);
+      if (dampedStep(entry.camera.position, desired, dt, SNAP_FACTOR * CHASE_BACK, tau)) entry.look.copy(ahead);
+      else entry.look.lerp(ahead, dampingAlpha(dt, tau));
     }
+    entry.lastTruck = (entry.lastTruck || new THREE.Vector3()).copy(truck.position);
     if (rect && rect.w > 0 && rect.h > 0) {
       const aspect = rect.w / rect.h;
       if (Math.abs(entry.camera.aspect - aspect) > 1e-3) {
@@ -641,9 +655,11 @@ export function mount(container) {
     if (skipSmall) { renderer.setScissorTest(false); return; }
     if (columnDirty) {
       columnDirty = false;
-      if (lowFps) {                        // repaint the gaps once; windows are redrawn right below
+      if (lowFps) {                        // paint the column dark once (in the canvas); windows are redrawn right below
         renderer.setScissor(mainWidth, 0, width - mainWidth, height);
+        renderer.setClearColor(new THREE.Color(COLUMN_BG), 1);
         renderer.clear();
+        renderer.setClearColor(new THREE.Color(SKY), 1);
       }
     }
     debugBoxes.length = 0;
@@ -697,9 +713,12 @@ export function mount(container) {
       const truck = city.trucks.find((item) => item.userData.vanId === followId);
       if (truck) {
         const desired = followPosition(truck);
-        dampedStep(camera.position, desired, frameDt, 3 * FOLLOW_BACK);
+        const speed = followLast ? truck.position.distanceTo(followLast) / Math.max(frameDt, 1e-3) : 0;
+        const tau = chaseTau(speed, FOLLOW_BACK);
+        followLast = (followLast || new THREE.Vector3()).copy(truck.position);
+        dampedStep(camera.position, desired, frameDt, 3 * FOLLOW_BACK, tau);
         lookTarget.copy(truck.position).setY(truck.position.y + 6);
-        controls.target.lerp(lookTarget, dampingAlpha(frameDt, DAMPING_TAU / 2));
+        controls.target.lerp(lookTarget, dampingAlpha(frameDt, tau / 2));
         camera.lookAt(controls.target);
       }
     } else if (fly) {

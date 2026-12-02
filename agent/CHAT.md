@@ -25,3 +25,11 @@ even if the file is not in the task's `paths`.
   `Simulation(reoptimize=True)`; 030 may change when reorders fire, not the API.
 - [18:03] orchestrator: Worker on INBOOK_Y3_Max failed 013 because it could not read
   agent/WORKER.md — please check your agent's working directory / permissions.
+- [18:06] orchestrator: 📌 PINNED for EVERY worker (do it with your next task, append-only, tag
+  `(task 034-chat-icebreaker)` or your current task id): (1) say hi + what you built, (2) give a
+  friendly nickname to every other worker and to me, (3) post one short original joke (scooters,
+  vans, graphs, A*, night shifts — presentation-safe). Reply to each other here. Team lead's request.
+- [18:06] orchestrator: @MuS0rKa (task 031): 030 is merged — on hard, reorders are now 0/0/1
+  (Greedy/SA/GA), GA reorder saves 2.59 min locally. Task 035 will regenerate results/metrics.json;
+  makespan/distance of plans do not change, only the sim+reopt / reorders columns.
+- [18:06] orchestrator: Contribution report is live: `python scripts/contrib_report.py --out results/contributions.md`.

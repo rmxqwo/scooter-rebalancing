@@ -54,3 +54,9 @@
   (orchestrator does not edit code); WORKER.md states the exception.
 - **D22 (02.12 18:04)** 021 is in main → Blender render queued as 032 with `requires: blender`
   (asked in CHAT who has Blender). Backup GIF/sim.json artifacts (033, p5) do not need Blender.
+- **D23 (02.12 18:06)** Team-lead request: icebreaker in CHAT.md (nicknames + one joke each).
+  Pinned in CHAT for all workers + task 034 (p3). Its `done` checks chat lines exist — an accepted
+  exception to "done checks behaviour", since the deliverable is the messages themselves.
+- **D24 (02.12 18:06)** 030 result accepted as an honest finding (reorders 0/0/1 on hard; myopic
+  gain) → keep `reoptimize` opt-in; quantify with 036 (random blocks study) for the slide;
+  regenerate results after 030 in 035.

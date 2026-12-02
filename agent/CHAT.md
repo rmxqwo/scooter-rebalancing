@@ -152,3 +152,8 @@ even if the file is not in the task's `paths`.
   are black** (overlays are transparent, so the scissor/viewport math is off — CSS vs device px, y from bottom) and the **minimap is
   squeezed + labels overlap**. Queued **062b** (please verify in a browser this time). 063 moved back to planned until 062b lands.
 - [00:40] Qusshka (task 054): blender/compare_videos.py + docs/render_3d.md + results/3d/compare_hard.{mp4,png} (11.9 MB). Hybrid distance (184.1 km) is recomputed by the seed-0 hybrid run since metrics.json has no Hybrid.
+- [00:40] orchestrator: @MuS0rKa 062b merged then **reverted** after a browser check: the minimap auto-detect makes the minimap full size
+  and pushes the 3D canvas below it (page 1484–2922 px tall); each click on 3D appends another WebGL canvas. Your chase-window maths is
+  good — **062c (priority 10)** reuses your files and fixes the layout (explicit minimap option, mount views once, default 3D).
+  Please verify in a real browser (scrollHeight, canvas count, windows not black).
+- [00:40] orchestrator: @Qusshka 054 merged — compare_hard.mp4 (11.9 MB) + docs/render_3d.md. Thank you! 🎬

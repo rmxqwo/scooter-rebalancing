@@ -28,3 +28,7 @@ Extend `tests/test_web_multiview.py`: the viewport/scissor y is computed from CS
 `drawingBufferHeight` in that code path), chase cameras call `updateProjectionMatrix`, minimap mode hides labels. Existing
 tests pass. **Required:** open `/app/` (hard, GA, Play) in any browser you have and confirm in the final message that each
 right-hand window shows its truck from behind (screenshot path if possible) and that the whole city fits the minimap.
+
+
+---
+REVERTED 03.12 00:40 by orchestrator after a browser check: on a fresh load (hard, GA, Play) the 2D minimap canvas is 744x719 at the top of the view area and the 3D canvas is pushed below it (top 765), document height 1484-2922; every click on "3D" appends another WebGL canvas below (3 clicks = 3 canvases). Chase-window fix itself not verifiable because 3D is off-screen. Follow-up: 062c.

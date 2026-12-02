@@ -151,3 +151,7 @@
   for 062. Most work currently goes to one worker (Qusshka); other runners appear idle.
 - **D55 (03.12 00:20)** 062 merged; browser check: chase windows render black (viewport/scissor coordinates), minimap cramped
   with overlapping labels → 062b (requires a real-browser confirmation in the report). 063 back to planned (shares view3d.js).
+- **D56 (03.12 00:40)** 054 merged (2×2 compare video, 11.9 MB; Hybrid distance recomputed from the seed-0 hybrid run since
+  metrics.json has no Hybrid). 062b merged but reverted after a browser check (layout regression: minimap auto-detect full-size,
+  3D canvas pushed below, toggle re-mounts WebGL). Retry 062c (p10) reuses 062b's files. Lesson: static tests do not catch
+  layout; every web task now requires a real-browser check in its report.

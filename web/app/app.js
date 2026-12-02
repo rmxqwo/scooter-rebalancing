@@ -22,6 +22,8 @@ const state = {
 };
 
 let view = null;
+let minimap = null;      // 2D view in a corner overlay while the 3D view is active
+let markerKey = "";
 const els = {};
 
 const $ = (id) => document.getElementById(id);
@@ -54,6 +56,7 @@ function setTimeline(timeline, keepTime = false) {
   state.duration = timeline.frames?.length ? timeline.frames[timeline.frames.length - 1].t : 0;
   state.t = keepTime ? Math.min(state.t, state.duration) : 0;
   if (view) view.load(timeline);
+  if (minimap) minimap.load(timeline);
   els.time.max = String(state.duration);
   els.time.value = String(state.t);
   if (timeline.meta) {
@@ -61,6 +64,37 @@ function setTimeline(timeline, keepTime = false) {
       ? `${timeline.meta.makespan_min.toFixed(2)} min` : "—";
   }
   updatePlayback();
+}
+
+function setViewTime(minutes) {
+  if (view) view.setTime(minutes);
+  if (minimap) minimap.setTime(minutes);
+}
+
+function showMinimap() {
+  els.minimap.hidden = false;
+  if (minimap) return;
+  minimap = mount2d(els.minimapView);
+  minimap.onRoadClick(onRoadClick);
+  minimap.onPick(({ x, y }) => { if (view && view.flyTo) view.flyTo(x, y); });
+  if (state.timeline) minimap.load(state.timeline);
+  minimap.setTime(state.t);
+}
+
+function hideMinimap() {
+  if (minimap) minimap.dispose();
+  minimap = null;
+  markerKey = "";
+  els.minimap.hidden = true;
+}
+
+function syncMarker() {
+  if (!minimap || !view || !view.getCameraInfo || !state.timeline) return;
+  const info = view.getCameraInfo();
+  const key = `${info.x.toFixed(2)},${info.y.toFixed(2)},${info.dir.toFixed(2)}`;
+  if (key === markerKey) return;
+  markerKey = key;
+  minimap.setMarker(info);
 }
 
 function updatePlayback() {
@@ -205,15 +239,18 @@ async function switchView(kind) {
   if (kind === "3d") {
     try {
       const module = await import("./view3d.js");
+      const next = module.mount(els.view);
       if (view) view.dispose();
-      view = module.mount(els.view);
+      view = next;
       state.viewKind = "3d";
+      showMinimap();
     } catch {
       log("3D view is not available in this build");
       return;
     }
   } else {
     if (view) view.dispose();
+    hideMinimap();
     view = mount2d(els.view);
     state.viewKind = "2d";
   }
@@ -221,7 +258,7 @@ async function switchView(kind) {
     button.classList.toggle("active", button.dataset.view === state.viewKind);
   }
   if (state.timeline) view.load(state.timeline);
-  view.setTime(state.t);
+  setViewTime(state.t);
   view.onRoadClick(onRoadClick);
 }
 
@@ -233,10 +270,11 @@ function tick(timestamp) {
       state.t = state.duration;
       state.playing = false;
     }
-    if (view) view.setTime(state.t);
+    setViewTime(state.t);
     updatePlayback();
   }
   state.lastTs = timestamp;
+  syncMarker();
   requestAnimationFrame(tick);
 }
 
@@ -246,7 +284,7 @@ async function init() {
                     "load-select", "algo", "budget", "solve", "compare", "play",
                     "speed", "reoptimize", "time", "clock", "time-text", "m-makespan",
                     "m-distance", "m-replans", "m-balanced", "compare-table", "log",
-                    "view", "view-toggle"]) {
+                    "view", "view-toggle", "minimap", "minimap-view"]) {
     els[id.replace(/-([a-z])/g, (_, ch) => ch.toUpperCase())] = $(id);
   }
 
@@ -254,7 +292,10 @@ async function init() {
   view.onRoadClick(onRoadClick);
 
   els.viewToggle.hidden = true;
-  import("./view3d.js").then(() => { els.viewToggle.hidden = false; }, () => {});
+  import("./view3d.js").then(() => {
+    els.viewToggle.hidden = false;
+    switchView("3d");            // default: 3D main view + 2D minimap
+  }, () => {});
 
   els.imbalance.addEventListener("input", () => { els.imbalanceValue.textContent = Number(els.imbalance.value).toFixed(2); });
   els.dice.addEventListener("click", () => { els.seed.value = String(Math.floor(Math.random() * 100000)); });
@@ -270,7 +311,7 @@ async function init() {
   els.time.addEventListener("input", () => {
     state.t = Number(els.time.value);
     state.playing = false;
-    if (view) view.setTime(state.t);
+    setViewTime(state.t);
     updatePlayback();
   });
   for (const button of els.viewToggle.querySelectorAll("button")) {
@@ -283,9 +324,9 @@ async function init() {
       state.playing = !state.playing && Boolean(state.timeline);
       updatePlayback();
     } else if (event.key === "ArrowRight") {
-      state.t = Math.min(state.duration, state.t + 1); if (view) view.setTime(state.t); updatePlayback();
+      state.t = Math.min(state.duration, state.t + 1); setViewTime(state.t); updatePlayback();
     } else if (event.key === "ArrowLeft") {
-      state.t = Math.max(0, state.t - 1); if (view) view.setTime(state.t); updatePlayback();
+      state.t = Math.max(0, state.t - 1); setViewTime(state.t); updatePlayback();
     } else if (["1", "2", "3", "4"].includes(event.key)) {
       els.algo.selectedIndex = Number(event.key) - 1;
     } else if (event.key.toLowerCase() === "b") {

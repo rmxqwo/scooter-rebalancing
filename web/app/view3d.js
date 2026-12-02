@@ -14,6 +14,18 @@ const TARGET_LERP = 0.12;
 const OVERVIEW_TILT = Math.PI / 4;   // 45° bird view
 const OVERVIEW_RADIUS = 780;
 const PATH_HORIZON_MIN = 45;         // minutes of remaining path drawn ahead
+// Small chase windows on the right (one per van).
+const CHASE_BACK = 60;
+const CHASE_UP = 45;
+const CHASE_AHEAD = 30;
+const CHASE_LERP = 0.1;
+const WINDOWS_PER_PAGE = 5;
+const WINDOW_WIDTH_SHARE = 0.22;
+const WINDOW_GAP = 8;
+const VAN_CAPACITY = 10;
+const STOP_RADIUS = 0.03;            // km: a van this close to a zone counts as "at" it
+const FPS_LOW = 40;
+const FPS_OK = 52;
 
 function interpolate(frames, t) {
   if (!frames.length) return null;
@@ -41,7 +53,7 @@ function interpolate(frames, t) {
 }
 
 export function mount(container) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -86,6 +98,28 @@ export function mount(container) {
   overlay.append(overviewButton, followSelect);
   container.appendChild(overlay);
 
+  const column = document.createElement("div");
+  column.className = "van-column";
+  column.style.cssText = "position:absolute;inset:0;z-index:2;pointer-events:none";
+  const strip = document.createElement("div");
+  strip.style.cssText = "position:absolute;top:0;right:0;bottom:0;background:#141820;display:none;pointer-events:none";
+  column.appendChild(strip);
+  const pager = document.createElement("div");
+  pager.className = "van-pager";
+  pager.style.cssText = "position:absolute;display:none;gap:6px;align-items:center;justify-content:center;"
+    + "pointer-events:auto;font:12px sans-serif;color:#fff;background:rgba(20,24,32,0.7);border-radius:7px";
+  const pagePrev = document.createElement("button");
+  const pageNext = document.createElement("button");
+  const pageText = document.createElement("span");
+  for (const [button, text] of [[pagePrev, "‹"], [pageNext, "›"]]) {
+    button.type = "button";
+    button.textContent = text;
+    button.style.cssText = "border:0;background:transparent;color:#fff;font-size:16px;cursor:pointer;padding:0 8px";
+  }
+  pager.append(pagePrev, pageText, pageNext);
+  column.appendChild(pager);
+  container.appendChild(column);
+
   let timeline = null;
   let city = null;
   let time = 0;
@@ -96,6 +130,17 @@ export function mount(container) {
   const occluder = new THREE.Raycaster();
   const lookTarget = new THREE.Vector3();
   const pathPoints = [];
+  const chaseCameras = new Map();      // van id -> {camera, snap}
+  const stops = new Map();             // van id -> [{t, node}] zone visits in order
+  const windows = new Map();           // van id -> {el, label, text}
+  let vanIds = [];
+  let page = 0;
+  let layout = { width: 800, height: 600, column: null };
+  let fly = null;
+  let lowFps = false;
+  let fpsAverage = 60;
+  let lastFrameTs = 0;
+  let frameCount = 0;
 
   function overviewPosition() {
     return new THREE.Vector3(
@@ -129,6 +174,133 @@ export function mount(container) {
     renderer.domElement.style.height = "100%";
     camera.aspect = width / Math.max(1, height);
     camera.updateProjectionMatrix();
+    layoutWindows();
+  }
+
+  /** Right-hand column of 16:9 windows, ~22 % of the width, shrunk to fit the height. */
+  function layoutWindows() {
+    const width = container.clientWidth || 800;
+    const height = container.clientHeight || 600;
+    const count = Math.min(WINDOWS_PER_PAGE, vanIds.length);
+    layout = { width, height, column: null };
+    if (!count) { pager.style.display = "none"; return; }
+    const pagerHeight = vanIds.length > WINDOWS_PER_PAGE ? 26 : 0;
+    const room = height - 24 - pagerHeight - (count - 1) * WINDOW_GAP;
+    const w = Math.max(80, Math.min(width * WINDOW_WIDTH_SHARE, (room / count) * (16 / 9)));
+    const h = w * 9 / 16;
+    const x = width - w - 10;
+    layout.column = { x, y: 12, w, h, count, left: x - 6 };
+    const first = page * WINDOWS_PER_PAGE;
+    vanIds.forEach((id, index) => {
+      const entry = windows.get(id);
+      if (!entry) return;
+      const slot = index - first;
+      const visible = slot >= 0 && slot < count;
+      entry.el.style.display = visible ? "block" : "none";
+      if (!visible) return;
+      entry.slot = slot;
+      entry.rect = { x, y: 12 + slot * (h + WINDOW_GAP), w, h };
+      Object.assign(entry.el.style, { left: `${entry.rect.x}px`, top: `${entry.rect.y}px`,
+                                      width: `${w}px`, height: `${h}px` });
+    });
+    const pages = Math.ceil(vanIds.length / WINDOWS_PER_PAGE);
+    pager.style.display = pages > 1 ? "flex" : "none";
+    pageText.textContent = `${page + 1}/${pages}`;
+    Object.assign(pager.style, { left: `${x}px`, width: `${w}px`,
+                                 top: `${12 + count * (h + WINDOW_GAP)}px`, height: "22px" });
+  }
+
+  function setPage(next) {
+    const pages = Math.max(1, Math.ceil(vanIds.length / WINDOWS_PER_PAGE));
+    page = (next + pages) % pages;
+    layoutWindows();
+  }
+  pagePrev.addEventListener("click", () => setPage(page - 1));
+  pageNext.addEventListener("click", () => setPage(page + 1));
+
+  function vanColor(id) {
+    return PALETTE.vanColors[id % PALETTE.vanColors.length];
+  }
+
+  function buildWindows() {
+    for (const entry of windows.values()) entry.el.remove();
+    windows.clear();
+    chaseCameras.clear();
+    vanIds = (timeline.frames[0]?.vans || []).map((van) => van.id);
+    page = 0;
+    for (const id of vanIds) {
+      const el = document.createElement("div");
+      el.className = "van-window";
+      el.title = `Click: main view follows van ${id}`;
+      el.style.cssText = `position:absolute;box-sizing:border-box;border:2px solid ${vanColor(id)};`
+        + "border-radius:8px;overflow:hidden;cursor:pointer;pointer-events:auto";
+      const label = document.createElement("div");
+      label.className = "van-label";
+      label.style.cssText = `position:absolute;left:0;top:0;right:0;padding:2px 6px;font:11px sans-serif;`
+        + `color:#fff;background:${vanColor(id)}cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis`;
+      el.appendChild(label);
+      el.addEventListener("click", () => followVan(id));
+      column.appendChild(el);
+      windows.set(id, { el, label, text: "", slot: 0, rect: null });
+      chaseCameras.set(id, { camera: new THREE.PerspectiveCamera(55, 16 / 9, 1, 5000), snap: true });
+    }
+    layoutWindows();
+  }
+
+  /** Zone visits per van, from the timeline: the label's "next stop". */
+  function buildStops() {
+    stops.clear();
+    const zoneNodes = timeline.zones
+      .map((zone) => timeline.nodes.find((node) => node.id === zone.node))
+      .filter(Boolean);
+    for (const id of vanIds) stops.set(id, []);
+    for (const frame of timeline.frames) {
+      for (const van of frame.vans) {
+        const list = stops.get(van.id);
+        if (!list) continue;
+        const near = zoneNodes.find((node) => Math.hypot(node.x - van.x, node.y - van.y) < STOP_RADIUS);
+        if (near && (!list.length || list[list.length - 1].node !== near.id)) {
+          list.push({ t: frame.t, node: near.id });
+        }
+      }
+    }
+  }
+
+  function nextStop(id, t) {
+    const list = stops.get(id) || [];
+    return list.find((stop) => stop.t > t + 0.01) || null;
+  }
+
+  function updateLabels(frame) {
+    for (const van of frame.vans) {
+      const entry = windows.get(van.id);
+      if (!entry || entry.el.style.display === "none") continue;
+      const stop = nextStop(van.id, time);
+      const text = `Van ${van.id} · ${van.load}/${VAN_CAPACITY} · ${stop ? `→ zone ${stop.node}` : "→ done"}`;
+      if (text !== entry.text) { entry.text = text; entry.label.textContent = text; }
+    }
+  }
+
+  function followVan(id) {
+    followId = id;
+    fly = null;
+    followSelect.value = String(id);
+  }
+
+  /** Main camera flies to a world point (timeline km), keeping overview height. */
+  function flyTo(xKm, yKm) {
+    followId = null;
+    followSelect.value = "";
+    const target = new THREE.Vector3(xKm * KM, 0, yKm * KM);
+    const offset = overviewPosition().sub(center);
+    fly = { target, position: target.clone().add(offset) };
+  }
+
+  /** Main camera on the timeline plane (km) and its viewing direction, for the minimap. */
+  function getCameraInfo() {
+    const direction = controls.target.clone().sub(camera.position);
+    return { x: camera.position.x / KM, y: camera.position.z / KM,
+             dir: Math.atan2(direction.z, direction.x) };
   }
 
   function load(nextTimeline) {
@@ -144,6 +316,10 @@ export function mount(container) {
     controls.target.copy(center);
     camera.position.copy(overviewPosition());
 
+    followId = null;
+    fly = null;
+    buildWindows();
+    buildStops();
     followSelect.innerHTML = '<option value="">Follow van…</option>';
     for (const van of timeline.frames[0]?.vans || []) {
       const option = document.createElement("option");
@@ -182,6 +358,7 @@ export function mount(container) {
     time = Math.max(0, Number(minutes) || 0);
     const frame = interpolate(timeline.frames, time);
     if (!frame) return;
+    updateLabels(frame);
 
     for (const truck of city.trucks) {
       const van = frame.vans.find((item) => item.id === truck.userData.vanId);
@@ -269,11 +446,11 @@ export function mount(container) {
   overviewButton.addEventListener("click", () => {
     followId = null;
     followSelect.value = "";
-    camera.position.copy(overviewPosition());
-    controls.target.copy(center);
+    fly = { target: center.clone(), position: overviewPosition() };
   });
   followSelect.addEventListener("change", () => {
     followId = followSelect.value === "" ? null : Number(followSelect.value);
+    fly = null;
   });
 
   /** Camera spot behind the truck along its heading, lifted over any building. */
@@ -297,9 +474,71 @@ export function mount(container) {
     return desired;
   }
 
-  function animate() {
+  /** Chase camera: behind the van along its heading, above it, looking a bit ahead. */
+  function updateChase(truck, entry) {
+    const heading = truck.userData.heading || 0;
+    const desired = new THREE.Vector3(
+      truck.position.x - Math.cos(heading) * CHASE_BACK,
+      CHASE_UP,
+      truck.position.z - Math.sin(heading) * CHASE_BACK,
+    );
+    const ahead = new THREE.Vector3(
+      truck.position.x + Math.cos(heading) * CHASE_AHEAD, 4,
+      truck.position.z + Math.sin(heading) * CHASE_AHEAD,
+    );
+    if (entry.snap) {
+      entry.camera.position.copy(desired);
+      entry.look = ahead;
+      entry.snap = false;
+    } else {
+      entry.camera.position.lerp(desired, CHASE_LERP);
+      entry.look.lerp(ahead, CHASE_LERP);
+    }
+    entry.camera.lookAt(entry.look);
+  }
+
+  function trackFps(timestamp) {
+    if (lastFrameTs) {
+      const dt = Math.max(1, timestamp - lastFrameTs);
+      fpsAverage += (1000 / dt - fpsAverage) * 0.05;
+      if (!lowFps && fpsAverage < FPS_LOW) lowFps = true;
+      else if (lowFps && fpsAverage > FPS_OK) lowFps = false;
+    }
+    lastFrameTs = timestamp;
+  }
+
+  function renderViews() {
+    const { width, height, column: col } = layout;
+    const skipSmall = lowFps && frameCount % 2 === 1;
+    // Low fps: small views refresh every 2nd frame, so the main view must not repaint their strip.
+    const mainWidth = lowFps && col ? Math.max(1, col.left) : width;
+    strip.style.display = lowFps && col ? "block" : "none";
+    if (col) strip.style.width = `${width - col.left}px`;
+    renderer.setScissorTest(true);
+    renderer.setViewport(0, 0, width, height);
+    renderer.setScissor(0, 0, mainWidth, height);
+    renderer.render(scene, camera);
+    if (!col || skipSmall) return;
+    for (const id of vanIds) {
+      const entry = windows.get(id);
+      const chase = chaseCameras.get(id);
+      if (!entry || !entry.rect || entry.el.style.display === "none" || !chase) continue;
+      const truck = city.trucks.find((item) => item.userData.vanId === id);
+      if (!truck) continue;
+      updateChase(truck, chase);
+      const { x, y, w, h } = entry.rect;
+      const glY = height - y - h;
+      renderer.setViewport(x, glY, w, h);
+      renderer.setScissor(x, glY, w, h);
+      renderer.render(scene, chase.camera);
+    }
+  }
+
+  function animate(timestamp = 0) {
     if (!running) return;
     requestAnimationFrame(animate);
+    trackFps(timestamp);
+    frameCount += 1;
     if (followId !== null && city) {
       const truck = city.trucks.find((item) => item.userData.vanId === followId);
       if (truck) {
@@ -309,9 +548,13 @@ export function mount(container) {
         controls.target.lerp(lookTarget, TARGET_LERP);
         camera.lookAt(controls.target);
       }
+    } else if (fly) {
+      camera.position.lerp(fly.position, FOLLOW_LERP);
+      controls.target.lerp(fly.target, TARGET_LERP);
+      if (camera.position.distanceTo(fly.position) < 1 && controls.target.distanceTo(fly.target) < 1) fly = null;
     }
     controls.update();
-    renderer.render(scene, camera);
+    if (city) renderViews();
   }
 
   function dispose() {
@@ -320,6 +563,8 @@ export function mount(container) {
     renderer.domElement.removeEventListener("pointerdown", onPointerDown);
     renderer.domElement.removeEventListener("pointerup", onPointerUp);
     disposeCity();
+    overlay.remove();
+    column.remove();
     controls.dispose();
     renderer.dispose();
     container.innerHTML = "";
@@ -327,5 +572,5 @@ export function mount(container) {
 
   resize();
   animate();
-  return { load, setTime, onRoadClick, resize, dispose };
+  return { load, setTime, onRoadClick, resize, dispose, getCameraInfo, flyTo, getFps: () => fpsAverage };
 }

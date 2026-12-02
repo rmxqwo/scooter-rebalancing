@@ -46,6 +46,8 @@ export function mount(container) {
   let timeline = null;
   let time = 0;
   let clickHandler = null;
+  let pickHandler = null;
+  let marker = null;
   let zoom = 1;
   let panX = 0;
   let panY = 0;
@@ -195,11 +197,40 @@ export function mount(container) {
       ctx.fillText(label, x, y - 12);
     }
 
+    if (marker) {
+      // main 3D camera: position + view direction (y is flipped on screen)
+      const [mx, my] = toScreen(marker.x, marker.y);
+      const angle = -marker.dir;
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(angle);
+      ctx.fillStyle = "rgba(37,99,235,0.28)";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 34, -0.45, 0.45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#2563eb";
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // tiny clock in the corner
     ctx.textAlign = "left";
     ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
     ctx.fillStyle = "#6b7280";
     ctx.fillText(clock(time), 12, 20);
+  }
+
+  function toWorld(px, py) {
+    const bx = (px - cssW / 2 - panX) / zoom + cssW / 2;
+    const by = (py - cssH / 2 - panY) / zoom + cssH / 2;
+    return { x: (bx - transform.ox) / transform.scale, y: (transform.oy - by) / transform.scale };
   }
 
   function nearestEdge(px, py) {
@@ -245,9 +276,17 @@ export function mount(container) {
     if (!drag) return;
     const moved = drag.moved;
     drag = null;
-    if (moved || !clickHandler) return;
+    if (moved) return;
     const rect = canvas.getBoundingClientRect();
-    const edge = nearestEdge(event.clientX - rect.left, event.clientY - rect.top);
+    const px = event.clientX - rect.left;
+    const py = event.clientY - rect.top;
+    // With a pick handler (minimap) a plain click picks a point; Shift+click still blocks a road.
+    if (pickHandler && !event.shiftKey) {
+      pickHandler(toWorld(px, py));
+      return;
+    }
+    if (!clickHandler) return;
+    const edge = nearestEdge(px, py);
     if (edge) clickHandler({ u: edge.u, v: edge.v, t: time });
   }
 
@@ -284,6 +323,17 @@ export function mount(container) {
     clickHandler = typeof callback === "function" ? callback : null;
   }
 
+  /** Optional (minimap): click on empty map -> callback({x, y}) in timeline coordinates. */
+  function onPick(callback) {
+    pickHandler = typeof callback === "function" ? callback : null;
+  }
+
+  /** Optional (minimap): draw the main camera as {x, y, dir} in timeline coordinates. */
+  function setMarker(next) {
+    marker = next;
+    draw();
+  }
+
   function dispose() {
     window.removeEventListener("resize", resize);
     canvas.remove();
@@ -291,5 +341,5 @@ export function mount(container) {
   }
 
   resize();
-  return { load, setTime, onRoadClick, resize, dispose };
+  return { load, setTime, onRoadClick, resize, dispose, onPick, setMarker };
 }

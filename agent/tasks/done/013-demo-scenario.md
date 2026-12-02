@@ -57,3 +57,5 @@ remote:
 To https://github.com/rmxqwo/scooter-rebalancing
  * [new branch]      HEAD -> task/013-demo-scenario
 
+
+RECOVERED in chat: implemented scripts/demo_scenario.py, docs/demo_script.md and tests/test_demo_scenario.py. Targeted tests: 3 passed in 8.55s; full suite: 83 passed in 24.84s. Headless CLI saved 6 PNGs, manual block triggered 1 replan, Greedy finished balanced. Published task/013-demo-scenario for coordinator review; historical CLI error above is resolved by execution in the chat.

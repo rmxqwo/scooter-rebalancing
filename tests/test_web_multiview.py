@@ -313,3 +313,83 @@ def test_app_logs_3d_failure_instead_of_silent_fallback():
     js = _read("app.js")
 
     assert "console.error(" in js and "3D view failed:" in js
+
+
+def test_strip_overlay_is_gone_and_chase_clip_planes_precede_projection():
+    js = _read("view3d.js")
+
+    assert "strip" not in js
+    body = js[js.index("function updateChase"):js.index("function trackFps")]
+    assert body.index("entry.camera.far = 5000") < body.index("entry.camera.updateProjectionMatrix()")
+    assert "color:#1b2230" in js
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_low_fps_skipped_frames_leave_the_column_alone(tmp_path):
+    script = tmp_path / "lowfps.mjs"
+    script.write_text(
+        """
+import { pathToFileURL } from "node:url";
+const mk = (tag) => ({
+  tagName: tag, style: {}, children: [], dataset: {}, className: "", classList: { add() {}, remove() {} },
+  appendChild(c) { this.children.push(c); return c; }, append(...c) { this.children.push(...c); },
+  removeChild() {}, remove() {}, setAttribute() {}, addEventListener() {}, removeEventListener() {},
+  getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600, right: 800, bottom: 600 }),
+  setPointerCapture() {}, releasePointerCapture() {},
+  clientWidth: 800, clientHeight: 600, innerHTML: "", textContent: "",
+});
+const log = [];
+let frame = null;
+globalThis.__TEST_NO_GL__ = true;
+globalThis.__TEST_GL_LOG__ = log;
+const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ width: 10 })), set: (t, k, v) => { t[k] = v; return true; } });
+globalThis.document = { createElement: (tag) => { const n = mk(tag); n.getContext = () => ctx; return n; } };
+globalThis.window = { devicePixelRatio: 1, addEventListener() {}, removeEventListener() {} };
+globalThis.requestAnimationFrame = (cb) => { frame = cb; return 1; };
+globalThis.cancelAnimationFrame = () => {};
+const mod = await import(pathToFileURL(process.argv[2]).href);
+const api = mod.mount(mk("div"));
+const nodes = [{ id: 0, x: 0, y: 0 }, { id: 1, x: 1, y: 0 }, { id: 2, x: 1, y: 1 }];
+const vans = [0, 1, 2].map((id) => ({ id, x: 0.1 * id, y: 0, load: 0, heading: 0 }));
+api.load({
+  meta: { seed: 1 }, nodes, edges: [[0, 1], [1, 2]], zones: [{ id: 0, node: 2 }],
+  frames: [{ t: 0, vans, zones: [], scooters: [] }, { t: 1, vans, zones: [], scooters: [] }],
+});
+api.resize();
+
+let ts = 0;
+const tick = (dt) => { ts += dt; const cb = frame; frame = null; cb(ts); };
+for (let i = 0; i < 120; i += 1) tick(100);          // ~10 fps: drops under FPS_LOW
+if (api.getFps() >= 40) { console.error("fps not low", api.getFps()); process.exit(1); }
+
+const frames = [];
+for (let i = 0; i < 6; i += 1) {
+  log.length = 0;
+  tick(100);
+  const scissors = log.filter((c) => c.name === "setScissor").map((c) => c.args);
+  frames.push({
+    clears: log.filter((c) => c.name === "clear").length,
+    renders: log.filter((c) => c.name === "render").length,
+    scissors,
+  });
+}
+api.dispose();
+console.log(JSON.stringify(frames));
+""",
+        encoding="utf-8",
+    )
+    result = subprocess.run(
+        ["node", str(script), str(APP / "view3d.js")], capture_output=True, text=True, timeout=60
+    )
+    assert result.returncode == 0, result.stderr
+    frames = __import__("json").loads(result.stdout.strip().splitlines()[-1])
+
+    full, skipped = [f for f in frames if f["renders"] > 1], [f for f in frames if f["renders"] == 1]
+    assert full and skipped, frames
+    for f in skipped:
+        # only the main view is drawn, scissored left of the column, and nothing is cleared
+        assert f["clears"] == 0
+        assert len(f["scissors"]) == 1 and f["scissors"][0][0] == 0 and f["scissors"][0][2] < 800
+    for f in full:
+        assert f["clears"] == 0                      # gaps are cleared on resize/mode change only
+        assert f["renders"] == 1 + 3                  # main + every window

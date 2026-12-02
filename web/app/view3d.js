@@ -95,11 +95,14 @@ function interpolate(frames, t) {
 /** Test-only stand-in (globalThis.__TEST_NO_GL__) so mount() can run without WebGL. */
 function createNoGlRenderer() {
   const noop = () => {};
+  const log = globalThis.__TEST_GL_LOG__;       // optional call recording for tests
+  const record = (name) => (...args) => { if (log) log.push({ name, args }); };
   return {
     domElement: document.createElement("canvas"),
     shadowMap: {},
-    setPixelRatio: noop, setClearColor: noop, setSize: noop, setViewport: noop,
-    setScissor: noop, setScissorTest: noop, render: noop, clear: noop, dispose: noop,
+    setPixelRatio: noop, setClearColor: noop, setSize: noop, setViewport: record("setViewport"),
+    setScissor: record("setScissor"), setScissorTest: record("setScissorTest"),
+    render: record("render"), clear: record("clear"), dispose: noop,
     getSize: (target) => target.set(800, 600),
   };
 }
@@ -146,9 +149,9 @@ export function mount(container) {
   const overviewButton = document.createElement("button");
   overviewButton.type = "button";
   overviewButton.textContent = "Overview";
-  overviewButton.style.cssText = "padding:5px 10px;border-radius:7px;border:1px solid #d8dce4;background:#fff;cursor:pointer";
+  overviewButton.style.cssText = "padding:5px 10px;border-radius:7px;border:1px solid #d8dce4;background:#fff;color:#1b2230;cursor:pointer";
   const followSelect = document.createElement("select");
-  followSelect.style.cssText = "padding:5px 8px;border-radius:7px;border:1px solid #d8dce4;background:#fff";
+  followSelect.style.cssText = "padding:5px 8px;border-radius:7px;border:1px solid #d8dce4;background:#fff;color:#1b2230";
   followSelect.innerHTML = '<option value="">Follow van…</option>';
   overlay.append(overviewButton, followSelect);
   container.appendChild(overlay);
@@ -156,9 +159,6 @@ export function mount(container) {
   const column = document.createElement("div");
   column.className = "van-column";
   column.style.cssText = "position:absolute;inset:0;z-index:2;pointer-events:none";
-  const strip = document.createElement("div");
-  strip.style.cssText = "position:absolute;top:0;right:0;bottom:0;background:#141820;display:none;pointer-events:none";
-  column.appendChild(strip);
   const pager = document.createElement("div");
   pager.className = "van-pager";
   pager.style.cssText = "position:absolute;display:none;gap:6px;align-items:center;justify-content:center;"
@@ -202,6 +202,7 @@ export function mount(container) {
   let fpsAverage = 60;
   let lastFrameTs = 0;
   let frameCount = 0;
+  let columnDirty = true;              // gaps between windows need one repaint
 
   function overviewPosition() {
     return new THREE.Vector3(
@@ -244,6 +245,7 @@ export function mount(container) {
     const height = container.clientHeight || 600;
     const count = Math.min(WINDOWS_PER_PAGE, vanIds.length);
     layout = { width, height, column: null };
+    columnDirty = true;
     if (!count) { pager.style.display = "none"; return; }
     const pagerHeight = vanIds.length > WINDOWS_PER_PAGE ? 26 : 0;
     const room = height - 24 - pagerHeight - (count - 1) * WINDOW_GAP;
@@ -563,9 +565,9 @@ export function mount(container) {
         entry.camera.aspect = aspect;
       }
     }
-    entry.camera.updateProjectionMatrix();
     entry.camera.near = 1;
     entry.camera.far = 5000;
+    entry.camera.updateProjectionMatrix();
     entry.camera.lookAt(entry.look);
   }
 
@@ -573,30 +575,32 @@ export function mount(container) {
     if (lastFrameTs) {
       const dt = Math.max(1, timestamp - lastFrameTs);
       fpsAverage += (1000 / dt - fpsAverage) * 0.05;
+      const was = lowFps;
       if (!lowFps && fpsAverage < FPS_LOW) lowFps = true;
       else if (lowFps && fpsAverage > FPS_OK) lowFps = false;
+      if (was !== lowFps) columnDirty = true;
     }
     lastFrameTs = timestamp;
   }
 
   function renderViews() {
     const { width, height, column: col } = layout;
-    const skipSmall = lowFps && frameCount % 2 === 1;
-    // Low fps: small views refresh every 2nd frame, so the main view must not repaint their strip.
+    // Low fps: windows refresh every 2nd frame. On the other frames the column is left alone:
+    // the canvas keeps the previous images (preserveDrawingBuffer) and the main view is scissored away from it.
+    const skipSmall = lowFps && frameCount % 2 === 1 && !columnDirty;
     const mainWidth = lowFps && col ? Math.max(1, col.left) : width;
-    strip.style.display = lowFps && col ? "block" : "none";
-    if (col) strip.style.width = `${width - col.left}px`;
     renderer.setScissorTest(true);
     renderer.setViewport(0, 0, width, height);
     renderer.setScissor(0, 0, mainWidth, height);
     renderer.render(scene, camera);
     if (!col) { renderer.setScissorTest(false); return; }
-    if (skipSmall) {
-      // nothing repaints the column this frame: keep it sky, never a stale/black stripe
-      renderer.setScissor(Math.max(1, col.left), 0, width - col.left, height);
-      renderer.clear();
-      renderer.setScissorTest(false);
-      return;
+    if (skipSmall) { renderer.setScissorTest(false); return; }
+    if (columnDirty) {
+      columnDirty = false;
+      if (lowFps) {                        // repaint the gaps once; windows are redrawn right below
+        renderer.setScissor(mainWidth, 0, width - mainWidth, height);
+        renderer.clear();
+      }
     }
     debugBoxes.length = 0;
     for (const id of vanIds) {
@@ -672,7 +676,7 @@ export function mount(container) {
     controls.dispose();
     renderer.dispose();
     // remove only what this view added: the container may hold the other pane too
-    for (const node of [renderer.domElement, overlay, column, strip, pager, debugLayer]) {
+    for (const node of [renderer.domElement, overlay, column, pager, debugLayer]) {
       if (node && node.parentNode === container) container.removeChild(node);
     }
   }

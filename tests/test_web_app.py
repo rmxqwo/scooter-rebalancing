@@ -78,3 +78,37 @@ def test_javascript_parses(tmp_path):
         copy.write_text((APP / name).read_text(encoding="utf-8"), encoding="utf-8")
         result = subprocess.run([node, "--check", str(copy)], capture_output=True, text=True, timeout=60)
         assert result.returncode == 0, f"{name}: {result.stderr}"
+
+
+def test_fit_transform_keeps_city_inside_canvas(tmp_path):
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+
+    (tmp_path / "view2d.mjs").write_text((APP / "view2d.js").read_text(encoding="utf-8"), encoding="utf-8")
+    script = tmp_path / "check.mjs"
+    script.write_text(
+        """
+import fs from "node:fs";
+import { fitTransform } from "./view2d.mjs";
+const data = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+const pad = 24;
+for (const [w, h] of [[1120, 851], [800, 600]]) {
+  const t = fitTransform(data.nodes, w, h, pad);
+  const eps = 1e-6;
+  for (const n of data.nodes) {
+    const x = n.x * t.scale + t.ox, y = t.oy - n.y * t.scale;
+    if (x < pad - eps || x > w - pad + eps || y < pad - eps || y > h - pad + eps) {
+      console.error(`node ${n.id} off canvas ${w}x${h}: ${x},${y}`);
+      process.exit(1);
+    }
+  }
+}
+""",
+        encoding="utf-8",
+    )
+    result = subprocess.run(
+        [node, str(script), str(ROOT / "web" / "data" / "hard_ga.json")],
+        capture_output=True, text=True, timeout=60, cwd=tmp_path,
+    )
+    assert result.returncode == 0, result.stderr

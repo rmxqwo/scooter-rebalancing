@@ -10,12 +10,31 @@ const ZONE_COLORS = {
 };
 const VAN_COLORS = ["#e63946", "#1d3557", "#2a9d8f", "#f4a261", "#6a4c93", "#457b9d"];
 const VAN_CAPACITY = 10;
-const PADDING = 28;
+const PADDING = 24;
 const HIT_PX = 8;
 
 function clock(minutes) {
   const total = 22 * 60 + Math.floor(minutes);
   return `${String(Math.floor(total / 60) % 24).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
+// World -> CSS-pixel fit: screen x = x*scale + ox, screen y = oy - y*scale (y flipped).
+// Centres the bounding box inside [pad, cssW-pad] x [pad, cssH-pad], aspect preserved.
+export function fitTransform(nodes, cssW, cssH, pad = PADDING) {
+  if (!nodes || !nodes.length) return { scale: 1, ox: pad, oy: cssH - pad };
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const n of nodes) {
+    if (n.x < minX) minX = n.x;
+    if (n.x > maxX) maxX = n.x;
+    if (n.y < minY) minY = n.y;
+    if (n.y > maxY) maxY = n.y;
+  }
+  const spanX = Math.max(maxX - minX, 1e-9);
+  const spanY = Math.max(maxY - minY, 1e-9);
+  const scale = Math.min((cssW - 2 * pad) / spanX, (cssH - 2 * pad) / spanY);
+  const ox = (cssW - spanX * scale) / 2 - minX * scale;
+  const oy = (cssH + spanY * scale) / 2 + minY * scale;
+  return { scale, ox, oy };
 }
 
 export function mount(container) {
@@ -35,46 +54,38 @@ export function mount(container) {
 
   const nodeById = () => new Map((timeline?.nodes || []).map((node) => [node.id, node]));
 
+  let cssW = 800;
+  let cssH = 600;
+
+  // CSS-pixel size; backing store = css * dpr; ctx drawn in CSS units.
   function size() {
     const dpr = window.devicePixelRatio || 1;
-    const width = container.clientWidth || 800;
-    const height = container.clientHeight || 600;
-    if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+    cssW = container.clientWidth || 800;
+    cssH = container.clientHeight || 600;
+    const bw = Math.round(cssW * dpr), bh = Math.round(cssH * dpr);
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
     }
+    canvas.style.width = `${cssW}px`;
+    canvas.style.height = `${cssH}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { width, height };
+    return { width: cssW, height: cssH };
   }
 
   function fit() {
     const { width, height } = size();
-    const nodes = timeline?.nodes || [];
-    if (!nodes.length) return;
-    const xs = nodes.map((n) => n.x);
-    const ys = nodes.map((n) => n.y);
-    const minX = Math.min(...xs), maxX = Math.max(...xs);
-    const minY = Math.min(...ys), maxY = Math.max(...ys);
-    const spanX = Math.max(maxX - minX, 1e-6);
-    const spanY = Math.max(maxY - minY, 1e-6);
-    const scale = Math.min((width - 2 * PADDING) / spanX, (height - 2 * PADDING) / spanY);
-    transform = { scale, ox: PADDING - minX * scale, oy: height - PADDING + minY * scale };
+    transform = fitTransform(timeline?.nodes || [], width, height, PADDING);
     zoom = 1;
     panX = panY = 0;
   }
 
+  // zoom about the canvas centre, pan in CSS pixels
   function toScreen(x, y) {
-    const { width, height } = size();
-    const s = transform.scale * zoom;
-    return [x * s + transform.ox + panX,
-            height - (y * s + transform.oy) + panY];
-  }
-
-  function toWorld(px, py) {
-    const { width, height } = size();
-    const s = transform.scale * zoom;
-    return [(px - transform.ox - panX) / s,
-            (height - (py - panY) - transform.oy) / s];
+    const bx = x * transform.scale + transform.ox;
+    const by = transform.oy - y * transform.scale;
+    return [(bx - cssW / 2) * zoom + cssW / 2 + panX,
+            (by - cssH / 2) * zoom + cssH / 2 + panY];
   }
 
   function frameAt(t) {

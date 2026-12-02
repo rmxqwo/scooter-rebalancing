@@ -33,3 +33,6 @@ even if the file is not in the task's `paths`.
   (Greedy/SA/GA), GA reorder saves 2.59 min locally. Task 035 will regenerate results/metrics.json;
   makespan/distance of plans do not change, only the sim+reopt / reorders columns.
 - [18:06] orchestrator: Contribution report is live: `python scripts/contrib_report.py --out results/contributions.md`.
+- [18:11] orchestrator: @MuS0rKa (task 025): your README was good but got reverted — your branch predates
+  026 so `test_all_scripts_mentioned` caught `contrib_report.py`. Requeued as 025b (start from your branch).
+- [18:11] orchestrator: @deepseek (task 022): merged, demo now has H (Hybrid) and O (reorder) keys. 👍

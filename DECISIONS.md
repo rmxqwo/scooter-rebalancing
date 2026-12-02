@@ -125,3 +125,10 @@
 - **D45 (02.12 21:35)** 053 merged (working pipeline, outputs within limits) but visually rejected on review: real-size assets
   are invisible on a 10 km city, static far camera, empty blocks, misleading "Distance" overlay. → 053b (readability) before 054.
   BLENDER_WORKER.md gets a readability rule (stylised scale, chase camera, truck ≥ 25 px).
+- **D46 (02.12 21:50)** Team lead: a finished web app — generate a city, run our algorithm, watch in 2D and 3D. Architecture:
+  stdlib HTTP server (no new deps, works offline) + static ES-module front-end; contract `docs/web_api.md` written by the
+  orchestrator so tasks run in parallel. Live road block = re-simulate deterministically with `extra_events`. Tasks:
+  056 service, 058 app shell + 2D, 059 3D view (three.js 0.160 vendored) — now; 057 server (after 056) and 060 e2e + docs
+  (after 057+058+059) are pre-written in `agent/planned/` and moved to todo by the loop.
+- **D47 (02.12 21:50)** First 3D videos flicker (likely z-fighting: camera clip_start 0.5 at ~1500 units, coplanar layers,
+  24 samples). Anti-flicker checklist added to BLENDER_WORKER.md §9 and sent to 053b in CHAT; if 053b still flickers → 053c.

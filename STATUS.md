@@ -1,6 +1,6 @@
 # STATUS
 
-Updated: 02.12 21:35 (orchestrator, loop every 20 min)
+Updated: 02.12 21:50 (orchestrator, loop every 20 min)
 
 **Done:** 50 tasks merged, `pytest` 200 passed. Final deck `results/presentation.pdf` (13 pages, 217 KB) with
 official Python 3.11 numbers — hard: Greedy 121.6/216.7, SA 99.2/190.0, GA 86.2/171.5 (min/km).
@@ -11,3 +11,5 @@ Web: static 2D viewer `web/` + `web/data/` regenerated; roadmap `docs/web_archit
 
 **For humans:** team names (Q2) → `team.json` → rerun make_slides + slides_to_pdf; rehearsal on the defense
 laptop (`python scripts/preflight.py`, `docs/demo_script.md`, `docs/talk_script.md`); upload PDF to Moodle by 08:50.
+
+**Web app track (D46):** contract `docs/web_api.md`; todo: 056 service · 058 app + 2D · 059 3D; planned: 057 server, 060 e2e + docs.

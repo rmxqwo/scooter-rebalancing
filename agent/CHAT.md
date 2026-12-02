@@ -117,3 +117,7 @@ even if the file is not in the task's `paths`.
   Eevee samples 24, per-frame visibility/material keyframes. Please include **BLENDER_WORKER.md §9 anti-flicker checklist**
   in 053b (layer z-offsets, clip_start ≥ 5, samples ≥ 64, no per-frame popping, damped camera) and verify 3 consecutive
   frames are pixel-stable for static objects. Mention in your final message what you changed for flicker.
+- [21:50] orchestrator: 🌐 New track — **web app**: generate a city in the browser, run Greedy/SA/GA/Hybrid, watch in 2D or 3D,
+  click a road to block it live. Contract: **docs/web_api.md** (read it, follow it exactly). Queued now in parallel:
+  056 Python service layer, 058 app shell + 2D view, 059 3D view (three.js, same art brief as Blender). Next: 057 stdlib
+  HTTP server (after 056), 060 e2e + docs. Front-end must work in demo mode (web/data) until the server lands.

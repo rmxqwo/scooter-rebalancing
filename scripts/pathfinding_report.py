@@ -1,13 +1,14 @@
-"""Report for the slides: A* vs Dijkstra and replanning statistics.
+"""Report for the slides: Dijkstra, A*, ALT, and replanning statistics.
 
 Produces, for every benchmark (easy/medium/hard, greedy plan):
-  * average expanded nodes and average search time for Dijkstra and A*,
-  * maximum difference between their path costs (must be ~0: A* is optimal),
+  * average search time and node expansions for Dijkstra, A*, and ALT,
+  * maximum deviation from Dijkstra and ALT preprocessing time,
+  * the effect of landmark count on ALT expansions for the hard benchmark,
   * number of replans after road blocks, their latency, and the detour each
     replan added compared to the old path with the road still open.
 
 Outputs:
-    results/pathfinding_report.md   two markdown tables
+    results/pathfinding_report.md   search, replanning, and landmark tables
     results/astar_vs_dijkstra.png   grouped bar chart
 
 Usage:
@@ -31,29 +32,32 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rebalance.allocation import greedy_allocate  # noqa: E402
 from rebalance.io import load_benchmark  # noqa: E402
+from rebalance.landmarks import alt_astar, choose_landmarks  # noqa: E402
 from rebalance.pathfinding import astar, dijkstra, scenario_matrix  # noqa: E402
 from rebalance.simulation import Simulation  # noqa: E402
 
 BENCHMARKS = ("easy", "medium", "hard")
 
 
-def compare_search(scen, pairs: int = 200, seed: int = 0) -> dict:
-    """Compare Dijkstra and A* on random node pairs of one scenario.
-
-    Returns average expanded nodes and milliseconds for both algorithms and the
-    maximum |cost_A* - cost_Dijkstra| over the pairs where both found a path.
-    """
-    city = scen.city
+def _sample_pairs(city, pairs: int, seed: int):
     nodes = list(city.nodes)
     rng = random.Random(seed)
+    return [rng.sample(nodes, 2) for _ in range(max(1, pairs))]
 
-    a_expanded = d_expanded = 0
-    a_ms = d_ms = 0.0
-    max_diff = 0.0
+
+def compare_search(scen, pairs: int = 200, seed: int = 0) -> dict:
+    """Compare Dijkstra, A*, and ALT on identical random node pairs."""
+    city = scen.city
+    started = time.perf_counter()
+    landmarks = choose_landmarks(city)
+    preprocess_ms = (time.perf_counter() - started) * 1000
+
+    a_expanded = d_expanded = alt_expanded = 0
+    a_ms = d_ms = alt_ms = 0.0
+    max_diff = alt_max_diff = 0.0
     used = 0
 
-    for _ in range(max(1, pairs)):
-        src, dst = rng.sample(nodes, 2)
+    for src, dst in _sample_pairs(city, pairs, seed):
 
         started = time.perf_counter()
         d = dijkstra(city, src, dst)
@@ -63,12 +67,18 @@ def compare_search(scen, pairs: int = 200, seed: int = 0) -> dict:
         a = astar(city, src, dst)
         a_ms += (time.perf_counter() - started) * 1000.0
 
-        if not (d.found and a.found):
+        started = time.perf_counter()
+        alt = alt_astar(city, src, dst, landmarks)
+        alt_ms += (time.perf_counter() - started) * 1000.0
+
+        if not (d.found and a.found and alt.found):
             continue
         used += 1
         d_expanded += d.expanded
         a_expanded += a.expanded
+        alt_expanded += alt.expanded
         max_diff = max(max_diff, abs(a.time_min - d.time_min))
+        alt_max_diff = max(alt_max_diff, abs(alt.time_min - d.time_min))
 
     denominator = max(1, used)
     return {
@@ -78,7 +88,25 @@ def compare_search(scen, pairs: int = 200, seed: int = 0) -> dict:
         "astar_ms": a_ms / max(1, pairs),
         "dijkstra_ms": d_ms / max(1, pairs),
         "max_cost_diff": max_diff,
+        "alt_expanded": alt_expanded / denominator,
+        "alt_ms": alt_ms / max(1, pairs),
+        "alt_max_cost_diff": alt_max_diff,
+        "alt_preprocess_ms": preprocess_ms,
     }
+
+
+def landmark_sweep(scen, pairs: int = 200, seed: int = 0) -> dict[int, float]:
+    """Measure expansions with 1, 2, 4, and 8 landmarks on the same pairs."""
+    city = scen.city
+    sample = _sample_pairs(city, pairs, seed)
+    landmarks = list(choose_landmarks(city, k=8).items())
+    averages = {}
+    for count in (1, 2, 4, 8):
+        table = dict(landmarks[:count])
+        averages[count] = sum(
+            alt_astar(city, src, dst, table).expanded for src, dst in sample
+        ) / len(sample)
+    return averages
 
 
 def _path_time(city, path: list[int]) -> float:
@@ -120,13 +148,20 @@ def _markdown_table(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
-def _write_markdown(path: Path, search_rows, replan_rows) -> None:
+def _write_markdown(path: Path, search_rows, replan_rows, sweep) -> None:
     search_table = _markdown_table(
-        ["benchmark", "pairs", "A* expanded", "Dijkstra expanded",
-         "A* ms", "Dijkstra ms", "max cost diff"],
-        [[name, str(s["pairs"]), f"{s['astar_expanded']:.1f}", f"{s['dijkstra_expanded']:.1f}",
-          f"{s['astar_ms']:.3f}", f"{s['dijkstra_ms']:.3f}", f"{s['max_cost_diff']:.2e}"]
+        ["benchmark", "pairs", "Dijkstra expanded", "A* expanded", "ALT expanded",
+         "Dijkstra ms", "A* ms", "ALT ms", "ALT preprocessing ms",
+         "A* max cost diff", "ALT max cost diff"],
+        [[name, str(s["pairs"]), f"{s['dijkstra_expanded']:.1f}", f"{s['astar_expanded']:.1f}",
+          f"{s['alt_expanded']:.1f}", f"{s['dijkstra_ms']:.3f}", f"{s['astar_ms']:.3f}",
+          f"{s['alt_ms']:.3f}", f"{s['alt_preprocess_ms']:.3f}", f"{s['max_cost_diff']:.2e}",
+          f"{s['alt_max_cost_diff']:.2e}"]
          for name, s in search_rows],
+    )
+    sweep_table = _markdown_table(
+        ["landmarks", "average expanded nodes"],
+        [[str(count), f"{expanded:.1f}"] for count, expanded in sweep.items()],
     )
     replan_table = _markdown_table(
         ["benchmark", "replans", "mean ms", "max ms", "min detour (min)", "mean detour (min)"],
@@ -146,9 +181,15 @@ def _write_markdown(path: Path, search_rows, replan_rows) -> None:
         "",
         "Generated by `scripts/pathfinding_report.py` (greedy plan, seed 0).",
         "",
-        "## A* vs Dijkstra",
+        "## A* vs Dijkstra and ALT",
         "",
         search_table,
+        "",
+        "ALT uses four landmarks in this comparison. Preprocessing is measured separately.",
+        "",
+        "## ALT landmark sweep on hard",
+        "",
+        sweep_table,
         "",
         "## Replanning after road blocks",
         "",
@@ -157,10 +198,8 @@ def _write_markdown(path: Path, search_rows, replan_rows) -> None:
         "## What to say on the slide",
         "",
         *saving,
-        "- Milliseconds include A*'s heuristic overhead. At 100 nodes it dominates, "
-        "so the win is in node expansions (~40%), not in wall time; both stay under 0.1 ms.",
-        "- Replanning latency is far below the 10-minute defence budget; "
-        "detours are fractions of a minute per blocked road.",
+        "- Compare per-search latency separately from the one-time ALT table build.",
+        "- The replanning table separates compute latency from estimated van detour time.",
         "",
     ])
     path.write_text(text, encoding="utf-8")
@@ -168,15 +207,18 @@ def _write_markdown(path: Path, search_rows, replan_rows) -> None:
 
 def _write_plot(path: Path, search_rows) -> None:
     names = [name for name, _ in search_rows]
-    astar = [s["astar_expanded"] for _, s in search_rows]
-    dijkstra = [s["dijkstra_expanded"] for _, s in search_rows]
-
     x = range(len(names))
-    width = 0.38
+    width = 0.24
     fig, ax = plt.subplots(figsize=(7.5, 4.0))
-    bars_a = ax.bar([i - width / 2 for i in x], astar, width, label="A*", color="#2a9d8f")
-    bars_d = ax.bar([i + width / 2 for i in x], dijkstra, width, label="Dijkstra", color="#e76f51")
-    for bars in (bars_a, bars_d):
+    series = (
+        ("Dijkstra", "dijkstra_expanded", "#e76f51"),
+        ("A*", "astar_expanded", "#2a9d8f"),
+        ("ALT", "alt_expanded", "#435fa8"),
+    )
+    for offset, (label, key, color) in enumerate(series, start=-1):
+        bars = ax.bar([i + offset * width for i in x],
+                      [stats[key] for _, stats in search_rows], width,
+                      label=label, color=color)
         for bar in bars:
             height = bar.get_height()
             ax.annotate(f"{height:.0f}", (bar.get_x() + bar.get_width() / 2, height),
@@ -184,7 +226,7 @@ def _write_plot(path: Path, search_rows) -> None:
     ax.set_xticks(list(x))
     ax.set_xticklabels(names)
     ax.set_ylabel("average expanded nodes per search")
-    ax.set_title("A* vs Dijkstra: node expansions (same optimal cost)")
+    ax.set_title("Dijkstra, A*, and ALT: node expansions")
     ax.legend()
     fig.tight_layout()
     fig.savefig(path, dpi=150)
@@ -197,13 +239,16 @@ def main(out_dir: str | Path = "results", pairs: int = 200) -> dict:
     out.mkdir(parents=True, exist_ok=True)
 
     search_rows, replan_rows = [], []
+    sweep = {}
     for name in BENCHMARKS:
         scen = load_benchmark(ROOT / "benchmarks" / f"{name}.json")
         routes = greedy_allocate(scen, scenario_matrix(scen))
         search_rows.append((name, compare_search(scen, pairs=pairs)))
         replan_rows.append((name, replan_stats(scen, routes)))
+        if name == "hard":
+            sweep = landmark_sweep(scen, pairs=pairs)
 
-    _write_markdown(out / "pathfinding_report.md", search_rows, replan_rows)
+    _write_markdown(out / "pathfinding_report.md", search_rows, replan_rows, sweep)
     _write_plot(out / "astar_vs_dijkstra.png", search_rows)
     return {name: {"search": s, "replan": r}
             for (name, s), (_, r) in zip(search_rows, replan_rows)}

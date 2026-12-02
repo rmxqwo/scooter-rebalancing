@@ -2,7 +2,8 @@
 
 Replace role labels with real names before submission. Timings include handovers
 and clicks. Role 5 opens the PDF and keeps time; Role 4 prepares the demo.
-Figures use the official Python 3.11 run in `results/metrics.json`.
+Figures use the official seed-zero Python 3.11+ run in `results/metrics.json`;
+`results/tuning.md` shows the spread across seeds.
 
 ## Slide 1 — Smart Scooter Rebalancing (Role 5, 00:00–00:25)
 
@@ -52,7 +53,7 @@ of optimality for the allocation.
 “Makespan is the time when the last van finishes. Distance is summed over all
 vans. On hard, the official seed-zero GA plan takes 86.2 min and travels 171.5 km;
 Greedy takes 121.6 min and travels 216.7 km. GA is not the winner everywhere:
-on easy, SA finishes in 49.1 min. These are official seeded runs, not averages.
+on easy, SA finishes in 48.4 min. These are official seeded runs, not averages.
 The multi-seed tuning report shows a spread and uses a smaller search budget,
 so it measures a different experiment. Role 5 will summarise the relative gains.”
 

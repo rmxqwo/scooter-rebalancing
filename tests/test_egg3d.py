@@ -50,10 +50,20 @@ const xs = timeline.nodes.map((n) => n.x * city3d.KM), zs = timeline.nodes.map((
 const b = { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
 egg3d.placeEgg(egg, b);
 const outside = egg.position.x < b.minX || egg.position.x > b.maxX || egg.position.z < b.minZ || egg.position.z > b.maxZ;
+const behind = egg.position.z < b.minZ;
 const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
 const face = [Math.sin(egg.rotation.y), Math.cos(egg.rotation.y)];
 const to = [cx - egg.position.x, cz - egg.position.z];
 const cos = (face[0] * to[0] + face[1] * to[1]) / Math.hypot(...to);
+
+const THREE = await import(base.replace("view3d.js", "../vendor/three/three.module.min.js"));
+const cam = new THREE.PerspectiveCamera(50, 744 / 719, 1, 5000);
+cam.position.set(cx, 780 * Math.sin(Math.PI / 4), cz + 780 * Math.cos(Math.PI / 4));
+cam.lookAt(cx, 0, cz);
+cam.updateMatrixWorld(true);
+cam.updateProjectionMatrix();
+const ndc = new THREE.Vector3(egg.position.x, egg.userData.radius, egg.position.z).project(cam);
+const radiusRatio = egg.userData.radius / Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
 
 const view = await import(base);
 const root = mk("div");
@@ -64,7 +74,7 @@ const targets = new Set(built.roadMeshes);
 let inRoads = false;
 egg.traverse((o) => { if (targets.has(o)) inRoads = true; });
 api.dispose();
-console.log(JSON.stringify({ meshes, outside, cos, inRoads }));
+console.log(JSON.stringify({ meshes, outside, behind, cos, inRoads, ndcX: ndc.x, ndcY: ndc.y, ndcZ: ndc.z, radiusRatio }));
 """,
         encoding="utf-8",
     )
@@ -77,3 +87,8 @@ console.log(JSON.stringify({ meshes, outside, cos, inRoads }));
     assert out["outside"] is True
     assert out["cos"] > 0.99
     assert out["inRoads"] is False
+    assert out["behind"] is True
+    assert 0.04 < out["radiusRatio"] < 0.06
+    assert abs(out["ndcX"]) < 0.5       # not under the van windows
+    assert abs(out["ndcY"]) < 0.75      # not under the 2D/3D switch
+    assert abs(out["ndcZ"]) < 1         # inside the frustum

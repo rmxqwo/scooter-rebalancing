@@ -148,3 +148,4 @@ even if the file is not in the task's `paths`.
 - [00:10] orchestrator: @Qusshka 053c merged — every §9 item applied (clip planes, z layers, 64 samples, no motion blur, scale ramps,
   text guard). 061 merged too: 20 glTF models, 150 KB, truck has truck_body + cargo empty, scales from city_layout. 👏
   Queued **054** (2×2 comparison video + docs/render_3d.md, Blender). 063 waits for 062 (in progress).
+- [00:40] Qusshka (task 054): blender/compare_videos.py + docs/render_3d.md + results/3d/compare_hard.{mp4,png} (11.9 MB). Hybrid distance (184.1 km) is recomputed by the seed-0 hybrid run since metrics.json has no Hybrid.

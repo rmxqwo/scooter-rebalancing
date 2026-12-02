@@ -1,0 +1,505 @@
+{
+ "version": 1,
+ "units": "1 unit = 10 m",
+ "up": "y",
+ "models": {
+  "cottage": {
+   "file": "cottage.glb",
+   "tris": 36,
+   "bounds": [
+    [
+     -0.45,
+     0.0,
+     -0.4
+    ],
+    [
+     0.45,
+     0.690924,
+     0.4
+    ]
+   ],
+   "materials": [
+    "wall_a",
+    "roof_a",
+    "roof_b",
+    "window_band"
+   ],
+   "empties": {}
+  },
+  "two_storey": {
+   "file": "two_storey.glb",
+   "tris": 80,
+   "bounds": [
+    [
+     -0.5,
+     0.0,
+     -0.45
+    ],
+    [
+     0.47,
+     0.807251,
+     0.45
+    ]
+   ],
+   "materials": [
+    "wall_a",
+    "roof_a",
+    "wall_b",
+    "light_grey",
+    "window_band",
+    "roof_b"
+   ],
+   "empties": {}
+  },
+  "row_houses": {
+   "file": "row_houses.glb",
+   "tris": 96,
+   "bounds": [
+    [
+     -0.8,
+     0.0,
+     -0.42
+    ],
+    [
+     0.8,
+     0.856914,
+     0.42
+    ]
+   ],
+   "materials": [
+    "wall_a",
+    "roof_a",
+    "roof_b",
+    "window_band",
+    "wall_b"
+   ],
+   "empties": {}
+  },
+  "apartments": {
+   "file": "apartments.glb",
+   "tris": 178,
+   "bounds": [
+    [
+     -0.62,
+     0.0,
+     -0.52
+    ],
+    [
+     0.62,
+     1.635346,
+     0.62
+    ]
+   ],
+   "materials": [
+    "wall_a",
+    "roof_b",
+    "light_grey",
+    "window_band"
+   ],
+   "empties": {}
+  },
+  "office_tower": {
+   "file": "office_tower.glb",
+   "tris": 136,
+   "bounds": [
+    [
+     -0.6,
+     0.0,
+     -0.6
+    ],
+    [
+     0.604,
+     2.773458,
+     0.604
+    ]
+   ],
+   "materials": [
+    "light_grey",
+    "office",
+    "window_band"
+   ],
+   "empties": {}
+  },
+  "mall": {
+   "file": "mall.glb",
+   "tris": 86,
+   "bounds": [
+    [
+     -1.23,
+     0.0,
+     -0.93
+    ],
+    [
+     1.23,
+     0.981139,
+     1.15
+    ]
+   ],
+   "materials": [
+    "light_grey",
+    "mall_accent",
+    "office",
+    "window_band"
+   ],
+   "empties": {}
+  },
+  "university": {
+   "file": "university.glb",
+   "tris": 162,
+   "bounds": [
+    [
+     -1.12,
+     0.0,
+     -0.72
+    ],
+    [
+     1.12,
+     1.109045,
+     0.7
+    ]
+   ],
+   "materials": [
+    "university",
+    "roof_b",
+    "column",
+    "window_band"
+   ],
+   "empties": {}
+  },
+  "station": {
+   "file": "station.glb",
+   "tris": 144,
+   "bounds": [
+    [
+     -1.0,
+     0.0,
+     -0.75
+    ],
+    [
+     1.0,
+     0.8,
+     0.7
+    ]
+   ],
+   "materials": [
+    "light_grey",
+    "hub_canopy",
+    "window_band",
+    "depot"
+   ],
+   "empties": {}
+  },
+  "cafe": {
+   "file": "cafe.glb",
+   "tris": 108,
+   "bounds": [
+    [
+     -0.43,
+     0.0,
+     -0.43
+    ],
+    [
+     0.43,
+     0.5,
+     0.443301
+    ]
+   ],
+   "materials": [
+    "wall_a",
+    "cafe_awning",
+    "wall_b",
+    "window_band",
+    "roof_b"
+   ],
+   "empties": {}
+  },
+  "tree_pine": {
+   "file": "tree_pine.glb",
+   "tris": 31,
+   "bounds": [
+    [
+     -0.180194,
+     0.0,
+     -0.194986
+    ],
+    [
+     0.2,
+     0.812849,
+     0.194986
+    ]
+   ],
+   "materials": [
+    "trunk",
+    "crown_a"
+   ],
+   "empties": {}
+  },
+  "tree_round": {
+   "file": "tree_round.glb",
+   "tris": 50,
+   "bounds": [
+    [
+     -0.212663,
+     0.0,
+     -0.212663
+    ],
+    [
+     0.227598,
+     0.704987,
+     0.212663
+    ]
+   ],
+   "materials": [
+    "trunk",
+    "crown_a",
+    "crown_b"
+   ],
+   "empties": {}
+  },
+  "depot": {
+   "file": "depot.glb",
+   "tris": 44,
+   "bounds": [
+    [
+     -1.04,
+     0.0,
+     -0.79
+    ],
+    [
+     1.04,
+     0.7,
+     0.95
+    ]
+   ],
+   "materials": [
+    "depot",
+    "depot_stripe",
+    "light_grey"
+   ],
+   "empties": {}
+  },
+  "truck": {
+   "file": "truck.glb",
+   "tris": 176,
+   "bounds": [
+    [
+     -0.315,
+     0.0,
+     -0.68
+    ],
+    [
+     0.315,
+     0.46,
+     0.65
+    ]
+   ],
+   "materials": [
+    "truck_body",
+    "truck_cab",
+    "window_band",
+    "scooter_deck"
+   ],
+   "empties": {
+    "cargo": [
+     0.0,
+     0.17,
+     0.22
+    ]
+   }
+  },
+  "scooter": {
+   "file": "scooter.glb",
+   "tris": 68,
+   "bounds": [
+    [
+     -0.06,
+     0.006029,
+     -0.2
+    ],
+    [
+     0.06,
+     0.29,
+     0.195
+    ]
+   ],
+   "materials": [
+    "scooter_deck",
+    "scooter_accent"
+   ],
+   "empties": {}
+  },
+  "road_segment": {
+   "file": "road_segment.glb",
+   "tris": 10,
+   "bounds": [
+    [
+     -0.4,
+     0.0,
+     -0.5
+    ],
+    [
+     0.4,
+     0.02,
+     0.5
+    ]
+   ],
+   "materials": [
+    "road"
+   ],
+   "empties": {}
+  },
+  "crossing": {
+   "file": "crossing.glb",
+   "tris": 34,
+   "bounds": [
+    [
+     -0.5,
+     0.0,
+     -0.5
+    ],
+    [
+     0.5,
+     0.0225,
+     0.5
+    ]
+   ],
+   "materials": [
+    "road",
+    "lane_mark"
+   ],
+   "empties": {}
+  },
+  "lane_mark": {
+   "file": "lane_mark.glb",
+   "tris": 10,
+   "bounds": [
+    [
+     -0.025,
+     0.02,
+     -0.15
+    ],
+    [
+     0.025,
+     0.026,
+     0.15
+    ]
+   ],
+   "materials": [
+    "lane_mark"
+   ],
+   "empties": {}
+  },
+  "barrier": {
+   "file": "barrier.glb",
+   "tris": 44,
+   "bounds": [
+    [
+     -0.25,
+     0.0,
+     -0.03
+    ],
+    [
+     0.25,
+     0.26,
+     0.03
+    ]
+   ],
+   "materials": [
+    "lane_mark",
+    "barrier"
+   ],
+   "empties": {}
+  },
+  "cone": {
+   "file": "cone.glb",
+   "tris": 50,
+   "bounds": [
+    [
+     -0.06,
+     0.0,
+     -0.06
+    ],
+    [
+     0.06,
+     0.18,
+     0.06
+    ]
+   ],
+   "materials": [
+    "barrier",
+    "lane_mark"
+   ],
+   "empties": {}
+  },
+  "zone_pad": {
+   "file": "zone_pad.glb",
+   "tris": 48,
+   "bounds": [
+    [
+     -0.9,
+     0.01,
+     -0.9
+    ],
+    [
+     0.9,
+     0.01,
+     0.9
+    ]
+   ],
+   "materials": [
+    "pad_balanced"
+   ],
+   "empties": {}
+  }
+ },
+ "palette": {
+  "ground": "#A8C686",
+  "park": "#8DB36B",
+  "pavement": "#E9E4D8",
+  "road": "#4A4E57",
+  "lane_mark": "#F2F2F2",
+  "road_blocked": "#E0453A",
+  "barrier": "#F28C28",
+  "wall_a": "#F4EDE1",
+  "wall_b": "#EBD9C2",
+  "roof_a": "#C8553D",
+  "roof_b": "#8C5E58",
+  "office": "#B7C4CF",
+  "window_band": "#6F8FAF",
+  "mall_accent": "#E8C547",
+  "light_grey": "#DADADA",
+  "university": "#C9B79C",
+  "column": "#F4EDE1",
+  "hub_canopy": "#5C7AEA",
+  "cafe_awning": "#7B4B94",
+  "crown_a": "#5E9C52",
+  "crown_b": "#77B36B",
+  "trunk": "#7A5236",
+  "depot": "#2F3440",
+  "depot_stripe": "#F2C14E",
+  "truck_cab": "#F7F7F7",
+  "scooter_deck": "#20242B",
+  "scooter_accent": "#2ECC71",
+  "pad_surplus": "#2ECC71",
+  "pad_deficit": "#E74C3C",
+  "pad_balanced": "#BDBDBD",
+  "sun": "#FFF4E0",
+  "sky": "#CFE3F2"
+ },
+ "van_colors": [
+  "#E63946",
+  "#1D3557",
+  "#F4A261",
+  "#2A9D8F",
+  "#8338EC",
+  "#FF006E",
+  "#3A86FF"
+ ],
+ "scales": {
+  "building": 5.0,
+  "truck": 16.0,
+  "scooter": 14.0,
+  "tree": 4.0,
+  "depot": 4.0
+ }
+}

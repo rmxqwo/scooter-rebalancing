@@ -52,6 +52,7 @@ Without the server the app still works in demo mode with the static timelines in
 | Script | What it does | Output |
 |---|---|---|
 | `scripts/generate_benchmarks.py` | regenerate the frozen benchmarks (deterministic seeds) | `benchmarks/easy.json`, `benchmarks/medium.json`, `benchmarks/hard.json` |
+| `scripts/export_web_models.py` | export the Blender asset library (`blender/assets.py`) to glTF for the browser, pure Python | `web/models/*.glb`, `web/models/index.json` |
 | `scripts/validate_benchmark.py` | stdlib-only validation of shared benchmark JSON (fields, graph connectivity, zones) | pass/fail report per file |
 | `scripts/run_benchmarks.py` | Greedy / SA / GA on all benchmarks + simulation with road blocks | `results/summary.md`, `results/metrics.json`, plan JSONs, plots |
 | `scripts/generate_variants.py` | evening-traffic and return-to-depot variants of the frozen benchmarks | `benchmarks/variants/` |

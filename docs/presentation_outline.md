@@ -45,10 +45,13 @@ the tables from `results/summary.md`.
 * GA on `hard` cuts the makespan by 29% (121.6 min → 86.2 min) and the total
   distance by 21% (216.7 km → 171.5 km) vs Greedy; on `medium` by 22% makespan
   (96.3 min → 74.8 min) and 23% distance (108.7 km → 83.5 km).
-* On `easy` SA is the best allocator: makespan 56.7 min → 49.1 min (−13%) and
-  distance 48.1 km → 36.2 km (−25%) vs Greedy.
+* On `easy` SA is the best allocator: makespan 56.7 min → 48.4 min (−15%) and
+  distance 48.1 km → 35.8 km (−26%) vs Greedy.
 * Deterministic seeded runs and a frozen, documented benchmark format, so
-  other teams can reuse our scenarios and compare.
+  other teams can reuse our scenarios and compare. The official run is seed 0;
+  `results/tuning.md` reports the spread over several seeds.
+* The web viewer replays exported simulation frames (`web/index.html`), and the
+  recorded demo GIF backs up the live demo if the laptop fails.
 
 **Cons**
 
@@ -61,14 +64,14 @@ the tables from `results/summary.md`.
   (`reorders`) fires 0 times in all 9 official runs: these plans already have a
   locally optimal visit order, so a block changes the path but never the order.
 * The SA vs GA gap is inconsistent: on `easy` GA beats Greedy by only 2% on
-  makespan (56.7 min vs 55.6 min) and loses to SA by 12% (49.1 min), while on
-  `hard` GA is ahead of SA by 13% (86.2 min vs 98.9 min).
-* SA/GA are stochastic and parameter-sensitive (seed, iterations, cooling):
-  no optimality guarantee for allocation, and SA needs 1249.6 ms on `hard`
-  vs 0.2 ms for Greedy.
+  makespan (56.7 min vs 55.6 min) and loses to SA by 13% (48.4 min), while on
+  `hard` GA is ahead of SA by 13% (86.2 min vs 99.2 min).
+* SA/GA are stochastic and parameter-sensitive (seed, iterations, cooling); no
+  optimality bound, and SA is thousands of times slower than Greedy.
 * Simulation adds overhead: on `hard` the simulated makespan of the Greedy
-  plan is 124.6 min vs 121.6 min planned (4 replans), and SA reaches 103.1 min
-  vs 98.9 min planned.
+  plan is 124.6 min vs 121.6 min planned (4 replans), and the GA plan loses
+  one detour as well (1 replan, 86.2 min), while the SA plan replays unchanged
+  at 99.2 min planned with 0 replans.
 * A van only shuttles between surplus and deficit zones: no partial transfers,
   no hubs, and no min-cost-flow formulation of the assignment step.
 
@@ -77,7 +80,8 @@ the tables from `results/summary.md`.
 * Min-cost flow / CVRP formulation for the assignment step, so allocation gets
   a quality bound instead of metaheuristic luck.
 * Re-optimize the remaining stops after a road block (SA warm start from the
-  current plan): the `reorders` mechanism exists but fired 0 times in our runs.
+  current plan): the `reorders` mechanism exists but fired 0 times in the
+  official runs; `results/reorder_study.md` measures it under random closures.
 * Time-dependent A*: edge weights as functions of time, so a slot boundary
   (e.g. 7:00) changes the path itself, not only the plan.
 * Real OSM map for Innopolis / Kazan instead of the synthetic grid, plus

@@ -64,7 +64,7 @@ The recorded hard benchmark shows 41% fewer expanded nodes with the same optimal
 
 **Q4. Why does GA beat SA on hard while SA wins on easy?**
 
-The recorded hard run gave GA 86.2 min and SA 98.9 min, while easy gave SA 49.1 min and GA 55.6 min. `optimizer.genetic_algorithm` can search assignment and order together, but a seed-0 comparison does not establish a general winner across budgets, seeds, or scenarios.
+The recorded hard run gave GA 86.2 min and SA 99.2 min, while easy gave SA 48.4 min and GA 55.6 min. `optimizer.genetic_algorithm` can search assignment and order together, but a seed-0 comparison does not establish a general winner across budgets, seeds, or scenarios.
 
 **Q5. Why combine GA and SA?**
 

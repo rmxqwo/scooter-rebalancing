@@ -22,8 +22,8 @@
    36.97
   ]
  },
- "runtime_ms": 0.12,
- "matrix_ms": 8.96,
+ "runtime_ms": 0.1,
+ "matrix_ms": 6.53,
  "plan": [
   [
    {
@@ -1526,7 +1526,7 @@
      7,
      8
     ],
-    "ms": 0.009,
+    "ms": 0.007,
     "expanded": 6,
     "ok": true,
     "new_path": [
@@ -1544,7 +1544,7 @@
      7,
      8
     ],
-    "ms": 0.007,
+    "ms": 0.006,
     "expanded": 5,
     "ok": true,
     "new_path": [
@@ -1561,7 +1561,7 @@
      47,
      57
     ],
-    "ms": 0.023,
+    "ms": 0.018,
     "expanded": 17,
     "ok": true,
     "new_path": [
@@ -1580,7 +1580,7 @@
      65,
      75
     ],
-    "ms": 0.044,
+    "ms": 0.033,
     "expanded": 37,
     "ok": true,
     "new_path": [

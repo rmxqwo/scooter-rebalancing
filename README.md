@@ -37,6 +37,16 @@ python -m rebalance simulate benchmarks/easy.json results/plan.json --reoptimize
 * `simulate` — replay a plan in the simulator with the benchmark's road-block
   events; `--reoptimize` reorders the remaining stops after a block.
 
+## Run the web app
+
+```bash
+python scripts/serve.py --open         # serves web/ and the API, opens /app/
+python scripts/serve.py --port 9000    # if 8000 is busy
+```
+
+Without the server the app still works in demo mode with the static timelines in
+`web/data/`. Contract and endpoints: `docs/web_api.md`.
+
 ## Scripts
 
 | Script | What it does | Output |
@@ -59,6 +69,7 @@ python -m rebalance simulate benchmarks/easy.json results/plan.json --reoptimize
 | `scripts/contrib_report.py` | per-author and per-task contribution report from git history | `results/contributions.md` |
 | `scripts/preflight.py` | pre-defence checks: Python, packages, benchmarks, demo, backups, disk | ✅/❌ table, exit code 1 on failure |
 | `scripts/leaderboard.py` | score other teams' plans on the shared benchmarks (validity, makespan, distance) | `results/leaderboard.md` |
+| `scripts/serve.py` | stdlib HTTP server: static `web/` + the JSON API from `docs/web_api.md` | `http://127.0.0.1:8000/app/` |
 
 Demo controls: **click a road** to block/unblock it · `1/2/3` easy/medium/hard ·
 `G/S/A/H` Greedy/SA/GA/Hybrid · `O` reorder on/off · `Space` pause · `+/-` speed · `R` restart · `Esc` quit.

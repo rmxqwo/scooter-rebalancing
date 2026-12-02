@@ -111,6 +111,41 @@ routes = greedy_allocate(scen, m)
 print(validate(scen, routes), evaluate(scen, routes, m).as_dict())
 ```
 
+## Benchmark statistics
+
+Numbers below are read from the JSON files themselves and guarded by
+`tests/test_benchmark_realism.py`. The imbalance columns are absolute values,
+`|scooters - target|`.
+
+**Zone counts by type**
+
+| benchmark | residential | transport_hub | university | business | mall | park | nightlife |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| easy | 5 | 3 | 3 | 1 | 0 | 3 | 0 |
+| medium | 14 | 7 | 2 | 2 | 1 | 3 | 1 |
+| hard | 19 | 7 | 5 | 8 | 5 | 4 | 2 |
+
+**Movement and imbalance**
+
+| benchmark | scooters | to move | mean imbalance | max imbalance |
+|---|---:|---:|---:|---:|
+| easy | 150 | 30 | 4.00 | 6 |
+| medium | 175 | 62 | 4.13 | 7 |
+| hard | 200 | 109 | 4.36 | 8 |
+
+**Roads by category**
+
+| benchmark | center | arterial | residential |
+|---|---:|---:|---:|
+| easy | 6 | 13 | 26 |
+| medium | 13 | 29 | 63 |
+| hard | 18 | 54 | 95 |
+
+Realism assumptions checked by the test: residential zones sit farther from the city
+centre than business/mall/nightlife; `center` roads are slower per km than `arterial`;
+morning targets favour hubs and universities; no single zone has an imbalance above 25
+scooters; `hard` moves at least 100 scooters.
+
 ## Regenerate
 ```bash
 python scripts/generate_benchmarks.py   # deterministic: same seeds, same files

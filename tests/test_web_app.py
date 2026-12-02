@@ -165,3 +165,69 @@ for (const [w, h] of [[1120, 851], [800, 600]]) {
         capture_output=True, text=True, timeout=60, cwd=tmp_path,
     )
     assert result.returncode == 0, result.stderr
+
+
+def _css_block(css: str, selector: str) -> str:
+    match = re.search(re.escape(selector) + r"\s*\{(.*?)\}", css, re.S)
+    assert match, f"{selector} rule missing"
+    return match.group(1)
+
+
+def test_view_toggle_is_above_panes_windows_and_minimap():
+    css = (APP / "app.css").read_text(encoding="utf-8")
+
+    def z(selector: str) -> int:
+        found = re.search(r"z-index:\s*(\d+)", _css_block(css, selector))
+        return int(found.group(1)) if found else 0
+
+    toggle = z("#view-toggle")
+    assert toggle > z(".view-pane-3d") and toggle > z(".view-pane-2d")
+    assert toggle > z("#minimap") and toggle > z("#playback")
+    assert toggle > 2, "must also beat the in-pane van windows (z-index 2/3)"
+    assert "top: 12px" in _css_block(css, "#view-toggle")
+
+
+def test_sidebar_never_scrolls_sideways():
+    css = (APP / "app.css").read_text(encoding="utf-8")
+
+    assert "overflow-x: hidden" in _css_block(css, "#sidebar")
+    assert "min-width: 0" in _css_block(css, "input, select, button")
+    assert "min-width: 0" in _css_block(css, "label input, label select")
+
+
+def test_html_keeps_every_id_and_new_controls():
+    html = (APP / "index.html").read_text(encoding="utf-8")
+    js = (APP / "app.js").read_text(encoding="utf-8")
+
+    ids = ("status rows cols zones vans scooters blocks imbalance imbalance-value seed dice generate "
+           "load-select algo budget solve compare play speed reoptimize time clock time-text "
+           "m-makespan m-distance m-replans m-balanced compare-table log view view-toggle "
+           "minimap minimap-view minimap-expand stage playback").split()
+    for name in ids:
+        assert f'id="{name}"' in html, f"#{name} missing"
+    assert '<span class="sr-only" id="play-label">Play</span>' in html
+    assert "<svg" in html
+    for name in ("Generate", "Solve", "Compare all"):
+        assert f">{name}</button>" in html
+    assert 'class="primary"' in html and 'class="secondary"' in html
+    assert "minimapExpand" in js and 'switchView("2d")' in js
+
+
+def test_generate_resets_the_timeline_and_hints_solve():
+    js = (APP / "app.js").read_text(encoding="utf-8")
+    html = (APP / "index.html").read_text(encoding="utf-8")
+
+    reset = re.search(r"function resetRun\(\) \{(.*?)\n\}", js, re.S).group(1)
+    assert "state.timeline = null" in reset and "state.playing = false" in reset
+    assert "compareTable.innerHTML" in reset
+    generate = re.search(r"async function onGenerate\(\) \{(.*?)\n\}", js, re.S).group(1)
+    assert "resetRun()" in generate
+    assert "Press Solve" in html and "playbackHint" in js
+
+
+def test_playback_bar_sits_right_of_the_minimap():
+    css = (APP / "app.css").read_text(encoding="utf-8")
+
+    assert "bottom: 14px" in _css_block(css, "#playback")
+    assert "calc(26% + 28px)" in css
+    assert "border-radius: 50%" in _css_block(css, "#play")

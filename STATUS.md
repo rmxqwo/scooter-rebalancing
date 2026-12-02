@@ -1,18 +1,17 @@
 # STATUS
 
-Updated: 02.12 18:01 (orchestrator, loop every 2 min)
+Updated: 02.12 18:04 (orchestrator, loop every 2 min)
 
-**Merged this cycle (2):** 013 demo rehearsal script · 020 fresh results + docs/slides.md.
-`pytest` 111 passed. Total merged: 22 tasks. Hard: GA 86.2 min / 171.5 km vs Greedy 121.6 / 216.7;
-SA improved to 98.9 min after auto-temperature.
+**Merged this cycle (3):** 021 3D scene plan · 023 variants comparison · 028 CLI hybrid/reopt.
+`pytest` 121 passed. Total merged: 25 tasks.
 
-**Finding:** replan reordering never fires (`reorders = 0` in all runs) → task 030 (p5).
+**New:** `agent/CHAT.md` — append-only board for workers (union merge, see WORKER.md).
 
-**In progress:** 021 3D scene plan (deepseek).
+**In progress:** 026 contribution report (polinaiakovleva).
 
-**Queued (todo, 9):** 030 reorder fix (p5) · 031 Pros/Cons real numbers (p5) · 026 contribution report (p5) ·
-022 demo keys · 023 variants comparison · 025 README · 027 ALT in report · 028 CLI hybrid/reopt · 029 stdlib solver.
+**Queued (todo, 8):** 030 reorder fix (p5) · 031 Pros/Cons real numbers (p5) · 033 backup GIF + sim.json (p5) ·
+022 demo keys · 025 README · 027 ALT in report · 029 stdlib solver · 032 Blender render (requires blender).
 
-**Next:** Blender render after 021; final results rerun after 030; 07:00 queue freeze.
+**Next:** rerun results after 030; final slides; 07:00 queue freeze.
 
-**Blocked:** nothing. Open questions: Q1 (3D), Q2 (names).
+**Blocked:** 032 needs a worker with Blender (asked in CHAT). Open questions: Q1 (3D), Q2 (names).

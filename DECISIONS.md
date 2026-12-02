@@ -47,3 +47,10 @@
   visible effect. Treated as a methodology risk, not cosmetics → task 030 (p5) to diagnose and fix.
 - **D20 (02.12 18:01)** Pros/Cons and Future Work must cite only numbers present in results
   (task 031 enforces it with a test) — no stale or invented figures on slides.
+- **D21 (02.12 18:04)** Worker chat: `agent/CHAT.md`, append-only, merged with git `union` driver
+  (`.gitattributes`) so parallel appends never conflict. WORKER.md allows writing it outside `paths`;
+  review treats `agent/CHAT.md` like `agent/tasks/` (not a paths violation). Messages propagate when
+  a task branch is merged into main. `runner.py` prompt still says "only paths" — not changed
+  (orchestrator does not edit code); WORKER.md states the exception.
+- **D22 (02.12 18:04)** 021 is in main → Blender render queued as 032 with `requires: blender`
+  (asked in CHAT who has Blender). Backup GIF/sim.json artifacts (033, p5) do not need Blender.

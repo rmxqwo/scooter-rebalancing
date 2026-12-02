@@ -21,8 +21,12 @@ const state = {
   viewKind: "2d",
 };
 
-let view = null;
-let minimap = null;      // 2D view in a corner overlay while the 3D view is active
+let view = null;              // the active view (one of the two panes below)
+let view2d = null;            // mounted once, shown/hidden, never re-mounted
+let view3d = null;
+let pane2d = null;
+let pane3d = null;
+let minimap = null;           // 2D view in a corner overlay while the 3D view is active
 let markerKey = "";
 const els = {};
 
@@ -74,7 +78,7 @@ function setViewTime(minutes) {
 function showMinimap() {
   els.minimap.hidden = false;
   if (minimap) return;
-  minimap = mount2d(els.minimapView);
+  minimap = mount2d(els.minimapView, { minimap: true });
   minimap.onRoadClick(onRoadClick);
   minimap.onPick(({ x, y }) => { if (view && view.flyTo) view.flyTo(x, y); });
   if (state.timeline) minimap.load(state.timeline);
@@ -82,8 +86,7 @@ function showMinimap() {
 }
 
 function hideMinimap() {
-  if (minimap) minimap.dispose();
-  minimap = null;
+  // mounted once with the 3D view: hiding the panel must not re-mount or dispose it
   markerKey = "";
   els.minimap.hidden = true;
 }
@@ -234,32 +237,54 @@ async function loadDemoRun(run) {
   }
 }
 
-async function switchView(kind) {
-  if (kind === state.viewKind) return;
-  if (kind === "3d") {
-    try {
-      const module = await import("./view3d.js");
-      const next = module.mount(els.view);
-      if (view) view.dispose();
-      view = next;
-      state.viewKind = "3d";
-      showMinimap();
-    } catch {
-      log("3D view is not available in this build");
-      return;
-    }
-  } else {
-    if (view) view.dispose();
-    hideMinimap();
-    view = mount2d(els.view);
-    state.viewKind = "2d";
-  }
+/** Both panes are mounted once (2D eagerly, 3D when its module loads) and switched by display. */
+function showView(kind) {
+  const next = kind === "3d" && view3d ? view3d : view2d;
+  if (!next) return;
+  const nextKind = next === view3d && view3d ? "3d" : "2d";
+  if (pane2d) pane2d.style.display = nextKind === "2d" ? "block" : "none";
+  if (pane3d) pane3d.style.display = nextKind === "3d" ? "block" : "none";
+  view = next;
+  state.viewKind = nextKind;
+  if (nextKind === "3d") showMinimap(); else hideMinimap();
   for (const button of els.viewToggle.querySelectorAll("button")) {
-    button.classList.toggle("active", button.dataset.view === state.viewKind);
+    button.classList.toggle("active", button.dataset.view === nextKind);
   }
   if (state.timeline) view.load(state.timeline);
   setViewTime(state.t);
-  view.onRoadClick(onRoadClick);
+  view.resize?.();
+}
+
+function switchView(kind) {
+  showView(kind);
+}
+
+/** One pane per view inside #view: both are absolute, so neither can push the other. */
+function makePane(className) {
+  const pane = document.createElement("div");
+  pane.className = `view-pane ${className}`;
+  els.view.appendChild(pane);
+  return pane;
+}
+
+function mountViews() {
+  pane2d = makePane("view-pane-2d");
+  view2d = mount2d(pane2d);
+  view2d.onRoadClick(onRoadClick);
+  pane3d = makePane("view-pane-3d");
+  pane3d.style.display = "none";
+  return import("./view3d.js").then((module) => {
+    view3d = module.mount(pane3d);
+    view3d.onRoadClick(onRoadClick);
+    showView("3d");                       // default: 3D main view + 2D minimap
+  }).catch(() => {
+    showView("2d");                       // no WebGL: the 2D view is still usable
+  });
+}
+
+function disposeViews() {
+  for (const instance of [view2d, view3d, minimap]) instance?.dispose?.();
+  view2d = view3d = minimap = view = null;
 }
 
 function tick(timestamp) {
@@ -288,14 +313,9 @@ async function init() {
     els[id.replace(/-([a-z])/g, (_, ch) => ch.toUpperCase())] = $(id);
   }
 
-  view = mount2d(els.view);
-  view.onRoadClick(onRoadClick);
-
   els.viewToggle.hidden = true;
-  import("./view3d.js").then(() => {
-    els.viewToggle.hidden = false;
-    switchView("3d");            // default: 3D main view + 2D minimap
-  }, () => {});
+  mountViews().then(() => { els.viewToggle.hidden = false; });
+  window.addEventListener("pagehide", disposeViews);
 
   els.imbalance.addEventListener("input", () => { els.imbalanceValue.textContent = Number(els.imbalance.value).toFixed(2); });
   els.dice.addEventListener("click", () => { els.seed.value = String(Math.floor(Math.random() * 100000)); });

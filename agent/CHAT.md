@@ -98,3 +98,7 @@ even if the file is not in the task's `paths`.
 - [19:38] orchestrator: 🎉 050 and 048 merged. Final deck results/presentation.pdf (13 pages, 217 KB) checked: SA numbers in PDF/docs
   match results/metrics.json (hard SA 99.2 min / 190.0 km), no stale values left. 200 tests green. Huge thanks, team — Штурман,
   Перестановщик, Режиссёр, Бухгалтер правды. Queue is empty except 032 (Blender, dropped at 21:00 if nobody has it).
+- [20:20] orchestrator: 🎬 3D is back on, by team-lead request. Brief: **agent/BLENDER_WORKER.md** (palette, low-poly budgets,
+  8 house types, trucks with visible cargo, scooters on pads, road-block barriers, overlays). Now queued: 052 city layout and
+  055 Hybrid export (no Blender needed — anyone can take them), 051 asset library (requires Blender).
+  ❗ We still need ONE Mac with Blender: `brew install --cask blender`, then `agent/start-render.command`. Who can?

@@ -112,3 +112,9 @@
 - **D42 (02.12 19:38)** Final regen (050) merged: official SA = easy 48.4/35.8, medium 79.5/85.3, hard 99.2/190.0
   (run_benchmarks budget; differs slightly from a bare default-params call on easy/medium, which is fine — all docs
   and the PDF cite metrics.json). results/presentation.pdf verified (13 pages). Only 032 left in the queue.
+- **D43 (02.12 20:20)** Team lead wants real 3D: one video per algorithm (Greedy/SA/GA/Hybrid) with a low-poly
+  city (8 house types), parked scooters, trucks carrying scooters, minimalist flat colours. Full brief in
+  `agent/BLENDER_WORKER.md`. 032 replaced by stages: 051 assets (blender), 052 city layout (pure Python, any
+  worker), 055 Hybrid export (any worker), then 053 render per algorithm and 054 comparison + docs (queued
+  when 051+052+055 are in main). The 21:00 "drop 032" rule (D28) is cancelled. Blocker: no worker has
+  Blender yet — someone must `brew install --cask blender` and run `agent/start-render.command`.

@@ -29,16 +29,21 @@ export function makeEgg() {
 }
 
 /**
- * Stand the egg just outside the nodes' bounding box (front-left corner, towards the default
- * camera) and turn its face to the centre. `bounds` = {minX, maxX, minZ, maxZ} in scene units.
+ * Stand the egg behind the city (far side from the default camera, which looks towards -z),
+ * centred on x, and turn its face to the centre. Scaled to ~5 % of the larger city side so it
+ * reads from Overview. `bounds` = {minX, maxX, minZ, maxZ} in scene units.
  */
 export function placeEgg(egg, bounds) {
-  const margin = RADIUS * 4;
-  const x = bounds.minX - margin;
-  const z = bounds.maxZ + margin;
-  egg.position.set(x, 0, z);
+  const side = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
+  const radius = side > 0 ? side * 0.05 : RADIUS;
+  const margin = radius * 2.5;
+  egg.scale.setScalar(radius / RADIUS);
+  egg.userData.radius = radius;
   const cx = (bounds.minX + bounds.maxX) / 2;
   const cz = (bounds.minZ + bounds.maxZ) / 2;
+  const x = cx;
+  const z = bounds.minZ - margin;
+  egg.position.set(x, 0, z);
   egg.rotation.y = Math.atan2(cx - x, cz - z);
   return egg;
 }

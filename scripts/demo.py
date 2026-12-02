@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from rebalance.allocation import greedy_allocate  # noqa: E402
 from rebalance.io import load_benchmark  # noqa: E402
 from rebalance.metrics import evaluate  # noqa: E402
-from rebalance.optimizer import genetic_algorithm, simulated_annealing  # noqa: E402
+from rebalance.optimizer import genetic_algorithm, hybrid, simulated_annealing  # noqa: E402
 from rebalance.pathfinding import scenario_matrix  # noqa: E402
 from rebalance.simulation import Simulation  # noqa: E402
 
@@ -46,7 +46,7 @@ ZONE_COLORS = {
 VAN_COLORS = [(230, 57, 70), (29, 53, 87), (244, 162, 97), (42, 157, 143), (131, 56, 236),
               (255, 0, 110), (58, 134, 255)]
 BENCHES = {"1": "easy", "2": "medium", "3": "hard"}
-ALGOS = {"g": "Greedy", "s": "SA", "a": "GA"}
+ALGOS = {"g": "Greedy", "s": "SA", "a": "GA", "h": "Hybrid"}
 HIGHLIGHT_SECONDS = 3.0
 
 
@@ -70,6 +70,7 @@ class Demo:
         self.clock = pygame.time.Clock()
         self.speed = 3.0          # simulated minutes per real second
         self.paused = False
+        self.reorder = False       # key O: reorder remaining stops after a block
         self.cache: dict[tuple[str, str], list] = {}
         self.algo = algo
         self.load(bench)
@@ -94,6 +95,9 @@ class Demo:
                 routes = greedy_allocate(self.scen, self.matrix)
             elif algo == "SA":
                 routes = simulated_annealing(self.scen, self.matrix, seed=0).routes
+            elif algo == "Hybrid":
+                routes = hybrid(self.scen, self.matrix, seed=0,
+                                generations=60, sa_iterations=15_000).routes
             else:
                 routes = genetic_algorithm(self.scen, self.matrix, seed=0).routes
             self.cache[key] = routes
@@ -106,7 +110,7 @@ class Demo:
         self.reset()
 
     def reset(self) -> None:
-        self.sim = Simulation(self.scen, self.routes)
+        self.sim = Simulation(self.scen, self.routes, reoptimize=self.reorder)
         self.highlights: list[dict] = []
         self._seen_replans = 0
 
@@ -251,6 +255,7 @@ class Demo:
         line(f"  makespan  {res.makespan_min:7.1f} min" + ("" if self.sim.done else " (so far)"))
         line(f"  distance  {res.total_distance_km:7.1f} km")
         line(f"  replans   {len(res.replans)}   blocked roads {len(self.sim.city.blocked_edges())}")
+        line(f"  reorder   {'on' if self.reorder else 'off'} (key O)")
         for a in self.sim.vans:
             col = VAN_COLORS[a.idx % len(VAN_COLORS)]
             pg.draw.rect(s, col, (x + 2, y + 3, 12, 12))
@@ -273,8 +278,8 @@ class Demo:
         self.draw_timeline(x, H - 142, W - x - 16)
         y = H - 92
         for help_line in ("Click road: block / unblock     Space: pause",
-                          "1/2/3: easy/medium/hard     G/S/A: Greedy/SA/GA",
-                          "+/-: speed     R: restart     Esc: quit",
+                          "1/2/3: easy/medium/hard     G/S/A/H: Greedy/SA/GA/Hybrid",
+                          "O: reorder on/off     +/-: speed     R: restart     Esc: quit",
                           "Zone label = current / target, ring = imbalance"):
             line(help_line, grey, self.small, 16)
 
@@ -319,6 +324,9 @@ class Demo:
                 self.load(BENCHES[ch])
             elif ch in ALGOS:
                 self.set_algo(ALGOS[ch])
+            elif ch == "o":
+                self.reorder = not self.reorder
+                self.reset()
             elif ch in ("+", "=") or ev.key == pg.K_KP_PLUS:
                 self.speed = min(64.0, self.speed * 2)
             elif ch == "-" or ev.key == pg.K_KP_MINUS:

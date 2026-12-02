@@ -55,3 +55,39 @@ def test_scheduled_event_produces_a_highlight(demo):
     assert len(demo.highlights) == len(demo.sim.replans)
     demo.reset()
     assert not demo.highlights
+
+
+def _key(demo, key, char):
+    return demo.pg.event.Event(demo.pg.KEYDOWN, key=key, unicode=char)
+
+
+def test_h_switches_to_a_valid_hybrid_plan(demo):
+    from rebalance.metrics import validate
+
+    assert demo.handle(_key(demo, demo.pg.K_h, "h"))
+    assert demo.algo == "Hybrid"
+    assert demo.routes
+    ok, errors = validate(demo.scen, demo.routes)
+    assert ok, errors
+
+
+def test_o_toggles_reorder_and_restarts_the_simulation(demo):
+    assert demo.sim.reoptimize is False
+
+    assert demo.handle(_key(demo, demo.pg.K_o, "o"))
+    assert demo.sim.reoptimize is True
+
+    assert demo.handle(_key(demo, demo.pg.K_o, "o"))
+    assert demo.sim.reoptimize is False
+
+
+def test_draw_works_with_reorder_on_after_a_block(demo):
+    demo.handle(_key(demo, demo.pg.K_o, "o"))
+    demo.sim.step(1)
+    van = next(item for item in demo.sim.vans
+               if item.state == "driving" and len(item.path) > 2)
+    u, v = van.path[1:3]
+    demo.sim.block_edge(u, v)
+
+    demo.draw()
+    assert demo.sim.reoptimize is True

@@ -27,6 +27,46 @@ const STOP_RADIUS = 0.03;            // km: a van this close to a zone counts as
 const FPS_LOW = 40;
 const FPS_OK = 52;
 
+/**
+ * Window rect (CSS px, y from the top of the canvas) -> three.js viewport/scissor
+ * rect: CSS pixels, y from the bottom (three multiplies by the pixel ratio itself,
+ * so device pixels must never be passed here). Clamped to the canvas.
+ */
+export function chaseViewport(canvasWidth, canvasHeight, rect) {
+  const width = Math.max(1, Math.round(Math.min(rect.w, canvasWidth)));
+  const height = Math.max(1, Math.round(Math.min(rect.h, canvasHeight)));
+  const x = Math.max(0, Math.round(Math.min(rect.x, canvasWidth - width)));
+  const bottom = Math.max(0, Math.round(Math.min(canvasHeight - rect.y - height,
+                                                canvasHeight - height)));
+  return { x, y: bottom, w: width, h: height };
+}
+
+/**
+ * Chase pose for one van: the camera sits `back` units behind the truck along its
+ * heading and `up` units above the ground, looking slightly ahead of it, so every
+ * window shows its own truck from behind.
+ */
+export function chasePose(position, heading, back = CHASE_BACK, up = CHASE_UP, ahead = CHASE_AHEAD) {
+  return {
+    position: {
+      x: position.x - Math.cos(heading) * back,
+      y: up,
+      z: position.z - Math.sin(heading) * back,
+    },
+    look: {
+      x: position.x + Math.cos(heading) * ahead,
+      y: 4,
+      z: position.z + Math.sin(heading) * ahead,
+    },
+  };
+}
+
+/** `?debugViews=1` outlines every viewport rectangle (helps verify the scissors). */
+export function debugViewsEnabled(search) {
+  const query = search ?? (typeof location !== "undefined" ? location.search : "");
+  return new URLSearchParams(query).get("debugViews") === "1";
+}
+
 function interpolate(frames, t) {
   if (!frames.length) return null;
   let low = 0, high = frames.length - 1;
@@ -52,9 +92,24 @@ function interpolate(frames, t) {
   return { t, vans, zones, blocked: a.blocked || [] };
 }
 
+/** Test-only stand-in (globalThis.__TEST_NO_GL__) so mount() can run without WebGL. */
+function createNoGlRenderer() {
+  const noop = () => {};
+  return {
+    domElement: document.createElement("canvas"),
+    shadowMap: {},
+    setPixelRatio: noop, setClearColor: noop, setSize: noop, setViewport: noop,
+    setScissor: noop, setScissorTest: noop, render: noop, clear: noop, dispose: noop,
+    getSize: (target) => target.set(800, 600),
+  };
+}
+
 export function mount(container) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  const renderer = globalThis.__TEST_NO_GL__
+    ? createNoGlRenderer()
+    : new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(new THREE.Color(SKY), 1);   // never leave a black hole
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -128,6 +183,12 @@ export function mount(container) {
   let running = true;
   const center = new THREE.Vector3();
   const occluder = new THREE.Raycaster();
+  const debugViews = debugViewsEnabled();
+  const debugLayer = document.createElement("div");
+  debugLayer.id = "view-debug-layer";
+  debugLayer.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:3";
+  if (debugViews) container.appendChild(debugLayer);
+  const debugBoxes = [];
   const lookTarget = new THREE.Vector3();
   const pathPoints = [];
   const chaseCameras = new Map();      // van id -> {camera, snap}
@@ -475,17 +536,19 @@ export function mount(container) {
   }
 
   /** Chase camera: behind the van along its heading, above it, looking a bit ahead. */
-  function updateChase(truck, entry) {
+  function updateChase(truck, entry, rect) {
     const heading = truck.userData.heading || 0;
-    const desired = new THREE.Vector3(
-      truck.position.x - Math.cos(heading) * CHASE_BACK,
-      CHASE_UP,
-      truck.position.z - Math.sin(heading) * CHASE_BACK,
-    );
-    const ahead = new THREE.Vector3(
-      truck.position.x + Math.cos(heading) * CHASE_AHEAD, 4,
-      truck.position.z + Math.sin(heading) * CHASE_AHEAD,
-    );
+    const pose = chasePose(truck.position, heading);
+    const desired = new THREE.Vector3(pose.position.x, pose.position.y, pose.position.z);
+    // a building between the truck and the camera would paint a dark wall: look over it
+    const origin = truck.position.clone().setY(12);
+    const direction = desired.clone().sub(origin);
+    const distance = direction.length() || 1;
+    occluder.set(origin, direction.normalize());
+    occluder.far = distance;
+    const blockers = city.buildings ? occluder.intersectObject(city.buildings, true) : [];
+    if (blockers.length) desired.y += Math.min(140, blockers[0].distance * 0.8);
+    const ahead = new THREE.Vector3(pose.look.x, pose.look.y, pose.look.z);
     if (entry.snap) {
       entry.camera.position.copy(desired);
       entry.look = ahead;
@@ -494,6 +557,15 @@ export function mount(container) {
       entry.camera.position.lerp(desired, CHASE_LERP);
       entry.look.lerp(ahead, CHASE_LERP);
     }
+    if (rect && rect.w > 0 && rect.h > 0) {
+      const aspect = rect.w / rect.h;
+      if (Math.abs(entry.camera.aspect - aspect) > 1e-3) {
+        entry.camera.aspect = aspect;
+      }
+    }
+    entry.camera.updateProjectionMatrix();
+    entry.camera.near = 1;
+    entry.camera.far = 5000;
     entry.camera.lookAt(entry.look);
   }
 
@@ -518,19 +590,51 @@ export function mount(container) {
     renderer.setViewport(0, 0, width, height);
     renderer.setScissor(0, 0, mainWidth, height);
     renderer.render(scene, camera);
-    if (!col || skipSmall) return;
+    if (!col) { renderer.setScissorTest(false); return; }
+    if (skipSmall) {
+      // nothing repaints the column this frame: keep it sky, never a stale/black stripe
+      renderer.setScissor(Math.max(1, col.left), 0, width - col.left, height);
+      renderer.clear();
+      renderer.setScissorTest(false);
+      return;
+    }
+    debugBoxes.length = 0;
     for (const id of vanIds) {
       const entry = windows.get(id);
       const chase = chaseCameras.get(id);
       if (!entry || !entry.rect || entry.el.style.display === "none" || !chase) continue;
       const truck = city.trucks.find((item) => item.userData.vanId === id);
       if (!truck) continue;
-      updateChase(truck, chase);
-      const { x, y, w, h } = entry.rect;
-      const glY = height - y - h;
-      renderer.setViewport(x, glY, w, h);
-      renderer.setScissor(x, glY, w, h);
+      const view = chaseViewport(width, height, entry.rect);
+      updateChase(truck, chase, view);
+      renderer.setViewport(view.x, view.y, view.w, view.h);
+      renderer.setScissor(view.x, view.y, view.w, view.h);
       renderer.render(scene, chase.camera);
+      debugBoxes.push({ id, view });
+    }
+    renderer.setScissorTest(false);
+    paintDebugBoxes();
+  }
+
+  /** `?debugViews=1`: outline every viewport rect so the scissor boxes can be checked. */
+  function paintDebugBoxes() {
+    if (!debugViews) return;
+    while (debugLayer.firstChild) debugLayer.firstChild.remove();
+    const { width, height } = layout;
+    const mark = (left, top, w, h, color, text) => {
+      const node = document.createElement("div");
+      node.className = "view-debug";
+      node.style.cssText = `position:absolute;box-sizing:border-box;border:1px dashed ${color};`
+        + `left:${left}px;top:${top}px;width:${w}px;height:${h}px;`
+        + `font:10px monospace;color:${color};pointer-events:none`;
+      node.textContent = text;
+      debugLayer.appendChild(node);
+    };
+    mark(0, 0, (lowFps && layout.column) ? layout.column.left : width, height, "#0af",
+         `main ${(lowFps && layout.column) ? layout.column.left : width}x${height}`);
+    for (const box of debugBoxes) {
+      mark(box.view.x, height - box.view.y - box.view.h, box.view.w, box.view.h, "#f0a",
+           `van ${box.id} ${box.view.w}x${box.view.h}`);
     }
   }
 
@@ -567,7 +671,10 @@ export function mount(container) {
     column.remove();
     controls.dispose();
     renderer.dispose();
-    container.innerHTML = "";
+    // remove only what this view added: the container may hold the other pane too
+    for (const node of [renderer.domElement, overlay, column, strip, pager, debugLayer]) {
+      if (node && node.parentNode === container) container.removeChild(node);
+    }
   }
 
   resize();

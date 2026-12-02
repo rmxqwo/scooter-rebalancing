@@ -176,6 +176,25 @@ def simulated_annealing(scenario: Scenario, matrix: TravelMatrix, *, seed: int =
     return OptResult(best, best_cost, history, (time.perf_counter() - t0) * 1000, iterations)
 
 
+def hybrid(scenario: Scenario, matrix: TravelMatrix, *, seed: int = 0,
+           generations: int = 100, sa_iterations: int = 20000,
+           lam: float = 0.5) -> OptResult:
+    """Memetic search: GA first, then SA started from the GA plan.
+
+    Returns the better of the two feasible plans. `history` is the GA history
+    followed by the SA history; `runtime_ms` is the wall time of both stages.
+    """
+    started = time.perf_counter()
+    ga = genetic_algorithm(scenario, matrix, seed=seed, generations=generations, lam=lam)
+    sa = simulated_annealing(scenario, matrix, seed=seed, iterations=sa_iterations,
+                             lam=lam, initial=ga.routes)
+    best = ga if ga.cost <= sa.cost else sa
+    history = list(ga.history) + list(sa.history)
+    return OptResult(best.routes, best.cost, history,
+                     (time.perf_counter() - started) * 1000,
+                     generations + sa_iterations)
+
+
 # =============================================================== Genetic Algorithm
 def make_tasks(scenario: Scenario) -> list[tuple[int, int]]:
     """Split every imbalance into chunks of size <= capacity: (zone, +/-amount)."""

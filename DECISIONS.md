@@ -88,3 +88,7 @@
 - **D35 (02.12 18:31)** polinaiakovleva and INBOOK_Y3_Max are one Windows/Codex worker (013 failure was its
   old nested CLI, now stopped). Python 3.12 allowed for development; official numbers stay on 3.11.
   No Blender on deepseek or polinaiakovleva.
+- **D36 (02.12 18:34)** Web scaling (team-lead request, 2D first): `sim.json` is the contract between
+  simulation and any front-end. Stage 1 = static 2D viewer (047, vanilla JS + canvas, no build/CDN) +
+  `web/data/` manifest export (049) → GitHub Pages / `python -m http.server`. Stages 2–4 (API, live
+  WebSocket sessions, OSM scale + three.js) are planned in 048, not built before the defense.

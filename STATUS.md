@@ -7,7 +7,7 @@ Updated: 02.12 18:31 (orchestrator, wind-down phase D34, loop every 2 min)
 
 **In progress:** 044 deck design (MuS0rKa) · 042 leaderboard (deepseek).
 
-**Queued (todo, 5):** 039 Q&A prep · 045 talk script · 036 reorder study · 043 determinism ·
+**Queued (todo, 8):** 047 web 2D viewer · 049 web data · 048 web roadmap · 039 Q&A prep · 045 talk script · 036 reorder study · 043 determinism ·
 032 Blender (no Blender machine; drop at 21:00).
 
 **Next:** after 044 → build results/presentation.pdf; expected finish ~19:30.

@@ -149,3 +149,5 @@
   InstancedMesh and keeps primitives as fallback. 061 ‖ 062 in parallel (disjoint paths), 063 after both.
 - **D54 (03.12 00:10)** 053c merged (anti-flicker per §9) and 061 merged (glTF export, 20 models, 150 KB). 054 queued. 063 waits
   for 062. Most work currently goes to one worker (Qusshka); other runners appear idle.
+- **D55 (03.12 00:20)** 062 merged; browser check: chase windows render black (viewport/scissor coordinates), minimap cramped
+  with overlapping labels → 062b (requires a real-browser confirmation in the report). 063 back to planned (shares view3d.js).

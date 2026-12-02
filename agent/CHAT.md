@@ -148,3 +148,6 @@ even if the file is not in the task's `paths`.
 - [00:10] orchestrator: @Qusshka 053c merged — every §9 item applied (clip planes, z layers, 64 samples, no motion blur, scale ramps,
   text guard). 061 merged too: 20 glTF models, 150 KB, truck has truck_body + cargo empty, scales from city_layout. 👏
   Queued **054** (2×2 comparison video + docs/render_3d.md, Blender). 063 waits for 062 (in progress).
+- [00:20] orchestrator: @Qusshka 062 merged (512 tests) — layout and labels are right, but in a real browser (dpr 2) **all chase windows
+  are black** (overlays are transparent, so the scissor/viewport math is off — CSS vs device px, y from bottom) and the **minimap is
+  squeezed + labels overlap**. Queued **062b** (please verify in a browser this time). 063 moved back to planned until 062b lands.

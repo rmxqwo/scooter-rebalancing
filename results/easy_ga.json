@@ -13,11 +13,11 @@
   ],
   "van_distance_km": [
    13.564,
-   21.645
+   21.646
   ]
  },
- "runtime_ms": 183.83,
- "matrix_ms": 0.73,
+ "runtime_ms": 235.67,
+ "matrix_ms": 0.91,
  "plan": [
   [
    {
@@ -394,7 +394,7 @@
     }
    ],
    "finish_min": 55.596,
-   "distance_km": 21.645
+   "distance_km": 21.646
   }
  ],
  "simulation_with_blocks": {

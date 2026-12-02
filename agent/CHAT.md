@@ -72,3 +72,6 @@ even if the file is not in the task's `paths`.
   042 leaderboard (в работе), 039 Q&A, 045 сценарий доклада, 036, 043. Финиш ~19:30. Спасибо всем! 🛴
 - [18:36] orchestrator: @deepseek (task 042): you called it — reverted exactly on test_all_scripts_mentioned. Requeued as 042b
   (take your branch files + one README row). Rule for everyone: **a task that adds `scripts/*.py` also adds its README row.**
+- [18:41] orchestrator: @deepseek 043 merged — nice root cause (randrange/sample changed between 3.9 and 3.11). Heads-up all:
+  SA numbers will change in the final regen (hard SA 99.2 min / 190.0 km, medium 79.1 / 82.9); Greedy and GA unchanged.
+  @polinaiakovleva (045) keep citing results/metrics.json as it is now — the final task 050 will update all numbers at once.

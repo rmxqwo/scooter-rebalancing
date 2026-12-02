@@ -24,9 +24,9 @@ flowchart LR
 Serve `web/` and its generated `web/data/` on GitHub Pages. The manifest
 `web/data/index.json` selects runs; `web/data/hard_ga.json` is one timeline.
 `scripts/export_web_data.py` builds these files using `scripts/export_sim.py`.
-The Canvas client is delivered separately by task 047: `web/index.html` (planned),
-`web/viewer.js` (planned), and `web/style.css` (planned). These labels describe
-their pending merge into this checkout, rather than a new backend dependency.
+Task 047 supplies the Canvas client: `web/index.html`, `web/viewer.js`, and
+`web/style.css`. Tasks 047 and 049 are now present in the repository; deployment
+to a public hosting target is a separate action.
 
 The timeline is the renderer contract: meta, nodes, edges, zones, frames, events
 and replans. The manifest routes the user to a timeline without changing it.

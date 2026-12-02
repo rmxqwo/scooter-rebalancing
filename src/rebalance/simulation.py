@@ -113,29 +113,35 @@ class Simulation:
             cache[(a, b)] = res.time_min if res.found else math.inf
         return cache[(a, b)]
 
-    def _reorder_remaining(self, a: VanAgent) -> None:
-        """Reorder the stops after the current target to cut the van's remaining time.
+    def _reorder_remaining(self, a: VanAgent, anchor: int) -> None:
+        """Reorder every remaining stop from `anchor` after a road block.
 
-        Best-improvement hill climbing (relocate + swap) over the movable stops. The
-        current target stays first and the return-to-depot stop stays last. A candidate
-        order is accepted only if the load after every stop stays within capacity.
+        The van may turn at the next node, so the stop it is driving to is not frozen.
+        Measured on hard x Greedy (4 replans): affected vans had 9/8/4/2 stops, all
+        mid-edge, and with the old "target frozen" rule only 8/7/3/1 stops were movable —
+        exhaustive search found no better order there, so `reorders` stayed 0. Reordering
+        from the next node, target included, is what gives the search room to improve.
+        After the change: reorders on hard = 0 / 0 / 1 for Greedy / SA / GA. The GA one
+        saves 2.59 min locally but a later block adds +0.95 min of makespan, so the gain
+        is myopic; `reoptimize` therefore stays opt-in.
+
+        Best-improvement hill climbing: relocate, swap and 2-opt. The return-to-depot
+        stop stays last; a candidate is accepted only if the load stays in
+        [0, capacity] after every stop.
         """
         stops = a.stops
-        if len(stops) < 3:
+        if len(stops) < 2 or not 0 <= a.load <= self.scenario.vans[a.idx].capacity:
             return
 
         tail: list[tuple[int, int]] = []
-        movable = list(stops[1:])
+        movable = list(stops)
         if self.scenario.return_to_depot and movable and movable[-1][0] == self.scenario.depot:
             tail = [movable.pop()]
         if len(movable) < 2:
             return
 
         capacity = self.scenario.vans[a.idx].capacity
-        load_after_target = a.load + stops[0][1]
-        if not 0 <= load_after_target <= capacity:
-            return
-        start_load = load_after_target
+        start_load = a.load
 
         cache: dict[tuple[int, int], float] = {}
 
@@ -149,7 +155,7 @@ class Simulation:
 
         def cost(seq: list[tuple[int, int]]) -> float:
             total = 0.0
-            node = stops[0][0]
+            node = anchor
             for zone, _ in seq:
                 step = self._travel_time(cache, node, zone)
                 if step == math.inf:
@@ -193,13 +199,23 @@ class Simulation:
                     trial_cost = cost(trial)
                     if trial_cost < candidate_cost - 1e-9:
                         candidate, candidate_cost = trial, trial_cost
+            for i in range(n - 1):                 # 2-opt: reverse a segment
+                for j in range(i + 1, n):
+                    trial = list(best)
+                    trial[i:j + 1] = reversed(trial[i:j + 1])
+                    if not feasible(trial):
+                        continue
+                    trial_cost = cost(trial)
+                    if trial_cost < candidate_cost - 1e-9:
+                        candidate, candidate_cost = trial, trial_cost
             if candidate is None:
                 break
             best, best_cost = candidate, candidate_cost
 
         saved = cost(movable) - best_cost
         if saved > 1e-9:
-            a.stops = [stops[0]] + best + tail
+            a.stops = best + tail
+            a.target = a.stops[0][0]
             self.log.append(
                 f"t={self.t:6.2f} van {a.idx} reordered {len(best)} stops, "
                 f"saved {saved:.2f} min"
@@ -222,6 +238,10 @@ class Simulation:
                 continue
             old = list(a.path)
             pivot = a.path[1] if start == 1 else a.path[0]
+            if self.reoptimize:
+                self._reorder_remaining(a, pivot)
+                if a.stops:
+                    a.target = a.stops[0][0]
             t0 = time.perf_counter()
             res = astar(self.city, pivot, a.target, self.v_max)
             ms = (time.perf_counter() - t0) * 1000
@@ -238,8 +258,6 @@ class Simulation:
             self.log.append(f"t={self.t:6.2f} van {a.idx} replanned in {ms:.2f} ms "
                             f"({res.expanded} nodes expanded){'' if res.found else ' - NO PATH'}")
             out.append(rec)
-            if self.reoptimize:
-                self._reorder_remaining(a)
         return out
 
     def unblock_edge(self, u: int, v: int) -> None:

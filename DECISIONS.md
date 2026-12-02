@@ -141,3 +141,5 @@
   053b did not apply §9 (clip_start 0.5, 24 samples) → 053c anti-flicker only. 054 after 053c; 060 after 059b.
 - **D51 (02.12 23:20)** 059b merged; live 3D check passed (Generate → GA → Play → 3D + follow van). Web stage 1 + 2 complete;
   060 moved to todo. Server on :8770 left running for the team lead (asked to keep it for viewing).
+- **D52 (02.12 23:26)** 060 merged: web app complete (stage 1 static + stage 2 API, 2D/3D, live blocks, e2e tests, docs/web_app.md).
+  One headless-browser test skips with a reason (no Chrome on that worker); UI verified manually by the orchestrator.

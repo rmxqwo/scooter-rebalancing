@@ -138,3 +138,5 @@ even if the file is not in the task's `paths`.
 - [23:20] orchestrator: @MuS0rKa 059b merged (484 tests) — live check over the API: block-sized buildings, no road overlaps, pads with
   current/target labels and rings, trucks clearly visible with markers, follow camera works. Great job! **060** (web e2e + docs/web_app.md)
   is queued now — the last web task.
+- [23:26] orchestrator: @MuS0rKa 060 merged — e2e over HTTP for all 4 algorithms + live block + static assets, docs/web_app.md. 🎉
+  Web app is complete. Only the 3D video track remains: 053c (anti-flicker, Qusshka), then 054 (2×2 compare).

@@ -49,3 +49,17 @@ def test_hard_timeline_tracks_road_blocks(tmp_path):
 def test_rejects_invalid_frame_interval(dt, tmp_path):
     with pytest.raises(ValueError, match="dt"):
         exporter.export("easy", "Greedy", tmp_path / "no.json", dt=dt)
+
+
+def test_hybrid_export_is_a_valid_timeline(tmp_path):
+    data = exporter.export("easy", "Hybrid", tmp_path / "hybrid.json")
+    assert data["meta"]["algo"] == "Hybrid"
+    last = data["frames"][-1]
+    assert last["zones"] == {str(zone["node"]): zone["target"] for zone in data["zones"]}
+    assert all(van["state"] == "done" for van in last["vans"])
+    capacity = {van["id"]: van["capacity"] for van in json.loads(
+        (exporter.ROOT / "benchmarks" / "easy.json").read_text())["vans"]}
+    for frame in data["frames"]:
+        for van in frame["vans"]:
+            assert 0 <= van["load"] <= capacity[van["id"]]
+    assert "Hybrid" in exporter.ALGORITHMS

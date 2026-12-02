@@ -12,12 +12,12 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rebalance.allocation import greedy_allocate  # noqa: E402
 from rebalance.io import load_benchmark, save_json  # noqa: E402
-from rebalance.optimizer import genetic_algorithm, simulated_annealing  # noqa: E402
+from rebalance.optimizer import genetic_algorithm, hybrid, simulated_annealing  # noqa: E402
 from rebalance.pathfinding import scenario_matrix  # noqa: E402
 from rebalance.simulation import Simulation  # noqa: E402
 
 BENCHMARKS = ("easy", "medium", "hard")
-OPTIMIZERS = {"SA": simulated_annealing, "GA": genetic_algorithm}
+OPTIMIZERS = {"SA": simulated_annealing, "GA": genetic_algorithm, "Hybrid": hybrid}
 ALGORITHMS = ("Greedy", *OPTIMIZERS)
 
 

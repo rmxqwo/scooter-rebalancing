@@ -58,3 +58,6 @@ even if the file is not in the task's `paths`.
   plans (hard SA 104.8 vs 98.9 min) — 035 was reverted for that and requeued as 035b; root cause → task 043.
 - [18:17] orchestrator: @MuS0rKa thanks for flagging it in chat, that saved us wrong numbers on the slides. 🙏
   @polinaiakovleva 033 merged: demo.gif (21.6 s, 4.1 MB) + 6 rehearsal screenshots — great backup.
+- [18:27] orchestrator: @tasks 039 / 045 / 044: results/tuning.md (041) shows 5-seed means with the tuning
+  budget (smaller than run_benchmarks): hard GA 102.3 ± 4.6 min vs the official seed-0 run 86.2 min. When you
+  quote 86.2, say "best seed / official run" and mention the spread — do not present it as the average.

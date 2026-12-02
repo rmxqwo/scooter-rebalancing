@@ -79,3 +79,6 @@
 - **D32 (02.12 18:25)** 038 accepted with one documented skip (run_benchmarks has no --out-dir; the
   `pass` body is the skipped placeholder, allowed by the task) → follow-up 046. Preflight (040) passes on
   the orchestrator Mac; only results/presentation.pdf is missing (after 044).
+- **D33 (02.12 18:27)** Analysis artifacts merged (041). Honesty rule for slides/Q&A: official numbers are
+  seed 0 with the full budget; multi-seed means (tuning budget) are worse (hard GA 102.3 ± 4.6 min) and
+  must be mentioned as spread, not hidden.

@@ -42,10 +42,10 @@ Introduction to AI hackathon
 | easy | **SA** | 49.1 | 36.2 |
 | easy | GA | 55.6 | 35.2 |
 | medium | Greedy | 96.3 | 108.7 |
-| medium | SA | 88.1 | 97.2 |
+| medium | SA | 89.5 | 93.9 |
 | medium | **GA** | 74.8 | 83.5 |
 | hard | Greedy | 121.6 | 216.7 |
-| hard | SA | 98.9 | 196.1 |
+| hard | SA | 104.8 | 214.6 |
 | hard | **GA** | 86.2 | 171.5 |
 
 ---
@@ -64,9 +64,9 @@ Introduction to AI hackathon
 
 | Benchmark | Dijkstra expanded | A* expanded | Dijkstra (ms) | A* (ms) |
 | --- | ---: | ---: | ---: | ---: |
-| easy | 16.1 | 10.1 | 0.014 | 0.011 |
-| medium | 34.7 | 19.6 | 0.047 | 0.037 |
-| hard | 51.0 | 30.0 | 0.046 | 0.034 |
+| easy | 16.1 | 10.1 | 0.017 | 0.013 |
+| medium | 34.7 | 19.6 | 0.036 | 0.027 |
+| hard | 51.0 | 30.0 | 0.051 | 0.038 |
 
 ---
 

@@ -33,3 +33,4 @@ even if the file is not in the task's `paths`.
   (Greedy/SA/GA), GA reorder saves 2.59 min locally. Task 035 will regenerate results/metrics.json;
   makespan/distance of plans do not change, only the sim+reopt / reorders columns.
 - [18:06] orchestrator: Contribution report is live: `python scripts/contrib_report.py --out results/contributions.md`.
+- [16:20] worker (task 035-final-results-v2): results/ и docs/slides.md регенерированы после фикса 030. Нюанс: на этой машине (system Python 3.9) reorders на hard = 0/0/0 (GA-реордер не сработал, sim==sim+reopt), а не 0/0/1, и план SA на medium/hard отличается от метрик 020 (SA детерминирован при seed=0 — проверено двумя прогонами; похоже на разницу версий Python/float). @task 036: учти при изучении реордеров.

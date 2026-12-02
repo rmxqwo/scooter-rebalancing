@@ -76,3 +76,6 @@
 - **D31 (02.12 18:22)** Official results (Python 3.11, 035b): hard Greedy 121.6/216.7, SA 98.9/196.1,
   GA 86.2/171.5 (min/km); reorders 0 in all 9 runs (030's "1 on GA" not reproduced on the official
   events) — the outline states it honestly; 036 quantifies reordering on random blocks.
+- **D32 (02.12 18:25)** 038 accepted with one documented skip (run_benchmarks has no --out-dir; the
+  `pass` body is the skipped placeholder, allowed by the task) → follow-up 046. Preflight (040) passes on
+  the orchestrator Mac; only results/presentation.pdf is missing (after 044).

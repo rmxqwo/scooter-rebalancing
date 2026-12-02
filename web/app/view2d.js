@@ -11,16 +11,7 @@ const ZONE_COLORS = {
 const VAN_COLORS = ["#e63946", "#1d3557", "#2a9d8f", "#f4a261", "#6a4c93", "#457b9d"];
 const VAN_CAPACITY = 10;
 const PADDING = 24;
-const MINIMAP_PADDING = 6;      // the minimap panel is small: fill it edge to edge
-const MINIMAP_DOT = 3.5;        // zone dot radius in the minimap, px
 const HIT_PX = 8;
-
-/**
- * The minimap panel mounts the same 2D view in a compact, read-only mode.
- * The mode is explicit (`mount(container, { minimap: true })`) and never guessed
- * from the container: a guessed mode once made the minimap canvas grow to the
- * whole view area and pushed the 3D view off-screen.
- */
 
 function clock(minutes) {
   const total = 22 * 60 + Math.floor(minutes);
@@ -46,8 +37,7 @@ export function fitTransform(nodes, cssW, cssH, pad = PADDING) {
   return { scale, ox, oy };
 }
 
-export function mount(container, { minimap = false } = {}) {
-  const padding = minimap ? MINIMAP_PADDING : PADDING;
+export function mount(container) {
   const canvas = document.createElement("canvas");
   canvas.tabIndex = 0;
   container.appendChild(canvas);
@@ -63,7 +53,6 @@ export function mount(container, { minimap = false } = {}) {
   let panY = 0;
   let drag = null;
   let transform = { scale: 1, ox: PADDING, oy: PADDING };
-  let fittedSize = { width: 0, height: 0 };
 
   const nodeById = () => new Map((timeline?.nodes || []).map((node) => [node.id, node]));
 
@@ -86,10 +75,9 @@ export function mount(container, { minimap = false } = {}) {
 
   function fit() {
     const { width, height } = size();
-    transform = fitTransform(timeline?.nodes || [], width, height, padding);
+    transform = fitTransform(timeline?.nodes || [], width, height, PADDING);
     zoom = 1;
     panX = panY = 0;
-    fittedSize = { width, height };
   }
 
   // zoom about the canvas centre, pan in CSS pixels
@@ -132,13 +120,6 @@ export function mount(container, { minimap = false } = {}) {
   function draw() {
     if (!timeline) return;
     const { width, height } = size();
-    if (width !== fittedSize.width || height !== fittedSize.height) {
-      // the panel was resized (or mounted before layout): fit the city again,
-      // otherwise the map stays squeezed into a corner of the new size
-      transform = fitTransform(timeline.nodes || [], width, height, padding);
-      fittedSize = { width, height };
-      if (minimap) { zoom = 1; panX = panY = 0; }
-    }
     ctx.clearRect(0, 0, width, height);
     const frame = frameAt(time);
     if (!frame) return;
@@ -181,14 +162,14 @@ export function mount(container, { minimap = false } = {}) {
       const [x, y] = toScreen(node.x, node.y);
       const color = ZONE_COLORS[meta ? meta.type : ""] || "#90a4ae";
       ctx.beginPath();
-      ctx.arc(x, y, minimap ? MINIMAP_DOT : 6, 0, Math.PI * 2);
+      ctx.arc(x, y, 6, 0, Math.PI * 2);
       ctx.fillStyle = color;
       ctx.fill();
-      ctx.lineWidth = minimap ? 1 : 2;
+      ctx.lineWidth = 2;
       ctx.strokeStyle = meta && current > meta.target ? "#1b7f4b"
         : meta && current < meta.target ? "#e63946" : "rgba(0,0,0,0.35)";
       ctx.stroke();
-      if (meta && !minimap) {
+      if (meta) {
         const label = `${Math.round(current)}/${meta.target}`;
         ctx.lineWidth = 2.5;
         ctx.strokeStyle = "rgba(0,0,0,0.65)";
@@ -202,15 +183,12 @@ export function mount(container, { minimap = false } = {}) {
       const [x, y] = toScreen(van.x, van.y);
       const color = VAN_COLORS[van.id % VAN_COLORS.length];
       ctx.fillStyle = color;
-      const halfW = minimap ? 4 : 8;
-      const halfH = minimap ? 3 : 6;
       ctx.beginPath();
-      ctx.roundRect(x - halfW, y - halfH, halfW * 2, halfH * 2, minimap ? 2 : 4);
+      ctx.roundRect(x - 8, y - 6, 16, 12, 4);
       ctx.fill();
       ctx.strokeStyle = "rgba(0,0,0,0.55)";
       ctx.lineWidth = 1;
       ctx.stroke();
-      if (minimap) continue;                     // the minimap stays clean: dots only
       const label = `${van.load}/${VAN_CAPACITY}`;
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = "rgba(0,0,0,0.65)";
@@ -285,7 +263,7 @@ export function mount(container, { minimap = false } = {}) {
   }
 
   function onPointerMove(event) {
-    if (!drag || minimap) return;
+    if (!drag) return;
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
     if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
@@ -313,7 +291,6 @@ export function mount(container, { minimap = false } = {}) {
   }
 
   function onWheel(event) {
-    if (minimap) return;                        // a fixed overview, not a navigable map
     event.preventDefault();
     zoom = Math.max(0.4, Math.min(6, zoom * (event.deltaY < 0 ? 1.1 : 0.9)));
     draw();

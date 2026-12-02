@@ -141,13 +141,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 #stage { position: relative; min-width: 0; }
 
-#view { position: absolute; inset: 0; overflow: hidden; }
+#view { position: absolute; inset: 0; }
 #view canvas { width: 100%; height: 100%; display: block; }
-/* One pane per view: both are absolute inside #view, so neither can push the other
-   (or the page) down: the document never scrolls. */
-.view-pane { position: absolute; inset: 0; overflow: hidden; }
-.view-pane-3d { z-index: 1; }
-.view-pane-2d { z-index: 1; }
 
 #minimap {
   position: absolute;
@@ -185,11 +180,3 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   main { grid-template-columns: 280px minmax(0, 1fr); }
   .grid2 { grid-template-columns: 1fr; }
 }
-
-/* Multi-view debug overlay (?debugViews=1): outlines every viewport rectangle. */
-#view-debug-layer { pointer-events: none; }
-.view-debug { pointer-events: none; mix-blend-mode: multiply; }
-
-/* Chase windows are holes into the 3D canvas: never paint a background of their own. */
-.van-window { background: transparent; }
-.van-window canvas { display: block; }

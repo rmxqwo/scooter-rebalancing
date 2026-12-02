@@ -73,3 +73,6 @@
   reverted → 035b with a version guard in `done`; cross-version SA drift → 043. All workers told in CHAT.
 - **D30 (02.12 18:19)** PDF pipeline works (037: 12 pages, 55 KB) but the deck is bare (no images, empty
   title slide) → 044 (p5) design pass. Final PDF = run make_slides + slides_to_pdf after 035b and 044.
+- **D31 (02.12 18:22)** Official results (Python 3.11, 035b): hard Greedy 121.6/216.7, SA 98.9/196.1,
+  GA 86.2/171.5 (min/km); reorders 0 in all 9 runs (030's "1 on GA" not reproduced on the official
+  events) — the outline states it honestly; 036 quantifies reordering on random blocks.

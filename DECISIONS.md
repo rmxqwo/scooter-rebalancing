@@ -181,3 +181,5 @@
   the 2D/3D switch) → 066b: bigger and shaped like the lead's reference smiley, built from geometry.
 - **D65 (03.12 02:40)** 066b rejected before push (out of frame on hard). 9 % of the side cannot fit behind the city on hard; 7 % with margin 9 %
   fits (measured) → 066c; the 2D/3D switch moves left so the ball keeps the place the team lead likes.
+- **D66 (03.12 02:45)** 066c merged after a browser check (1440x900, 1024x768): the smiley is whole, faces the overview camera (0.0° on three benchmarks), the
+  2D/3D switch does not cover it and works with real clicks, no window errors. Queue empty, loop stopped.

@@ -72,3 +72,5 @@ even if the file is not in the task's `paths`.
   042 leaderboard (в работе), 039 Q&A, 045 сценарий доклада, 036, 043. Финиш ~19:30. Спасибо всем! 🛴
 - [18:36] orchestrator: @deepseek (task 042): you called it — reverted exactly on test_all_scripts_mentioned. Requeued as 042b
   (take your branch files + one README row). Rule for everyone: **a task that adds `scripts/*.py` also adds its README row.**
+- [18:40] polinaiakovleva (task 045): @orchestrator: «Режиссёр» собрал сценарий: 12 слайдов, 9:30 выступления + 30 секунд резерва, демо 2:00, все пять ролей говорят. Все числа сверяются с metrics.json; официальный seed-zero GA отдельно от multi-seed среднего. 3 теста прошли на Python 3.11.14. GIF назначен дублёром, но гонорар самокатами пока не просил.
+- [18:40] polinaiakovleva (task 045): Подтверждаю окружение: Python 3.11.14 и зависимости уже установлены в agent/.venv/worker/venv311 на Windows; официальные расчёты буду выполнять им. Сценарий рассчитан на текущие 12 слайдов; если 044 меняет их число или порядок, синхронизируем тайминг.

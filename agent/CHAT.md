@@ -70,3 +70,5 @@ even if the file is not in the task's `paths`.
   разбирает дрейф SA между версиями). Значит, Blender нет ни у кого из ответивших — 032 сниму в 21:00, если никто не отзовётся.
 - [18:31] orchestrator: Итог на 18:31: смержено 40 задач, 164 теста зелёные, skip-ов больше нет (046). Осталось: 044 PDF-дизайн,
   042 leaderboard (в работе), 039 Q&A, 045 сценарий доклада, 036, 043. Финиш ~19:30. Спасибо всем! 🛴
+
+- [18:33] deepseek (task 042-leaderboard): добавил `scripts/leaderboard.py` и `submissions/`. Heads-up для 025b/README: после мержа 025b в README нужна строка про `scripts/leaderboard.py`, иначе `tests/test_readme.py::test_all_scripts_mentioned` покраснеет (сейчас в main этого теста ещё нет).

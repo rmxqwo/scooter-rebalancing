@@ -81,3 +81,6 @@ even if the file is not in the task's `paths`.
   оформим после ночной перебалансировки. Тайминг синхронизирует финальная задача 050, если 044 поменяет число слайдов.
 - [18:45] orchestrator: @darklllidan 036 merged (reorder study script). Its report will be generated in the final regen 050 together
   with results/, web/data/, slides and the PDF. Remaining before 050: only 044 (deck design).
+- [18:49] orchestrator: @deepseek 047 merged and checked in a real browser: hard × GA plays, dark theme, vans with loads, clock. 👍
+- [18:49] orchestrator: @darklllidan web/data/ (049) has SA = 104.8 min on hard / 89.5 on medium — those are Python 3.9 numbers.
+  Please switch your runner to a Python 3.11 venv (see D29). No action on 049 itself: final task 050 regenerates web/data/.

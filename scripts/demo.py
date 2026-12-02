@@ -47,14 +47,20 @@ VAN_COLORS = [(230, 57, 70), (29, 53, 87), (244, 162, 97), (42, 157, 143), (131,
               (255, 0, 110), (58, 134, 255)]
 BENCHES = {"1": "easy", "2": "medium", "3": "hard"}
 ALGOS = {"g": "Greedy", "s": "SA", "a": "GA"}
+HIGHLIGHT_SECONDS = 3.0
+
+
+def wall_clock(elapsed_min: float) -> str:
+    hour, minute = divmod((22 * 60 + int(elapsed_min)) % (24 * 60), 60)
+    return f"{hour:02d}:{minute:02d}"
 
 
 class Demo:
     def __init__(self, bench: str, algo: str, headless: bool = False):
-        import pygame
-        self.pg = pygame
         if headless:
             os.environ["SDL_VIDEODRIVER"] = "dummy"
+        import pygame
+        self.pg = pygame
         pygame.init()
         pygame.display.set_caption("Smart Scooter Rebalancing")
         self.screen = pygame.display.set_mode((W, H))
@@ -101,6 +107,21 @@ class Demo:
 
     def reset(self) -> None:
         self.sim = Simulation(self.scen, self.routes)
+        self.highlights: list[dict] = []
+        self._seen_replans = 0
+
+    def _sync_highlights(self) -> None:
+        now = self.pg.time.get_ticks() / 1000
+        self.highlights[:] = [highlight for highlight in self.highlights
+                              if highlight["until"] > now]
+        for replan in self.sim.replans[self._seen_replans:]:
+            self.highlights.append({
+                "van": replan.van,
+                "old_path": replan.old_path,
+                "new_path": replan.new_path,
+                "until": now + HIGHLIGHT_SECONDS,
+            })
+        self._seen_replans = len(self.sim.replans)
 
     # ------------------------------------------------------------ geometry
     def to_screen(self, x: float, y: float) -> tuple[int, int]:
@@ -133,7 +154,24 @@ class Demo:
         self.screen.blit(surf, (W // 2 - surf.get_width() // 2, H // 2))
         self.pg.display.flip()
 
+    def _draw_highlight_path(self, path: list[int], color: tuple, *, dashed=False) -> None:
+        points = [self.to_screen(*self._xy(node)) for node in path]
+        if len(points) < 2:
+            return
+        if not dashed:
+            self.pg.draw.lines(self.screen, color, False, points, 5)
+            return
+        for (x, y), (end_x, end_y) in zip(points, points[1:]):
+            dx, dy = end_x - x, end_y - y
+            length = math.hypot(dx, dy)
+            for start in range(0, math.ceil(length), 14):
+                finish = min(start + 8, length)
+                self.pg.draw.line(self.screen, color,
+                                  (x + dx * start / length, y + dy * start / length),
+                                  (x + dx * finish / length, y + dy * finish / length), 8)
+
     def draw(self) -> None:
+        self._sync_highlights()
         pg = self.pg
         s = self.screen
         s.fill(BG)
@@ -147,6 +185,8 @@ class Demo:
                 pg.draw.line(s, (255, 255, 255), (mx - 5, my + 5), (mx + 5, my - 5), 2)
             else:
                 pg.draw.line(s, ROAD[e.category], a, b, ROAD_W[e.category])
+        for highlight in self.highlights:
+            self._draw_highlight_path(highlight["old_path"], (130, 133, 140))
         # remaining paths of vans
         for a in self.sim.vans:
             col = VAN_COLORS[a.idx % len(VAN_COLORS)]
@@ -158,6 +198,9 @@ class Demo:
             for k, (z, d) in enumerate(a.stops[:6]):
                 p = self.to_screen(*self._xy(z))
                 pg.draw.circle(s, col, p, 17, 2 if k else 3)
+        for highlight in self.highlights:
+            color = VAN_COLORS[highlight["van"] % len(VAN_COLORS)]
+            self._draw_highlight_path(highlight["new_path"], color, dashed=True)
         # zones
         for z in self.sim.zones.values():
             p = self.to_screen(*self._xy(z.node))
@@ -197,7 +240,7 @@ class Demo:
         line(f"Benchmark: {self.bench}   Algorithm: {self.algo}")
         res = self.sim.result()
         status = "DONE" if self.sim.done else ("PAUSED" if self.paused else "running")
-        line(f"Sim time: {self.sim.t:7.1f} min   [{status}]  x{self.speed:g} min/s")
+        line(f"{wall_clock(self.sim.t)}  ·  {self.sim.t:.1f} min  [{status}]  x{self.speed:g} min/s")
         left = sum(abs(v) for v in self.sim.remaining_imbalance().values()) // 2
         line(f"Scooters still to move: {left}")
         y += 6
@@ -227,12 +270,31 @@ class Demo:
         line("Replanning log", accent)
         for msg in self.sim.log[-11:]:
             line(msg[:58], grey, self.small, 15)
+        self.draw_timeline(x, H - 142, W - x - 16)
         y = H - 92
         for help_line in ("Click road: block / unblock     Space: pause",
                           "1/2/3: easy/medium/hard     G/S/A: Greedy/SA/GA",
                           "+/-: speed     R: restart     Esc: quit",
                           "Zone label = current / target, ring = imbalance"):
             line(help_line, grey, self.small, 16)
+
+    def draw_timeline(self, x: int, y: int, width: int) -> None:
+        pg, screen = self.pg, self.screen
+        grey, accent = (160, 165, 175), (255, 200, 80)
+        events = self.scen.events
+        horizon = max(self.scen.slot_window_min, max((event.time_min for event in events), default=0), 1)
+        screen.blit(self.small.render("Scheduled road events", True, grey), (x, y))
+        axis_y = y + 23
+        pg.draw.line(screen, grey, (x, axis_y), (x + width, axis_y), 2)
+        for event in events:
+            event_x = x + round(width * event.time_min / horizon)
+            color = (245, 110, 110) if event.type == "block_edge" else (110, 220, 140)
+            pg.draw.line(screen, color, (event_x, axis_y - 6), (event_x, axis_y + 6), 2)
+        current_x = x + round(width * min(self.sim.t / horizon, 1))
+        pg.draw.circle(screen, accent, (current_x, axis_y), 4)
+        screen.blit(self.small.render(wall_clock(0), True, grey), (x, axis_y + 8))
+        right = self.small.render(wall_clock(horizon), True, grey)
+        screen.blit(right, (x + width - right.get_width(), axis_y + 8))
 
     # ------------------------------------------------------------ loop
     def handle(self, ev) -> bool:
@@ -246,6 +308,7 @@ class Demo:
                     self.sim.unblock_edge(*e)
                 else:
                     self.sim.block_edge(*e)
+                    self._sync_highlights()
         if ev.type == pg.KEYDOWN:
             ch = ev.unicode.lower() if ev.unicode else ""
             if ev.key == pg.K_ESCAPE:
@@ -281,7 +344,7 @@ class Demo:
                 break
         if screenshot:
             Path(screenshot).parent.mkdir(parents=True, exist_ok=True)
-            pg.image.save(self.screen, screenshot)
+            pg.image.save(self.screen, str(screenshot))
         pg.quit()
 
 

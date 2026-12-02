@@ -43,3 +43,7 @@
   (`requires: blender`) is queued only after 021 is in main, so the bonus never waits on a
   machine that may not exist.
 - **D18 (02.12 18:00)** Loop cadence 2 minutes at the owner's request.
+- **D19 (02.12 18:01)** Fresh results (020) show `reorders = 0` in all 9 runs: the 003 feature has no
+  visible effect. Treated as a methodology risk, not cosmetics → task 030 (p5) to diagnose and fix.
+- **D20 (02.12 18:01)** Pros/Cons and Future Work must cite only numbers present in results
+  (task 031 enforces it with a test) — no stale or invented figures on slides.

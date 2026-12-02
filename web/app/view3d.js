@@ -3,9 +3,17 @@
 
 import * as THREE from "../vendor/three/three.module.min.js";
 import { OrbitControls } from "../vendor/three/OrbitControls.js";
-import { buildCity, KM, PALETTE } from "./city3d.js";
+import { buildCity, setLabelText, KM, PALETTE } from "./city3d.js";
 
 const SKY = "#CFE3F2";
+// Follow camera: behind the truck along its heading, raised, damped per frame.
+const FOLLOW_BACK = 120;
+const FOLLOW_UP = 90;
+const FOLLOW_LERP = 0.08;
+const TARGET_LERP = 0.12;
+const OVERVIEW_TILT = Math.PI / 4;   // 45° bird view
+const OVERVIEW_RADIUS = 780;
+const PATH_HORIZON_MIN = 45;         // minutes of remaining path drawn ahead
 
 function interpolate(frames, t) {
   if (!frames.length) return null;
@@ -45,11 +53,11 @@ export function mount(container) {
   scene.fog = new THREE.Fog(SKY, 1400, 3200);
 
   const camera = new THREE.PerspectiveCamera(50, 1, 1, 5000);
-  camera.position.set(420, 360, 420);
+  camera.position.set(420, 400, 420);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.08;
+  controls.dampingFactor = FOLLOW_LERP;
   controls.maxPolarAngle = Math.PI * 0.47;
   controls.minDistance = 40;
   controls.maxDistance = 2600;
@@ -84,7 +92,18 @@ export function mount(container) {
   let clickHandler = null;
   let followId = null;
   let running = true;
-  let center = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  const occluder = new THREE.Raycaster();
+  const lookTarget = new THREE.Vector3();
+  const pathPoints = [];
+
+  function overviewPosition() {
+    return new THREE.Vector3(
+      center.x,
+      OVERVIEW_RADIUS * Math.sin(OVERVIEW_TILT),
+      center.z + OVERVIEW_RADIUS * Math.cos(OVERVIEW_TILT),
+    );
+  }
 
   function disposeCity() {
     if (!city) return;
@@ -93,7 +112,10 @@ export function mount(container) {
       if (object.geometry) object.geometry.dispose();
       if (object.material) {
         const materials = Array.isArray(object.material) ? object.material : [object.material];
-        for (const material of materials) material.dispose();
+        for (const material of materials) {
+          if (material.map && material.map.dispose) material.map.dispose();
+          material.dispose();
+        }
       }
     });
     city = null;
@@ -120,7 +142,7 @@ export function mount(container) {
     center.set((Math.min(...xs) + Math.max(...xs)) / 2, 0,
                (Math.min(...zs) + Math.max(...zs)) / 2);
     controls.target.copy(center);
-    camera.position.set(center.x + 420, 360, center.z + 420);
+    camera.position.copy(overviewPosition());
 
     followSelect.innerHTML = '<option value="">Follow van…</option>';
     for (const van of timeline.frames[0]?.vans || []) {
@@ -131,6 +153,28 @@ export function mount(container) {
     }
     time = 0;
     setTime(0);
+  }
+
+  function updatePath(truck, vanId, tMinutes) {
+    const line = truck.userData.pathLine;
+    if (!line || !timeline) return;
+    pathPoints.length = 0;
+    const horizon = tMinutes + PATH_HORIZON_MIN;
+    let step = Math.max(1, Math.floor(timeline.frames.length / 120));
+    for (let i = 0; i < timeline.frames.length; i += step) {
+      const frame = timeline.frames[i];
+      if (frame.t < tMinutes - 0.01) continue;
+      if (frame.t > horizon) break;
+      const van = frame.vans.find((item) => item.id === vanId);
+      if (!van) continue;
+      pathPoints.push(van.x * KM, 1.6, van.y * KM);
+    }
+    const attribute = line.geometry.getAttribute("position");
+    const count = Math.min(pathPoints.length / 3, attribute.count);
+    for (let i = 0; i < count * 3; i += 1) attribute.array[i] = pathPoints[i];
+    attribute.needsUpdate = true;
+    line.geometry.setDrawRange(0, count);
+    line.visible = count > 1;
   }
 
   function setTime(minutes) {
@@ -147,12 +191,16 @@ export function mount(container) {
       truck.position.set(van.x * KM, 0, van.y * KM);
       if (previous) {
         const angle = Math.atan2(van.y - previous.y, van.x - previous.x);
-        truck.rotation.y = -angle;
+        if (Number.isFinite(angle) && (van.x !== previous.x || van.y !== previous.y)) {
+          truck.userData.heading = angle;
+          truck.rotation.y = -angle;
+        }
       }
       const cargo = truck.userData.cargo;
       if (cargo) {
         cargo.children.forEach((scooter, index) => { scooter.visible = index < van.load; });
       }
+      updatePath(truck, van.id, time);
     }
 
     const zoneTargets = new Map(timeline.zones.map((zone) => [zone.node, zone.target]));
@@ -161,8 +209,10 @@ export function mount(container) {
       const current = Math.round(frame.zones[String(nodeId)] ?? 0);
       const count = Math.max(0, Math.min(pad.max, current));
       pad.scooters.count = count;
+      const columns = 5;
       for (let i = 0; i < count; i += 1) {
-        dummy.position.set(pad.x - 5 + (i % 5) * 2.2, 1.2 + Math.floor(i / 5) * 1.6, pad.z - 3);
+        dummy.position.set(pad.x - 8 + (i % columns) * 4,
+                          3 + Math.floor(i / columns) * 2.2, pad.z - 4);
         dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix();
         pad.scooters.setMatrixAt(i, dummy.matrix);
@@ -172,6 +222,7 @@ export function mount(container) {
       const color = current > target ? PALETTE.ringSurplus
         : current < target ? PALETTE.ringDeficit : PALETTE.ringBalanced;
       pad.ring.material.color.set(color);
+      if (pad.label) setLabelText(pad.label, `${current}/${Math.round(target)}`);
     }
 
     const blocked = new Set((frame.blocked || []).map(([u, v]) => (u < v ? `${u}-${v}` : `${v}-${u}`)));
@@ -218,25 +269,48 @@ export function mount(container) {
   overviewButton.addEventListener("click", () => {
     followId = null;
     followSelect.value = "";
-    camera.position.set(center.x + 420, 360, center.z + 420);
+    camera.position.copy(overviewPosition());
     controls.target.copy(center);
   });
   followSelect.addEventListener("change", () => {
     followId = followSelect.value === "" ? null : Number(followSelect.value);
   });
 
+  /** Camera spot behind the truck along its heading, lifted over any building. */
+  function followPosition(truck) {
+    const heading = truck.userData.heading || 0;
+    const desired = new THREE.Vector3(
+      truck.position.x - Math.cos(heading) * FOLLOW_BACK,
+      truck.position.y + FOLLOW_UP,
+      truck.position.z - Math.sin(heading) * FOLLOW_BACK,
+    );
+    const origin = truck.position.clone().setY(10);
+    const direction = desired.clone().sub(origin);
+    const distance = direction.length() || 1;
+    occluder.set(origin, direction.normalize());
+    occluder.far = distance;
+    const blockers = city.buildings ? occluder.intersectObject(city.buildings, true) : [];
+    if (blockers.length) {
+      const lift = Math.min(180, blockers[0].distance * 0.9);
+      desired.y += lift;                                  // rise above what blocks the view
+    }
+    return desired;
+  }
+
   function animate() {
     if (!running) return;
     requestAnimationFrame(animate);
-    controls.update();
     if (followId !== null && city) {
       const truck = city.trucks.find((item) => item.userData.vanId === followId);
       if (truck) {
-        const desired = truck.position.clone().add(new THREE.Vector3(0, 55, -95));
-        camera.position.lerp(desired, 0.06);
-        controls.target.lerp(truck.position, 0.1);
+        const desired = followPosition(truck);
+        camera.position.lerp(desired, FOLLOW_LERP);
+        lookTarget.copy(truck.position).setY(truck.position.y + 6);
+        controls.target.lerp(lookTarget, TARGET_LERP);
+        camera.lookAt(controls.target);
       }
     }
+    controls.update();
     renderer.render(scene, camera);
   }
 

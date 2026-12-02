@@ -25,7 +25,7 @@ the tables from `results/summary.md`.
    Backup: screenshot / video if the laptop fails.
 7. **Pros & Cons**
 8. **Future Work**
-9. **Repository link** — GitLab (private until the deadline, then public).
+9. **Repository link** — GitHub (private until the deadline, then public).
 10. **Other teams' work we used** — e.g. "we evaluated on team X's benchmark" or "none".
 
 ---

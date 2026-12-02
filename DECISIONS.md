@@ -177,3 +177,5 @@
 - **D63 (03.12 02:25)** 063c + 065 merged after a live check with real pointer clicks: 2D/3D switch, minimap expand, Solve, Play, Overview; Follow van (select set
   programmatically); x64; 1024x768 and 1440x900; zero window errors; no empty column; label colour = truck colour. Known: after Generate the
   old city stays drawn until Solve (metrics cleared, "Press Solve" shown). Egg visibility: see the report to the team lead.
+- **D64 (03.12 02:30)** Team lead: a GitHub link is accepted instead of GitLab (outline updated). 066 merged (egg visible behind the city, partly under
+  the 2D/3D switch) → 066b: bigger and shaped like the lead's reference smiley, built from geometry.

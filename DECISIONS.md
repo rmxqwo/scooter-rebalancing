@@ -71,3 +71,5 @@
   dropped and the 3D/visual bonus relies on the matplotlib GIF (033) + scene plan (021).
 - **D29 (02.12 18:17)** Official numbers only from Python >= 3.11 (project requirement). 035 (run on 3.9)
   reverted → 035b with a version guard in `done`; cross-version SA drift → 043. All workers told in CHAT.
+- **D30 (02.12 18:19)** PDF pipeline works (037: 12 pages, 55 KB) but the deck is bare (no images, empty
+  title slide) → 044 (p5) design pass. Final PDF = run make_slides + slides_to_pdf after 035b and 044.

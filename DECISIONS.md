@@ -95,3 +95,9 @@
 - **D37 (02.12 18:36)** 042 reverted (new script not in README; strict test from 025b) → 042b. Rule: any task adding
   `scripts/*.py` also adds one README row; 036/049 got README.md in paths + test_readme in done. README overlap between
   tasks is accepted (single-line inserts in one table; union-like conflicts resolved by the orchestrator at merge).
+- **D38 (02.12 18:41)** 043 merged: SA now draws every index from `random()` (stable across CPython versions;
+  randrange/sample changed between 3.9 and 3.11), capped T0 (<= 5% of plan cost), separate calibration RNG.
+  New official SA (seed 0): easy 48.8/37.7, medium 79.1/82.9, hard 99.2/190.0 (min/km) — results/ and every
+  doc citing SA numbers are now stale. Plan: once 044 (deck) and 045 (talk) are merged, queue ONE final
+  consistency task (050): regenerate results on 3.11, update outline / qa_prep / talk_script numbers, rebuild
+  slides.md and presentation.pdf. Greedy and GA numbers are unchanged.

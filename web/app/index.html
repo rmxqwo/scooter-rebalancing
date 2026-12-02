@@ -14,63 +14,58 @@
 
 <main>
   <aside id="sidebar">
-    <section>
+    <section class="card" id="city-card">
       <h2>City</h2>
       <div class="grid2">
-        <label>rows <input id="rows" type="number" value="8" min="3" max="20"></label>
-        <label>cols <input id="cols" type="number" value="8" min="3" max="20"></label>
-        <label>zones <input id="zones" type="number" value="30" min="2" max="399"></label>
-        <label>vans <input id="vans" type="number" value="3" min="1" max="10"></label>
-        <label>scooters <input id="scooters" type="number" value="175" min="10" max="2000"></label>
-        <label>blocks <input id="blocks" type="number" value="1" min="0" max="5"></label>
+        <label>Rows <input id="rows" type="number" value="8" min="3" max="20"></label>
+        <label>Cols <input id="cols" type="number" value="8" min="3" max="20"></label>
+        <label>Zones <input id="zones" type="number" value="30" min="2" max="399"></label>
+        <label>Vans <input id="vans" type="number" value="3" min="1" max="10"></label>
+        <label>Scooters <input id="scooters" type="number" value="175" min="10" max="2000"></label>
+        <label>Blocks <input id="blocks" type="number" value="1" min="0" max="5"></label>
       </div>
-      <label class="range">imbalance <input id="imbalance" type="range" min="0" max="1" step="0.05" value="0.7">
-        <output id="imbalance-value">0.70</output></label>
-      <label class="seed">seed <input id="seed" type="number" value="0">
-        <button id="dice" type="button" title="random seed">🎲</button></label>
-      <div class="row">
-        <button id="generate" type="button">Generate</button>
-        <select id="load-select"><option value="">Load benchmark ▾</option></select>
-      </div>
+      <label class="range">
+        <span class="range-head">Imbalance <output id="imbalance-value">0.70</output></span>
+        <input id="imbalance" type="range" min="0" max="1" step="0.05" value="0.7">
+      </label>
+      <label class="seed">Seed
+        <span class="seed-row">
+          <input id="seed" type="number" value="0">
+          <button id="dice" type="button" class="ghost" title="random seed" aria-label="random seed">🎲</button>
+        </span>
+      </label>
+      <button id="generate" type="button" class="primary">Generate</button>
+      <label>Or load <select id="load-select"><option value="">Load benchmark ▾</option></select></label>
     </section>
 
-    <section>
+    <section class="card" id="algo-card">
       <h2>Algorithm</h2>
-      <div class="row">
-        <select id="algo">
-          <option>Greedy</option><option>SA</option><option>GA</option><option>Hybrid</option>
-        </select>
-        <select id="budget"><option value="fast">fast</option><option value="full">full</option></select>
+      <div class="grid2">
+        <label>Method
+          <select id="algo">
+            <option>Greedy</option><option>SA</option><option>GA</option><option>Hybrid</option>
+          </select>
+        </label>
+        <label>Budget
+          <select id="budget"><option value="fast">fast</option><option value="full">full</option></select>
+        </label>
       </div>
-      <div class="row">
-        <button id="solve" type="button">Solve</button>
-        <button id="compare" type="button">Compare all</button>
-      </div>
+      <button id="solve" type="button" class="primary">Solve</button>
+      <button id="compare" type="button" class="secondary">Compare all</button>
     </section>
 
-    <section>
-      <h2>Playback</h2>
-      <div class="row">
-        <button id="play" type="button">Play</button>
-        <select id="speed"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option><option>32</option><option>64</option></select>
-        <label class="check"><input id="reoptimize" type="checkbox"> reorder</label>
-      </div>
-      <input id="time" type="range" min="0" max="1" step="0.1" value="0">
-      <div class="row spread"><span id="clock">22:00</span><span id="time-text">0.0 / 0.0 min</span></div>
-    </section>
-
-    <section>
+    <section class="card" id="metrics-card">
       <h2>Metrics</h2>
       <dl class="metrics">
-        <div><dt>makespan</dt><dd id="m-makespan">—</dd></div>
-        <div><dt>distance</dt><dd id="m-distance">—</dd></div>
-        <div><dt>replans</dt><dd id="m-replans">—</dd></div>
-        <div><dt>balanced</dt><dd id="m-balanced">—</dd></div>
+        <div class="metric"><dt>Makespan</dt><dd><b id="m-makespan">—</b></dd></div>
+        <div class="metric"><dt>Distance</dt><dd><b id="m-distance">—</b></dd></div>
+        <div class="metric"><dt>Replans</dt><dd><b id="m-replans">—</b></dd></div>
+        <div class="metric"><dt>Balanced</dt><dd><b id="m-balanced">—</b></dd></div>
       </dl>
       <div id="compare-table"></div>
     </section>
 
-    <section>
+    <section class="card" id="log-card">
       <h2>Log</h2>
       <pre id="log">ready</pre>
     </section>
@@ -80,10 +75,32 @@
     <div id="view"></div>
     <div id="minimap" hidden>
       <div id="minimap-view" title="Click: fly main camera here · Shift+click a road: block it"></div>
+      <button id="minimap-expand" type="button" title="Open full 2D map" aria-label="Open full 2D map">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M9.5 2H14v4.5M6.5 14H2V9.5M14 2 9 7M2 14l5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
     </div>
-    <div id="view-toggle">
+    <div id="view-toggle" role="group" aria-label="View">
       <button type="button" data-view="2d" class="active">2D</button>
       <button type="button" data-view="3d">3D</button>
+    </div>
+    <div id="playback" role="group" aria-label="Playback">
+      <button id="play" type="button" aria-live="polite">
+        <svg class="icon-play" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+        <svg class="icon-pause" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>
+        <span class="sr-only" id="play-label">Play</span>
+      </button>
+      <div class="pb-main">
+        <input id="time" type="range" min="0" max="1" step="0.1" value="0" aria-label="Timeline">
+        <div class="pb-info">
+          <span id="clock">22:00</span>
+          <span id="time-text">0.0 / 0.0 min</span>
+          <span id="playback-hint" hidden>Press Solve</span>
+        </div>
+      </div>
+      <label class="pb-speed">Speed
+        <select id="speed"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option><option>32</option><option>64</option></select>
+      </label>
+      <label class="check"><input id="reoptimize" type="checkbox"> Reorder</label>
     </div>
   </section>
 </main>

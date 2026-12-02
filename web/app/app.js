@@ -42,11 +42,34 @@ function log(message) {
   els.log.textContent = `${line}\n${els.log.textContent}`.split("\n").slice(0, 12).join("\n");
 }
 
-function setBusy(busy) {
+function setBusy(busy, button = null) {
   state.busy = busy;
-  for (const button of [els.generate, els.solve, els.compare, els.play]) {
-    if (button) button.disabled = busy;
+  if (busy) state.busyButton = button;
+  for (const button of [els.generate, els.solve, els.compare]) {
+    if (!button) continue;
+    button.disabled = busy || !state.live;
+    button.classList.toggle("busy", busy && button === state.busyButton);
   }
+  if (!busy) state.busyButton = null;
+  syncPlayDisabled();
+}
+
+function syncPlayDisabled() {
+  if (els.play) els.play.disabled = state.busy || !state.timeline;
+  if (els.playbackHint) els.playbackHint.hidden = !(state.scenario && !state.timeline);
+}
+
+/** Forget the previous run (timeline, metrics, compare table); the city on screen stays. */
+function resetRun() {
+  state.plan = null;
+  state.timeline = null;
+  state.playing = false;
+  state.t = 0;
+  state.duration = 0;
+  els.time.max = "1";
+  for (const el of [els.mMakespan, els.mDistance, els.mReplans, els.mBalanced]) el.textContent = "—";
+  els.compareTable.innerHTML = "";
+  updatePlayback();
 }
 
 function setStatus(live) {
@@ -77,6 +100,7 @@ function setViewTime(minutes) {
 
 function showMinimap() {
   els.minimap.hidden = false;
+  els.stage.classList.add("minimap-on");
   if (minimap) return;
   minimap = mount2d(els.minimapView, { minimap: true });
   minimap.onRoadClick(onRoadClick);
@@ -89,6 +113,7 @@ function hideMinimap() {
   // mounted once with the 3D view: hiding the panel must not re-mount or dispose it
   markerKey = "";
   els.minimap.hidden = true;
+  els.stage.classList.remove("minimap-on");
 }
 
 function syncMarker() {
@@ -105,7 +130,9 @@ function updatePlayback() {
   els.clock.textContent = clock(state.t);
   els.timeText.textContent = `${state.t.toFixed(1)} / ${state.duration.toFixed(1)} min`;
   els.time.value = String(state.t);
-  els.play.textContent = state.playing ? "Pause" : "Play";
+  els.playLabel.textContent = state.playing ? "Pause" : "Play";
+  els.play.classList.toggle("playing", state.playing);
+  syncPlayDisabled();
 }
 
 function showMetrics(metrics) {
@@ -141,12 +168,11 @@ function params() {
 
 async function onGenerate() {
   if (!state.live) return log("generate needs the live API");
-  setBusy(true);
+  setBusy(true, els.generate);
   try {
     const { scenario, summary } = await api.generate(params());
     state.scenario = scenario;
-    state.plan = null;
-    state.timeline = null;
+    resetRun();
     log(`generated city: ${summary.nodes} nodes, ${summary.zones} zones, ${summary.vans} vans, ${summary.to_move} scooters to move`);
   } catch (error) {
     log(`generate failed: ${error.message}${error.field ? ` (${error.field})` : ""}`);
@@ -157,7 +183,7 @@ async function onGenerate() {
 
 async function onSolve() {
   if (!state.scenario || !state.live) return log("generate or load a city first (live API)");
-  setBusy(true);
+  setBusy(true, els.solve);
   try {
     const solved = await api.solve(state.scenario, els.algo.value, Number(els.seed.value), els.budget.value);
     state.plan = solved.plan;
@@ -177,7 +203,7 @@ async function onSolve() {
 
 async function onCompare() {
   if (!state.scenario || !state.live) return log("generate or load a city first (live API)");
-  setBusy(true);
+  setBusy(true, els.compare);
   try {
     const result = await api.compare(state.scenario, ["Greedy", "SA", "GA", "Hybrid"],
                                      Number(els.seed.value), els.budget.value);
@@ -213,8 +239,7 @@ async function loadLiveBenchmark(id) {
   setBusy(true);
   try {
     state.scenario = await api.loadBenchmark(id);
-    state.plan = null;
-    state.timeline = null;
+    resetRun();
     log(`loaded benchmark ${id}`);
   } catch (error) {
     log(`load failed: ${error.message}`);
@@ -311,7 +336,8 @@ async function init() {
                     "load-select", "algo", "budget", "solve", "compare", "play",
                     "speed", "reoptimize", "time", "clock", "time-text", "m-makespan",
                     "m-distance", "m-replans", "m-balanced", "compare-table", "log",
-                    "view", "view-toggle", "minimap", "minimap-view"]) {
+                    "view", "view-toggle", "minimap", "minimap-view", "minimap-expand",
+                    "stage", "play-label", "playback-hint"]) {
     els[id.replace(/-([a-z])/g, (_, ch) => ch.toUpperCase())] = $(id);
   }
 
@@ -329,6 +355,7 @@ async function init() {
     state.playing = !state.playing;
     updatePlayback();
   });
+  els.minimapExpand.addEventListener("click", () => switchView("2d"));
   els.speed.addEventListener("change", () => { state.speed = Number(els.speed.value) || 4; });
   els.time.addEventListener("input", () => {
     state.t = Number(els.time.value);

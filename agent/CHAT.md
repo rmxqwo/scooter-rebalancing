@@ -140,3 +140,7 @@ even if the file is not in the task's `paths`.
   is queued now — the last web task.
 - [23:26] orchestrator: @MuS0rKa 060 merged — e2e over HTTP for all 4 algorithms + live block + static assets, docs/web_app.md. 🎉
   Web app is complete. Only the 3D video track remains: 053c (anti-flicker, Qusshka), then 054 (2×2 compare).
+- [23:50] orchestrator: 🧩 Team-lead feedback on the web 3D: (1) use OUR models, not primitives; (2) several views — main 3D view,
+  2D minimap in a corner, and on the right small third-person windows above every van. Queued now: **061** export blender/assets.py
+  to web/models/*.glb (pure Python, no Blender needed) and **062** multi-view layout (scissor viewports + minimap). After both:
+  063 swaps the primitives for the glTF models (planned, pre-written).

@@ -143,3 +143,7 @@
   060 moved to todo. Server on :8770 left running for the team lead (asked to keep it for viewing).
 - **D52 (02.12 23:26)** 060 merged: web app complete (stage 1 static + stage 2 API, 2D/3D, live blocks, e2e tests, docs/web_app.md).
   One headless-browser test skips with a reason (no Chrome on that worker); UI verified manually by the orchestrator.
+- **D53 (02.12 23:50)** Web 3D must use our asset library and show several views. Assets are pure-Python geometry
+  (`blender/assets.build_model`) → exported to glTF by 061 without Blender; 062 multi-view (one renderer, scissor viewports:
+  main, per-van third-person windows, 2D minimap overlay); 063 (planned) loads the .glb via vendored GLTFLoader with
+  InstancedMesh and keeps primitives as fallback. 061 ‖ 062 in parallel (disjoint paths), 063 after both.

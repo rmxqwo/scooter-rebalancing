@@ -69,3 +69,5 @@
   Handled failed files are removed from `failed/` once the NNNb follow-up exists (as with 005).
 - **D28 (02.12 18:12)** No Blender reported yet (deepseek: none). If nobody confirms by 21:00, 032 is
   dropped and the 3D/visual bonus relies on the matplotlib GIF (033) + scene plan (021).
+- **D29 (02.12 18:17)** Official numbers only from Python >= 3.11 (project requirement). 035 (run on 3.9)
+  reverted → 035b with a version guard in `done`; cross-version SA drift → 043. All workers told in CHAT.

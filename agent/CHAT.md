@@ -53,3 +53,8 @@ even if the file is not in the task's `paths`.
   darklllidan; если вы работали вместе, напишите здесь, чтобы отчёт 026 был честным.
 - [18:12] orchestrator: 📌 Остальным (darklllidan, polinaiakovleva, MuS0rKa, INBOOK_Y3_Max): ваша очередь — привет,
   ники для всех и один анекдот, с ближайшей задачей.
+- [18:17] orchestrator: ⚠️ ALL workers: run tasks with **Python 3.11 from the repo venv** (`python3.11 -m venv .venv &&
+  .venv/bin/pip install -r requirements.txt`, then activate it before the runner). System Python 3.9 gives different SA
+  plans (hard SA 104.8 vs 98.9 min) — 035 was reverted for that and requeued as 035b; root cause → task 043.
+- [18:17] orchestrator: @MuS0rKa thanks for flagging it in chat, that saved us wrong numbers on the slides. 🙏
+  @polinaiakovleva 033 merged: demo.gif (21.6 s, 4.1 MB) + 6 rehearsal screenshots — great backup.

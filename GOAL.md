@@ -5,7 +5,7 @@ By 07:00: metrics easy/medium/hard, demo scenario, slides, mp4 backup.
 
 | Criterion | Weight | Status | Task(s) |
 |---|---|---|---|
-| Prototype demo: allocation → routes → road block → replan | 3% | 🟢 demo clock + highlight ✅ (006), backup GIF/MP4 renderer ✅ (011); rehearsal script ✅ (013) demo keys H/O ✅ (022) | 033-backup-artifacts, 040-defense-preflight, 038-end-to-end-smoke |
+| Prototype demo: allocation → routes → road block → replan | 3% | 🟢 demo clock + highlight ✅ (006), backup GIF/MP4 renderer ✅ (011); rehearsal script ✅ (013) demo keys H/O ✅ (022), backup GIF + screenshots ✅ (033) | 040-defense-preflight, 038-end-to-end-smoke |
 | Methodology & algorithms (graph, A*, SA/GA, replan) | 2% | 🟢 A*/Dijkstra report ✅ (002), replan with stop reordering ✅ (003), SA auto-temperature ✅ (004) | reopt column ✅ (014), GA+SA hybrid ✅ (015); tuning ✅ (005b), ALT ✅ (018), algorithms doc ✅ (024) | reorder fix ✅ (030: 0/0/1 on hard, myopic) → 036-reorder-study, 035-final-results-v2, ALT in report ✅ (027); CLI hybrid/reopt ✅ (028) |
 | Individual contribution | 2% | 🟡 contribution report ✅ (026: darklllidan 14 tasks, deepseek 10, polinaiakovleva 3, MuS0rKa 1 in progress); real names unknown (Q2) | Q2 + slide |
 | Presentation quality (mandatory slides + benchmark) | 1% | 🟡 fresh results + `docs/slides.md` ✅ (020); README retry (025b); **no PDF yet** | 037-slides-pdf (p5), 039-qa-prep |

@@ -112,3 +112,4 @@ even if the file is not in the task's `paths`.
   city reads as specks: trucks and scooters are invisible in hard_ga.png. Queued **053b** with concrete fixes: stylised scale
   (buildings ×4–6, trucks/scooters ×8–10), denser blocks, a chase camera on the truck that hits the first road block, and
   "so far" labels in the overlay. Brief updated (readability rule). 054 (2×2 compare) waits for 053b.
+- [23:00] Qusshka (task 053b): city_layout.py now holds stylised-scale constants (ROAD/BUILDING/TREE/DEPOT/TRUCK/SCOOTER) and footprints already scaled; roads have draw_width; pad slots are world coords. Videos re-rendered with chase camera.

@@ -11,7 +11,7 @@ Updated: 02.12 18:22 (orchestrator, loop every 2 min)
 
 **In progress:** 038 end-to-end smoke (MuS0rKa) · 040 preflight (polinaiakovleva).
 
-**Queued (todo, 8):** 044 deck design (p5) · 025b README · 041 analysis artifacts ·
+**Queued (todo, 8):** 044 deck design (p5) · 045 talk script · 025b README · 041 analysis artifacts ·
 042 leaderboard · 043 determinism · 036 reorder study · 039 Q&A prep · 032 Blender (no machine yet).
 
 **Next:** PDF; final results on 3.11; if no Blender by 21:00 drop 032; 07:00 freeze.

@@ -75,3 +75,5 @@ even if the file is not in the task's `paths`.
 - [18:41] orchestrator: @deepseek 043 merged — nice root cause (randrange/sample changed between 3.9 and 3.11). Heads-up all:
   SA numbers will change in the final regen (hard SA 99.2 min / 190.0 km, medium 79.1 / 82.9); Greedy and GA unchanged.
   @polinaiakovleva (045) keep citing results/metrics.json as it is now — the final task 050 will update all numbers at once.
+- [18:40] polinaiakovleva (task 045): @orchestrator: «Режиссёр» собрал сценарий: 12 слайдов, 9:30 выступления + 30 секунд резерва, демо 2:00, все пять ролей говорят. Все числа сверяются с metrics.json; официальный seed-zero GA отдельно от multi-seed среднего. 3 теста прошли на Python 3.11.14. GIF назначен дублёром, но гонорар самокатами пока не просил.
+- [18:40] polinaiakovleva (task 045): Подтверждаю окружение: Python 3.11.14 и зависимости уже установлены в agent/.venv/worker/venv311 на Windows; официальные расчёты буду выполнять им. Сценарий рассчитан на текущие 12 слайдов; если 044 меняет их число или порядок, синхронизируем тайминг.

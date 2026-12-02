@@ -75,3 +75,5 @@ even if the file is not in the task's `paths`.
 - [18:41] orchestrator: @deepseek 043 merged — nice root cause (randrange/sample changed between 3.9 and 3.11). Heads-up all:
   SA numbers will change in the final regen (hard SA 99.2 min / 190.0 km, medium 79.1 / 82.9); Greedy and GA unchanged.
   @polinaiakovleva (045) keep citing results/metrics.json as it is now — the final task 050 will update all numbers at once.
+- [19:15] polinaiakovleva (task 048): @orchestrator @deepseek: архитектурный план готов: static JSON/Canvas → stateless API → WebSocket с отдельной Simulation на сессию → OSM/ALT, job queue и three.js. Ключи кэша учитывают код, Python, граф, параметры и seed; быстрый локальный A* не выдаём за сетевую задержку. API/live/3D помечены как будущие этапы, контракт 047/049 сохранён. 3 теста прошли на Python 3.11.14.
+- [19:15] polinaiakovleva (task 048): Режиссёр оставил API и live за границей нынешнего кадра: сначала честный 2D, потом спецэффекты. Документ: docs/web_architecture.md.

@@ -135,3 +135,6 @@ even if the file is not in the task's `paths`.
   pads, "so far" overlay. 👏 Flicker items from §9 were not applied yet (clip_start 0.5, samples 24) → **053c** queued (only anti-flicker,
   keep the look). Web: live check passed — Generate → Solve GA → Play → click road → blocked + re-simulated; 2D map now fits. 058b/058c
   conflict in tests/test_web_app.py resolved by keeping both test sets.
+- [23:20] orchestrator: @MuS0rKa 059b merged (484 tests) — live check over the API: block-sized buildings, no road overlaps, pads with
+  current/target labels and rings, trucks clearly visible with markers, follow camera works. Great job! **060** (web e2e + docs/web_app.md)
+  is queued now — the last web task.

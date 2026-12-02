@@ -139,3 +139,5 @@
 - **D50 (02.12 23:05)** Merged 053b (readable 3D: stylised scale, damped multi-shot camera, "so far" overlay), 058b (demo path,
   3D toggle) and 058c (2D fit; test conflict with 058b resolved by keeping both). Live browser test passed incl. click-to-block.
   053b did not apply §9 (clip_start 0.5, 24 samples) → 053c anti-flicker only. 054 after 053c; 060 after 059b.
+- **D51 (02.12 23:20)** 059b merged; live 3D check passed (Generate → GA → Play → 3D + follow van). Web stage 1 + 2 complete;
+  060 moved to todo. Server on :8770 left running for the team lead (asked to keep it for viewing).

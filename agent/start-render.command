@@ -3,6 +3,12 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 
+if [ -f agent.env ]; then
+  set -a
+  . ./agent.env
+  set +a
+fi
+
 NAME="${1:-$(whoami)-render}"
 python3 runner.py --check
 if ! ls /Applications/Blender.app/Contents/MacOS/Blender >/dev/null 2>&1 && ! command -v blender >/dev/null 2>&1; then

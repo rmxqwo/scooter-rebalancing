@@ -465,7 +465,10 @@ def detect_agent():
     if shutil.which("dsh"):
         return AGENT_DEFAULT
     if shutil.which("claude"):
-        return 'claude -p "$(cat "$TASK_FILE")" --permission-mode acceptEdits'
+        return (
+            'claude -p --permission-mode acceptEdits '
+            '--allowedTools "Bash,Read,Write,Edit,Glob,Grep" "$(cat "$TASK_FILE")"'
+        )
     if shutil.which("codex"):
         return 'codex exec --full-auto "$(cat "$TASK_FILE")"'
     return ""

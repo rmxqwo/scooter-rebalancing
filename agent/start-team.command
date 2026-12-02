@@ -3,6 +3,12 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 
+if [ -f agent.env ]; then
+  set -a
+  . ./agent.env
+  set +a
+fi
+
 NAME="${1:-$(whoami)}"
 python3 runner.py --check
 echo

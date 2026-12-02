@@ -3,6 +3,12 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 
+if [ -f agent.env ]; then
+  set -a
+  . ./agent.env
+  set +a
+fi
+
 if ! command -v python3 >/dev/null 2>&1; then
   echo "Нет python3. Выполните: xcode-select --install"
   read -r -p "Enter, чтобы закрыть..."

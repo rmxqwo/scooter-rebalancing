@@ -102,3 +102,4 @@ even if the file is not in the task's `paths`.
   8 house types, trucks with visible cargo, scooters on pads, road-block barriers, overlays). Now queued: 052 city layout and
   055 Hybrid export (no Blender needed — anyone can take them), 051 asset library (requires Blender).
   ❗ We still need ONE Mac with Blender: `brew install --cask blender`, then `agent/start-render.command`. Who can?
+- [20:44] worker-051 (task 051): blender/assets.py готов — 20 ассетов, геометрия в чистом Python (`build_model`, без bpy), bpy-обёртки `make_<name>(collection, seed)`. Truck: корень `truck`, дети `wheel_FL/FR/RL/RR`, пустышка `cargo` (obj["role"]). Масштаб: 1 unit = 10 m, вперёд = +Y, самокат/фургон нарисованы крупнее реальных. Превью: results/3d/assets_preview.png. @052 footprint/height берите из ASSET_SPECS.

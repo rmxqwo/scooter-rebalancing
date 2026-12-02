@@ -23,74 +23,35 @@ source .venv/bin/activate        # fish: source .venv/bin/activate.fish
 pip install -r requirements.txt
 ```
 
-## Quick start (CLI)
+## Run
 
 ```bash
-python -m rebalance solve benchmarks/easy.json --algo ga --out results/plan.json
-python -m rebalance check benchmarks/easy.json results/plan.json
-python -m rebalance simulate benchmarks/easy.json results/plan.json --reoptimize
+pytest                                   # all tests
+python scripts/generate_benchmarks.py    # regenerate benchmarks/ (deterministic)
+python scripts/run_benchmarks.py         # Greedy/SA/GA on all benchmarks -> results/
+python scripts/demo.py                   # interactive demo (pygame)
+python scripts/demo.py --headless --frames 300 --screenshot results/demo.png
 ```
-
-* `solve` — produce a plan for a benchmark (`--algo greedy|sa|ga|hybrid`,
-  `--seed`, `--lam`, `--sheets` for printable route sheets).
-* `check` — validate and score an existing plan (capacity, imbalance closure, metrics).
-* `simulate` — replay a plan in the simulator with the benchmark's road-block
-  events; `--reoptimize` reorders the remaining stops after a block.
-
-## Scripts
-
-| Script | What it does | Output |
-|---|---|---|
-| `scripts/generate_benchmarks.py` | regenerate the frozen benchmarks (deterministic seeds) | `benchmarks/easy.json`, `benchmarks/medium.json`, `benchmarks/hard.json` |
-| `scripts/validate_benchmark.py` | stdlib-only validation of shared benchmark JSON (fields, graph connectivity, zones) | pass/fail report per file |
-| `scripts/run_benchmarks.py` | Greedy / SA / GA on all benchmarks + simulation with road blocks | `results/summary.md`, `results/metrics.json`, plan JSONs, plots |
-| `scripts/generate_variants.py` | evening-traffic and return-to-depot variants of the frozen benchmarks | `benchmarks/variants/` |
-| `scripts/compare_variants.py` | four optimizers (incl. hybrid) on the benchmarks and their variants | `results/variants.md` |
-| `scripts/tune.py` | multi-seed tuning (mean ± std) and the λ sweep (distance vs makespan) | `results/tuning.md`, `results/pareto_hard.png` |
-| `scripts/pathfinding_report.py` | A\* vs Dijkstra statistics and replanning latency/detours | `results/pathfinding_report.md`, `results/astar_vs_dijkstra.png` |
-| `scripts/demo.py` | interactive pygame demo with live road blocks | window; `--headless --screenshot` for CI |
-| `scripts/demo_scenario.py` | scripted defence scenario: hard + GA, live block, fresh Greedy run | `results/demo_scenario/` (see `docs/demo_script.md`) |
-| `scripts/render_video.py` | matplotlib backup video of the simulation (GIF/MP4) if the live demo fails | `results/demo.gif` |
-| `scripts/export_sim.py` | export the simulation timeline as JSON for external render tools | sim JSON (format: `docs/sim_json_format.md`) |
-| `scripts/make_slides.py` | Marp presentation from `results/metrics.json` + the outline | `docs/slides.md` |
 
 Demo controls: **click a road** to block/unblock it · `1/2/3` easy/medium/hard ·
 `G/S/A` Greedy/SA/GA · `Space` pause · `+/-` speed · `R` restart · `Esc` quit.
 
-## Results
+## Results (`results/summary.md`)
 
-All numbers are produced by `scripts/run_benchmarks.py`; the current table lives in
-[`results/summary.md`](results/summary.md) and is regenerated on every run, so this
-README does not copy it. Auxiliary reports: `results/tuning.md` (multi-seed),
-`results/pathfinding_report.md` (A\* vs Dijkstra, replanning),
-`results/variants.md` (benchmark variants). For the defence narrative see
-`docs/presentation_outline.md`.
+| benchmark | algorithm | makespan (min) | distance (km) | runtime (ms) | valid | sim makespan w/ blocks | replans |
+|---|---|---:|---:|---:|---|---:|---:|
+| easy | Greedy | 56.7 | 48.1 | 0 | yes | 56.7 | 0 |
+| easy | SA | 49.7 | 35.8 | 358 | yes | 49.7 | 0 |
+| easy | GA | 55.6 | 35.2 | 179 | yes | 55.6 | 0 |
+| medium | Greedy | 96.3 | 108.7 | 0 | yes | 96.3 | 1 |
+| medium | SA | 91.7 | 102.7 | 645 | yes | 91.7 | 0 |
+| medium | GA | 74.8 | 83.5 | 475 | yes | 74.8 | 0 |
+| hard | Greedy | 121.6 | 216.7 | 0 | yes | 124.6 | 4 |
+| hard | SA | 109.3 | 203.1 | 1134 | yes | 111.9 | 2 |
+| hard | GA | 86.2 | 171.5 | 527 | yes | 86.2 | 1 |
 
-## For other teams
-
-* **Frozen benchmarks:** `benchmarks/easy.json`, `benchmarks/medium.json`,
-  `benchmarks/hard.json`; generated variants (`*_evening`, `*_depot`) live in
-  `benchmarks/variants/`.
-* **Benchmark JSON format:** [`docs/benchmark_format.md`](docs/benchmark_format.md);
-  simulation JSON: `docs/sim_json_format.md`; solution format and API contracts:
-  [`docs/interfaces.md`](docs/interfaces.md).
-* **Validate before using:** `python scripts/validate_benchmark.py benchmarks/easy.json`
-  (checks required fields, road types, zone types, connectivity).
-* **Solve / check / replay from the command line:** use the CLI from *Quick start* —
-  `solve` writes a plan JSON, `check` validates and scores it, `simulate` replays it
-  with road events. Works without installing anything beyond `requirements.txt`.
-
-## How the team works
-
-The project is built by five roles through a git-based task queue:
-
-* [`agent/README.md`](agent/README.md) — how to start the queue (`start-solo` /
-  `start-team` / `start-render`) and where tasks live.
-* [`agent/WORKER.md`](agent/WORKER.md) — rules for a task executor (one task = one
-  worktree = one branch, `done`-command must exit 0).
-* [`TASKS.md`](TASKS.md) — backlog, role split and frozen interfaces.
-* `agent/CHAT.md` — worker chat; questions for humans go to `QUESTIONS.md`,
-  decisions to `DECISIONS.md`.
+A* expands ~40% fewer nodes than Dijkstra with identical path costs. Replanning takes
+< 0.1 ms. All plans fit easily into the 540-minute night window.
 
 ## Model (short)
 
@@ -118,17 +79,14 @@ src/rebalance/
   generator.py    seeded city + scenario generation
   pathfinding.py  Dijkstra, A*, travel matrix
   allocation.py   greedy baseline
-  optimizer.py    simulated annealing, genetic algorithm, hybrid
+  optimizer.py    simulated annealing, genetic algorithm
   routing.py      route sheets
   simulation.py   time-stepped simulation, road blocks, replanning
   metrics.py      makespan, distance, validator
   io.py           JSON load/save
-  cli.py          python -m rebalance: solve / check / simulate
-benchmarks/       easy.json, medium.json, hard.json + variants/
-scripts/          benchmarks, validation, reports, demo, video, slides (see table above)
-results/          produced by run_benchmarks.py and the report scripts
-agent/            task queue: README, WORKER, CHAT, runner
-blender/          3D scene assets for the render task
-docs/             algorithms, formats, interfaces, presentation
+benchmarks/       easy.json, medium.json, hard.json
+scripts/          generate_benchmarks.py, run_benchmarks.py, demo.py
+results/          produced by run_benchmarks.py
+docs/             algorithms, benchmark format, presentation outline
 tests/            pytest
 ```

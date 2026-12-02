@@ -1,0 +1,65 @@
+{
+  "gif": {
+    "frames": 355,
+    "duration_ms": 21630,
+    "manual_block_at_min": 29.5,
+    "balanced": true,
+    "replans": 2
+  },
+  "simulation": {
+    "frames": 174,
+    "makespan_min": 86.2349,
+    "replans": 1,
+    "balanced": true
+  },
+  "files": {
+    "results/demo.gif": {
+      "bytes": 4091233
+    },
+    "results/sim.json": {
+      "bytes": 281813
+    },
+    "results/demo_scenario/step1_start.png": {
+      "bytes": 90905,
+      "pixels": [
+        1280,
+        820
+      ]
+    },
+    "results/demo_scenario/step2_before_block.png": {
+      "bytes": 91897,
+      "pixels": [
+        1280,
+        820
+      ]
+    },
+    "results/demo_scenario/step3_blocked.png": {
+      "bytes": 96223,
+      "pixels": [
+        1280,
+        820
+      ]
+    },
+    "results/demo_scenario/step4_after_replan.png": {
+      "bytes": 102440,
+      "pixels": [
+        1280,
+        820
+      ]
+    },
+    "results/demo_scenario/step5_greedy.png": {
+      "bytes": 90050,
+      "pixels": [
+        1280,
+        820
+      ]
+    },
+    "results/demo_scenario/step6_finished.png": {
+      "bytes": 95947,
+      "pixels": [
+        1280,
+        820
+      ]
+    }
+  }
+}

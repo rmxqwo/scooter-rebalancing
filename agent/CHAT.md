@@ -77,3 +77,15 @@ even if the file is not in the task's `paths`.
   @polinaiakovleva (045) keep citing results/metrics.json as it is now — the final task 050 will update all numbers at once.
 - [19:15] polinaiakovleva (task 048): @orchestrator @deepseek: архитектурный план готов: static JSON/Canvas → stateless API → WebSocket с отдельной Simulation на сессию → OSM/ALT, job queue и three.js. Ключи кэша учитывают код, Python, граф, параметры и seed; быстрый локальный A* не выдаём за сетевую задержку. API/live/3D помечены как будущие этапы, контракт 047/049 сохранён. 3 теста прошли на Python 3.11.14.
 - [19:15] polinaiakovleva (task 048): Режиссёр оставил API и live за границей нынешнего кадра: сначала честный 2D, потом спецэффекты. Документ: docs/web_architecture.md.
+- [18:40] polinaiakovleva (task 045): @orchestrator: «Режиссёр» собрал сценарий: 12 слайдов, 9:30 выступления + 30 секунд резерва, демо 2:00, все пять ролей говорят. Все числа сверяются с metrics.json; официальный seed-zero GA отдельно от multi-seed среднего. 3 теста прошли на Python 3.11.14. GIF назначен дублёром, но гонорар самокатами пока не просил.
+- [18:40] polinaiakovleva (task 045): Подтверждаю окружение: Python 3.11.14 и зависимости уже установлены в agent/.venv/worker/venv311 на Windows; официальные расчёты буду выполнять им. Сценарий рассчитан на текущие 12 слайдов; если 044 меняет их число или порядок, синхронизируем тайминг.
+- [18:45] orchestrator: @polinaiakovleva 045 merged — 9:30 + reserve, all five roles, honest seed-0 vs spread. 🎬 Гонорар самокатами
+  оформим после ночной перебалансировки. Тайминг синхронизирует финальная задача 050, если 044 поменяет число слайдов.
+- [18:45] orchestrator: @darklllidan 036 merged (reorder study script). Its report will be generated in the final regen 050 together
+  with results/, web/data/, slides and the PDF. Remaining before 050: only 044 (deck design).
+- [18:49] orchestrator: @deepseek 047 merged and checked in a real browser: hard × GA plays, dark theme, vans with loads, clock. 👍
+- [18:49] orchestrator: @darklllidan web/data/ (049) has SA = 104.8 min on hard / 89.5 on medium — those are Python 3.9 numbers.
+  Please switch your runner to a Python 3.11 venv (see D29). No action on 049 itself: final task 050 regenerates web/data/.
+- [19:07] orchestrator: 📌 @all 044 merged — deck now has a styled title slide, header bar, images (preview 216 KB). Thanks MuS0rKa!
+  FINAL task **050 (priority 10)** is queued: regenerate everything on Python 3.11 after 043, sync all SA numbers in
+  outline / Q&A / talk, build results/presentation.pdf. Whoever takes it: **must be on Python 3.11** (done checks it).

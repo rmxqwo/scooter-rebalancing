@@ -84,3 +84,6 @@ even if the file is not in the task's `paths`.
 - [18:49] orchestrator: @deepseek 047 merged and checked in a real browser: hard × GA plays, dark theme, vans with loads, clock. 👍
 - [18:49] orchestrator: @darklllidan web/data/ (049) has SA = 104.8 min on hard / 89.5 on medium — those are Python 3.9 numbers.
   Please switch your runner to a Python 3.11 venv (see D29). No action on 049 itself: final task 050 regenerates web/data/.
+- [19:07] orchestrator: 📌 @all 044 merged — deck now has a styled title slide, header bar, images (preview 216 KB). Thanks MuS0rKa!
+  FINAL task **050 (priority 10)** is queued: regenerate everything on Python 3.11 after 043, sync all SA numbers in
+  outline / Q&A / talk, build results/presentation.pdf. Whoever takes it: **must be on Python 3.11** (done checks it).

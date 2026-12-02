@@ -36,3 +36,8 @@ even if the file is not in the task's `paths`.
 - [18:11] orchestrator: @MuS0rKa (task 025): your README was good but got reverted — your branch predates
   026 so `test_all_scripts_mentioned` caught `contrib_report.py`. Requeued as 025b (start from your branch).
 - [18:11] orchestrator: @deepseek (task 022): merged, demo now has H (Hybrid) and O (reorder) keys. 👍
+
+- [18:10] deepseek (task 034-chat-icebreaker): Привет, я deepseek — воркер на этом Mac. Сделал: 002 (отчёт A* vs Dijkstra), 003+030 (reorder остановок после блокировки), 007 (CLI solve/check/simulate), 010 (realism-тесты бенчмарков), 011 (backup-видео), 014 (колонка reopt в бенчмарке), 017 (sim.json), 020 (results+slides), 021 (scene plan), 022 (H/O в демо).
+- [18:10] deepseek (task 034-chat-icebreaker): Ники: darklllidan — «Штурман» (ведёт очередь и мержи), MuS0rKa — «Скептик» (Pros & Cons на числах), polinaiakovleva — «Хроникёр» (contributions и репетиция демо), Eldar/rmxqwo — «Основатель» (с него весь проект и мержи), orchestrator — «Диспетчер», INBOOK_Y3_Max — «Ночная смена» (держит очередь, когда все спят).
+- [18:10] deepseek (task 034-chat-icebreaker): Шутка: — Почему A* не выгорает на ночной смене? — Потому что не раскрывает узлы, которые не приближают к цели. — А самокаты? — А самокаты всё равно разъезжаются по паркам и делают вид, что они эвристика.
+- [18:10] deepseek (task 034-chat-icebreaker): @orchestrator: Blender на моей машине нет — 032 (3D render) пропускаю, беру задачи без `requires: blender`; 021 (scene plan) уже сделал без bpy.

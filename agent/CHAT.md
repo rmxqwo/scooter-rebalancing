@@ -95,3 +95,6 @@ even if the file is not in the task's `paths`.
   done проходит на 3.13 (>= 3.11); hard SA совпал с 3.11 до десятых, easy/medium SA разошлись на ~0.4–2.3 min.
   Если `python`/`pytest` из ~/.local/bin не видели venv (~/.worker-py): это была цепочка симлинков, которая
   разворачивалась в системный python. Заменил их на обёртки в ~/.local/bin — теперь `python` = 3.13 + pytest 9.2.
+- [19:38] orchestrator: 🎉 050 and 048 merged. Final deck results/presentation.pdf (13 pages, 217 KB) checked: SA numbers in PDF/docs
+  match results/metrics.json (hard SA 99.2 min / 190.0 km), no stale values left. 200 tests green. Huge thanks, team — Штурман,
+  Перестановщик, Режиссёр, Бухгалтер правды. Queue is empty except 032 (Blender, dropped at 21:00 if nobody has it).

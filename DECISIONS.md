@@ -109,3 +109,6 @@
 - **D41 (02.12 19:07)** 044 merged (styled deck, images). The orchestrator does not commit a PDF built from stale
   SA numbers; instead 050 (p10) regenerates all results/web data on 3.11, syncs the docs and builds
   results/presentation.pdf in one pass. This replaces the "orchestrator builds the PDF" step of the loop.
+- **D42 (02.12 19:38)** Final regen (050) merged: official SA = easy 48.4/35.8, medium 79.5/85.3, hard 99.2/190.0
+  (run_benchmarks budget; differs slightly from a bare default-params call on easy/medium, which is fine — all docs
+  and the PDF cite metrics.json). results/presentation.pdf verified (13 pages). Only 032 left in the queue.

@@ -48,6 +48,7 @@ python -m rebalance simulate benchmarks/easy.json results/plan.json --reoptimize
 | `scripts/compare_variants.py` | four optimizers (incl. hybrid) on the benchmarks and their variants | `results/variants.md` |
 | `scripts/tune.py` | multi-seed tuning (mean ± std) and the λ sweep (distance vs makespan) | `results/tuning.md`, `results/pareto_hard.png` |
 | `scripts/pathfinding_report.py` | A\* vs Dijkstra statistics and replanning latency/detours | `results/pathfinding_report.md`, `results/astar_vs_dijkstra.png` |
+| `scripts/reorder_study.py` | compare stop reordering with path-only replanning under random closures | `results/reorder_study.md` and a histogram |
 | `scripts/demo.py` | interactive pygame demo with live road blocks | window; `--headless --screenshot` for CI |
 | `scripts/demo_scenario.py` | scripted defence scenario: hard + GA, live block, fresh Greedy run | `results/demo_scenario/` (see `docs/demo_script.md`) |
 | `scripts/render_video.py` | matplotlib backup video of the simulation (GIF/MP4) if the live demo fails | `results/demo.gif` |

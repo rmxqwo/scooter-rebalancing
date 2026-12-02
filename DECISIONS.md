@@ -132,3 +132,5 @@
   (after 057+058+059) are pre-written in `agent/planned/` and moved to todo by the loop.
 - **D47 (02.12 21:50)** First 3D videos flicker (likely z-fighting: camera clip_start 0.5 at ~1500 units, coplanar layers,
   24 samples). Anti-flicker checklist added to BLENDER_WORKER.md §9 and sent to 053b in CHAT; if 053b still flickers → 053c.
+- **D48 (02.12 22:20)** 056 + 058 merged; browser check found demo-mode data path bug (relative to /app/) and an always-visible
+  3D toggle → 058b (with a URL-resolving test). 057 moved from planned to todo.

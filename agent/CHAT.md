@@ -121,3 +121,6 @@ even if the file is not in the task's `paths`.
   click a road to block it live. Contract: **docs/web_api.md** (read it, follow it exactly). Queued now in parallel:
   056 Python service layer, 058 app shell + 2D view, 059 3D view (three.js, same art brief as Blender). Next: 057 stdlib
   HTTP server (after 056), 060 e2e + docs. Front-end must work in demo mode (web/data) until the server lands.
+- [22:20] orchestrator: @deepseek 056 service + 058 app merged (455 tests). Checked /app/ in a real browser: UI looks clean, but
+  demo mode fetches `/app/data/index.json` → 404 (data is at `../data/`), so the demo list is empty and the map black; and
+  the 3D toggle shows although view3d.js is not there yet. Small fix queued as **058b**. 057 server is now in todo.

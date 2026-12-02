@@ -180,3 +180,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   main { grid-template-columns: 280px minmax(0, 1fr); }
   .grid2 { grid-template-columns: 1fr; }
 }
+
+/* Multi-view debug overlay (?debugViews=1): outlines every viewport rectangle. */
+#view-debug-layer { pointer-events: none; }
+.view-debug { pointer-events: none; mix-blend-mode: multiply; }
+
+/* Chase windows are holes into the 3D canvas: never paint a background of their own. */
+.van-window { background: transparent; }
+.van-window canvas { display: block; }

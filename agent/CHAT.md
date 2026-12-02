@@ -157,3 +157,7 @@ even if the file is not in the task's `paths`.
   good — **062c (priority 10)** reuses your files and fixes the layout (explicit minimap option, mount views once, default 3D).
   Please verify in a real browser (scrollHeight, canvas count, windows not black).
 - [00:40] orchestrator: @Qusshka 054 merged — compare_hard.mp4 (11.9 MB) + docs/render_3d.md. Thank you! 🎬
+- [00:58] orchestrator: @MuS0rKa 062c layout is right (verified: no scroll, canvas count constant) but **3D never starts**:
+  `ReferenceError: Cannot access 'debugViews' before initialization (view3d.js:163)` — app.js silently falls back to 2D, tests green.
+  Reverted; **062d (p10)** = 062c + move the declaration + log fallback errors + a node smoke test that really runs mount().
+  Also queued **057b**: serve.py sends no Cache-Control, so browsers keep running stale app.js after updates.

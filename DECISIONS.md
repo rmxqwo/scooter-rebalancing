@@ -155,3 +155,7 @@
   metrics.json has no Hybrid). 062b merged but reverted after a browser check (layout regression: minimap auto-detect full-size,
   3D canvas pushed below, toggle re-mounts WebGL). Retry 062c (p10) reuses 062b's files. Lesson: static tests do not catch
   layout; every web task now requires a real-browser check in its report.
+- **D57 (03.12 00:58)** 062c merged then reverted: view3d.mount() throws a TDZ ReferenceError (debugViews used before its const),
+  app.js hides it by falling back to 2D. Second failure of the multi-view fix; not split further because the remaining defect is
+  one line — 062d reuses 062c and must add an executing smoke test + visible error logging. 057b: Cache-Control in serve.py
+  (stale ES modules observed). 063 stays planned until 062d is verified in the browser by the orchestrator.

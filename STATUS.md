@@ -1,6 +1,6 @@
 # STATUS
 
-Updated: 03.12 00:40 (orchestrator, loop every 20 min)
+Updated: 03.12 00:58 (orchestrator, loop every 20 min)
 
 **Done:** 50 tasks merged, `pytest` 522 passed, 1 skipped. Final deck `results/presentation.pdf` (13 pages, 217 KB) with
 official Python 3.11 numbers — hard: Greedy 121.6/216.7, SA 99.2/190.0, GA 86.2/171.5 (min/km).
@@ -14,4 +14,4 @@ laptop (`python scripts/preflight.py`, `docs/demo_script.md`, `docs/talk_script.
 
 **Web app track (D46): ✅ complete** — `python scripts/serve.py --open`; docs `docs/web_app.md`; e2e tests green.
 
-**Web 3D upgrade (D53):** glTF models ✅ 061 · multi-view ✅ 062 (layout ok, chase windows black) · 062b reverted (layout regression) → **062c (p10)** · 063 use models (planned).
+**Web 3D upgrade (D53):** glTF ✅ 061 · multi-view ✅ 062 (chase windows black) · 062b/062c reverted (layout / TDZ crash) → **062d (p10)** + 057b cache headers · 063 planned.

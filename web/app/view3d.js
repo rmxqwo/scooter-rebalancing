@@ -4,6 +4,7 @@
 import * as THREE from "../vendor/three/three.module.min.js";
 import { OrbitControls } from "../vendor/three/OrbitControls.js";
 import { buildCity, setLabelText, setCargoLoad, updatePadScooters, flushPadScooters, KM, PALETTE } from "./city3d.js";
+import { makeEgg, placeEgg } from "./egg3d.js";
 import { loadModels } from "./models3d.js";
 
 const SKY = "#CFE3F2";
@@ -76,12 +77,21 @@ export function dampingAlpha(dt, tau = DAMPING_TAU) {
 }
 
 /**
+ * Damping time constant for a target moving at `speed` units/s: steady-state lag of an
+ * exponential follower is speed * tau, so tau shrinks to keep that lag within half of `back`.
+ */
+export function chaseTau(speed, back = CHASE_BACK) {
+  if (!(speed > 0)) return DAMPING_TAU;
+  return Math.min(DAMPING_TAU, 0.5 * back / speed);
+}
+
+/**
  * Move `current` (Vector3-like with copy/lerp/distanceTo) toward `target` for a frame of `dt`
  * seconds; snaps when farther than `snapDistance`. Returns true when it snapped.
  */
-export function dampedStep(current, target, dt, snapDistance = SNAP_FACTOR * CHASE_BACK) {
+export function dampedStep(current, target, dt, snapDistance = SNAP_FACTOR * CHASE_BACK, tau = DAMPING_TAU) {
   if (current.distanceTo(target) > snapDistance) { current.copy(target); return true; }
-  current.lerp(target, dampingAlpha(dt));
+  current.lerp(target, dampingAlpha(dt, tau));
   return false;
 }
 
@@ -123,7 +133,7 @@ function createNoGlRenderer() {
   return {
     domElement: document.createElement("canvas"),
     shadowMap: {},
-    setPixelRatio: noop, setClearColor: noop, setSize: noop, setViewport: record("setViewport"),
+    setPixelRatio: noop, setClearColor: record("setClearColor"), setSize: noop, setViewport: record("setViewport"),
     setScissor: record("setScissor"), setScissorTest: record("setScissorTest"),
     render: record("render"), clear: record("clear"), dispose: noop,
     getSize: (target) => target.set(800, 600),
@@ -225,8 +235,8 @@ export function mount(container) {
   let lowFps = false;
   let fpsAverage = 60;
   let lastFrameTs = 0;
-  let frameCount = 0;
-  let columnDirty = true;              // gaps between windows need one repaint
+  let followLast = null;               // follow target position on the previous frame (speed-aware damping)
+  let pixelRatio = 0;
   let frameDt = 1 / 60;                // s since the previous animation frame
   let windowDt = 1 / 60;               // s since the chase windows were last updated
   let library = null;                  // glTF model library; null = primitive fallback
@@ -286,7 +296,6 @@ export function mount(container) {
     const height = container.clientHeight || 600;
     const count = Math.min(WINDOWS_PER_PAGE, vanIds.length);
     layout = { width, height, column: null };
-    columnDirty = true;
     if (!count) { pager.style.display = "none"; return; }
     const pagerHeight = vanIds.length > WINDOWS_PER_PAGE ? 26 : 0;
     const room = height - 24 - pagerHeight - (count - 1) * WINDOW_GAP;
@@ -323,7 +332,7 @@ export function mount(container) {
   pageNext.addEventListener("click", () => setPage(page + 1));
 
   function vanColor(id) {
-    return PALETTE.vanColors[id % PALETTE.vanColors.length];
+    return PALETTE.vanColors[id % PALETTE.vanColors.length];   // same array as trucks, paths, markers
   }
 
   function buildWindows() {
@@ -387,6 +396,7 @@ export function mount(container) {
 
   function followVan(id) {
     followId = id;
+    followLast = null;
     fly = null;
     followSelect.value = String(id);
   }
@@ -428,6 +438,10 @@ export function mount(container) {
     const zs = timeline.nodes.map((node) => node.y * KM);
     center.set((Math.min(...xs) + Math.max(...xs)) / 2, 0,
                (Math.min(...zs) + Math.max(...zs)) / 2);
+    const egg = placeEgg(makeEgg(), { minX: Math.min(...xs), maxX: Math.max(...xs),
+                                       minZ: Math.min(...zs), maxZ: Math.max(...zs) });
+    city.root.add(egg);                 // decoration only: not a road mesh, so never picked
+    city.egg = egg;
     controls.target.copy(center);
     camera.position.copy(overviewPosition());
 
@@ -554,6 +568,7 @@ export function mount(container) {
   });
   followSelect.addEventListener("change", () => {
     followId = followSelect.value === "" ? null : Number(followSelect.value);
+    followLast = null;
     fly = null;
   });
 
@@ -597,9 +612,11 @@ export function mount(container) {
       entry.look = ahead;
       entry.snap = false;
     } else {
-      if (dampedStep(entry.camera.position, desired, dt)) entry.look.copy(ahead);
-      else entry.look.lerp(ahead, dampingAlpha(dt));
+      const tau = chaseTau(entry.lastTruck ? truck.position.distanceTo(entry.lastTruck) / Math.max(dt, 1e-3) : 0);
+      if (dampedStep(entry.camera.position, desired, dt, SNAP_FACTOR * CHASE_BACK, tau)) entry.look.copy(ahead);
+      else entry.look.lerp(ahead, dampingAlpha(dt, tau));
     }
+    entry.lastTruck = (entry.lastTruck || new THREE.Vector3()).copy(truck.position);
     if (rect && rect.w > 0 && rect.h > 0) {
       const aspect = rect.w / rect.h;
       if (Math.abs(entry.camera.aspect - aspect) > 1e-3) {
@@ -618,37 +635,29 @@ export function mount(container) {
       frameDt = Math.min(1, dt / 1000);
       windowDt += frameDt;
       fpsAverage += (1000 / dt - fpsAverage) * 0.05;
-      const was = lowFps;
       if (!lowFps && fpsAverage < FPS_LOW) lowFps = true;
       else if (lowFps && fpsAverage > FPS_OK) lowFps = false;
-      if (was !== lowFps) columnDirty = true;
     }
     lastFrameTs = timestamp;
   }
 
   function renderViews() {
     const { width, height, column: col } = layout;
-    // Low fps: windows refresh every 2nd frame. On the other frames the column is left alone:
-    // the canvas keeps the previous images (preserveDrawingBuffer) and the main view is scissored away from it.
-    const skipSmall = lowFps && frameCount % 2 === 1 && !columnDirty;
-    const mainWidth = lowFps && col ? Math.max(1, col.left) : width;
+    // Low fps: cheaper pixels (ratio 1), never fewer windows: the main view always spans the full width
+    // and every window is drawn on top each frame, so there is no stale or empty column.
+    const wanted = lowFps ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    if (wanted !== pixelRatio) { pixelRatio = wanted; renderer.setPixelRatio(wanted); }
     renderer.setScissorTest(true);
     renderer.setViewport(0, 0, width, height);
-    renderer.setScissor(0, 0, mainWidth, height);
+    renderer.setScissor(0, 0, width, height);
     renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
     if (!col) { renderer.setScissorTest(false); return; }
-    if (skipSmall) { renderer.setScissorTest(false); return; }
-    if (columnDirty) {
-      columnDirty = false;
-      if (lowFps) {                        // repaint the gaps once; windows are redrawn right below
-        renderer.setScissor(mainWidth, 0, width - mainWidth, height);
-        renderer.clear();
-      }
-    }
+    const labels = [...city.pads.values()].map((pad) => pad.label).filter(Boolean);
+    for (const label of labels) label.visible = false;     // pad labels would cover the truck in a small window
     debugBoxes.length = 0;
     const elapsed = windowDt;
-    windowDt = 0;                          // accumulates again until the windows are drawn next
+    windowDt = 0;
     for (const id of vanIds) {
       const entry = windows.get(id);
       const chase = chaseCameras.get(id);
@@ -662,6 +671,7 @@ export function mount(container) {
       renderer.render(scene, chase.camera);
       debugBoxes.push({ id, view });
     }
+    for (const label of labels) label.visible = true;
     renderer.setScissorTest(false);
     paintDebugBoxes();
   }
@@ -680,8 +690,7 @@ export function mount(container) {
       node.textContent = text;
       debugLayer.appendChild(node);
     };
-    mark(0, 0, (lowFps && layout.column) ? layout.column.left : width, height, "#0af",
-         `main ${(lowFps && layout.column) ? layout.column.left : width}x${height}`);
+    mark(0, 0, width, height, "#0af", `main ${width}x${height}`);
     for (const box of debugBoxes) {
       mark(box.view.x, height - box.view.y - box.view.h, box.view.w, box.view.h, "#f0a",
            `van ${box.id} ${box.view.w}x${box.view.h}`);
@@ -692,14 +701,16 @@ export function mount(container) {
     if (!running) return;
     requestAnimationFrame(animate);
     trackFps(timestamp);
-    frameCount += 1;
     if (followId !== null && city) {
       const truck = city.trucks.find((item) => item.userData.vanId === followId);
       if (truck) {
         const desired = followPosition(truck);
-        dampedStep(camera.position, desired, frameDt, 3 * FOLLOW_BACK);
+        const speed = followLast ? truck.position.distanceTo(followLast) / Math.max(frameDt, 1e-3) : 0;
+        const tau = chaseTau(speed, FOLLOW_BACK);
+        followLast = (followLast || new THREE.Vector3()).copy(truck.position);
+        dampedStep(camera.position, desired, frameDt, 3 * FOLLOW_BACK, tau);
         lookTarget.copy(truck.position).setY(truck.position.y + 6);
-        controls.target.lerp(lookTarget, dampingAlpha(frameDt, DAMPING_TAU / 2));
+        controls.target.lerp(lookTarget, dampingAlpha(frameDt, tau / 2));
         camera.lookAt(controls.target);
       }
     } else if (fly) {

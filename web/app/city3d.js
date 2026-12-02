@@ -32,7 +32,7 @@ export const PALETTE = {
   depot: "#2F3440",
   depotStripe: "#F2C14E",
   truckCabs: ["#F7F7F7"],
-  vanColors: ["#E63946", "#1D3557", "#2A9D8F", "#F4A261", "#6A4C93", "#457B9D"],
+  vanColors: ["#e63946", "#1d3557", "#2a9d8f", "#f4a261", "#6a4c93", "#457b9d"],   // = view2d VAN_COLORS
   scooterDeck: "#20242B",
   scooterAccent: "#2ECC71",
   ringSurplus: "#2ECC71",
@@ -64,6 +64,12 @@ const MAX_CARGO = 10;
 const PAD_COLS = 5;
 const PAD_SPACING = [2.8, 6.4];
 const PAD_HALF = [7.6, 9.6];
+const PAD_GROW = 1.7;                  // pads read from the overview (stay inside PAD_RADIUS = 22)
+const HOUSE_GROW = 2.2;                // filler houses / trees were far smaller than in 062
+const TREE_GROW = 1.6;
+const TRUCK_MIN_LENGTH = 30;           // world units: ~25+ px in the 1280x720 overview
+const TRUCK_MODEL_LENGTH = 1.33;       // truck.glb length before scale
+const TRUCK_PRIMITIVE_LENGTH = 21;
 const FILLER_HOUSES = ["cottage", "two_storey", "row_houses"];
 const FILLER_TREES = ["tree_pine", "tree_round"];
 
@@ -582,7 +588,7 @@ export function buildCity(timeline, { seed = 0, library = null } = {}) {
       ring.material = ring.material.clone();
       ring.material.userData.shared = false;
       Object.assign(ring.material, POLYGON_OFFSET);
-      ring.scale.set(PAD_HALF[0] / 0.9, 1, PAD_HALF[1] / 0.9);
+      ring.scale.set(PAD_HALF[0] * PAD_GROW / 0.9, 1, PAD_HALF[1] * PAD_GROW / 0.9);
       ring.position.set(x, GROUND_LEVELS.pad + 0.1, z);
       ring.castShadow = false;
       ring.renderOrder = 0;
@@ -695,7 +701,7 @@ export function buildCity(timeline, { seed = 0, library = null } = {}) {
     const houseScale = library.scale("building");
     addInstanced(root, library, fillers.map((item) => {
       const name = FILLER_HOUSES[Math.floor(item.pick * FILLER_HOUSES.length)];
-      const factor = houseScale * (0.7 + (item.size - 5) / 6 * 0.5);   // 0.7 .. 1.2 x the Blender scale
+      const factor = houseScale * HOUSE_GROW * (0.7 + (item.size - 5) / 6 * 0.5);
       dummy.position.set(item.x, 0, item.z);
       dummy.scale.setScalar(factor);
       dummy.rotation.set(0, item.turn, 0);
@@ -706,7 +712,7 @@ export function buildCity(timeline, { seed = 0, library = null } = {}) {
     addInstanced(root, library, trees.map((item) => {
       const name = FILLER_TREES[Math.floor(item.pick * FILLER_TREES.length)];
       dummy.position.set(item.x, 0, item.z);
-      dummy.scale.setScalar(treeScale * (0.8 + (item.scale - 0.7) / 0.8 * 0.5));
+      dummy.scale.setScalar(treeScale * TREE_GROW * (0.8 + (item.scale - 0.7) / 0.8 * 0.5));
       dummy.rotation.set(0, item.turn, 0);
       dummy.updateMatrix();
       return { name, matrix: dummy.matrix.clone() };
@@ -735,22 +741,21 @@ export function buildCity(timeline, { seed = 0, library = null } = {}) {
     root.add(treeCrowns);
   }
 
-  const depotNode = timeline.depot ? nodes.get(timeline.depot) : null;
-  if (depotNode) {
+  // the timeline has no depot key: the vans start there, so frame 0 tells where it is
+  const startVans = timeline.frames[0]?.vans || [];
+  if (startVans.length) {
     const depot = makeDepot(library);
-    depot.position.set(depotNode.x * KM, GROUND_LEVELS.pad + 0.4, depotNode.y * KM);
+    depot.position.set(startVans[0].x * KM, GROUND_LEVELS.pad + 0.4, startVans[0].y * KM);
     root.add(depot);
   }
 
-  // trucks: ~1/3 of a residential block, bright colour, ground marker, path line
-  const depotFootprint = blockFootprint(
-    depotNode ? depotNode.x * KM : 0, depotNode ? depotNode.y * KM : 0, strips);
+  // trucks: at least 1/3 of the median residential edge (and 30 units), bright colour, ground marker, path line
+  const truckLength = Math.max(TRUCK_MIN_LENGTH, medianEdgeLength(timeline.edges, nodes, "residential") / 3);
   const truckScale = library
-    ? Math.min(library.scale("truck"), Math.max(10, depotFootprint / 1.5))   // model is ~1.3 long
-    : Math.min(2.4, Math.max(1.6, depotFootprint / 12));
+    ? truckLength / (library.bounds("truck").getSize(new THREE.Vector3()).z || TRUCK_MODEL_LENGTH)
+    : truckLength / TRUCK_PRIMITIVE_LENGTH;
   const trucks = (timeline.frames[0]?.vans || []).map((van) => {
-    const colors = library && library.vanColors.length ? library.vanColors : PALETTE.vanColors;
-    const color = colors[van.id % colors.length];
+    const color = PALETTE.vanColors[van.id % PALETTE.vanColors.length];
     const truck = makeTruck(color, library);
     truck.scale.setScalar(truckScale);
     truck.position.set(van.x * KM, 0, van.y * KM);
@@ -765,6 +770,17 @@ export function buildCity(timeline, { seed = 0, library = null } = {}) {
 
   return { root, roadMeshes, barriers, laneMarks, pads, trucks, buildings, strips, roadBoxes, stripByEdge,
            scooterPool, library };
+}
+
+/** Median world length of the edges of one category (all edges when none match); 0 when there are none. */
+export function medianEdgeLength(edges, nodes, category) {
+  const lengths = (list) => list.map((edge) => {
+    const u = nodes.get(edge.u), v = nodes.get(edge.v);
+    return u && v ? Math.hypot(u.x - v.x, u.y - v.y) * KM : null;
+  }).filter((value) => value !== null).sort((x, y) => x - y);
+  let values = lengths(edges.filter((edge) => edge.category === category));
+  if (!values.length) values = lengths(edges);
+  return values.length ? values[Math.floor(values.length / 2)] : 0;
 }
 
 /** One InstancedMesh group per model name; `items` = [{name, matrix}] (instanced, merged per material). */

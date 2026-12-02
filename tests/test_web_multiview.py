@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-APP = Path(__file__).resolve().parents[1] / "web" / "app"
+ROOT = Path(__file__).resolve().parents[1]
+APP = ROOT / "web" / "app"
 
 
 def _read(name: str) -> str:
@@ -235,7 +236,8 @@ def test_view3d_degrades_when_fps_is_low():
     js = _read("view3d.js")
 
     assert "FPS_LOW = 40" in js
-    assert "frameCount % 2" in js
+    assert "setPixelRatio(wanted)" in js        # cheaper pixels, never fewer windows
+    assert "frameCount" not in js
 
 
 def test_index_and_app_wire_a_minimap_that_mounts_view2d():
@@ -324,20 +326,20 @@ def test_strip_overlay_is_gone_and_chase_clip_planes_precede_projection():
     assert "color:#1b2230" in js
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
-def test_low_fps_skipped_frames_leave_the_column_alone(tmp_path):
-    script = tmp_path / "lowfps.mjs"
-    script.write_text(
-        """
+PRELUDE = """
 import { pathToFileURL } from "node:url";
+import { readFileSync } from "node:fs";
 const mk = (tag) => ({
   tagName: tag, style: {}, children: [], dataset: {}, className: "", classList: { add() {}, remove() {} },
+  handlers: {}, value: "", title: "",
   appendChild(c) { this.children.push(c); return c; }, append(...c) { this.children.push(...c); },
-  removeChild() {}, remove() {}, setAttribute() {}, addEventListener() {}, removeEventListener() {},
+  removeChild() {}, remove() {}, setAttribute() {},
+  addEventListener(name, fn) { (this.handlers[name] ||= []).push(fn); }, removeEventListener() {},
   getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600, right: 800, bottom: 600 }),
   setPointerCapture() {}, releasePointerCapture() {},
   clientWidth: 800, clientHeight: 600, innerHTML: "", textContent: "",
 });
+const walk = (n, out = []) => { out.push(n); for (const c of n.children) walk(c, out); return out; };
 const log = [];
 let frame = null;
 globalThis.__TEST_NO_GL__ = true;
@@ -347,49 +349,107 @@ globalThis.document = { createElement: (tag) => { const n = mk(tag); n.getContex
 globalThis.window = { devicePixelRatio: 1, addEventListener() {}, removeEventListener() {} };
 globalThis.requestAnimationFrame = (cb) => { frame = cb; return 1; };
 globalThis.cancelAnimationFrame = () => {};
-const mod = await import(pathToFileURL(process.argv[2]).href);
-const api = mod.mount(mk("div"));
-const nodes = [{ id: 0, x: 0, y: 0 }, { id: 1, x: 1, y: 0 }, { id: 2, x: 1, y: 1 }];
-const vans = [0, 1, 2].map((id) => ({ id, x: 0.1 * id, y: 0, load: 0, heading: 0 }));
-api.load({
-  meta: { seed: 1 }, nodes, edges: [[0, 1], [1, 2]], zones: [{ id: 0, node: 2 }],
-  frames: [{ t: 0, vans, zones: [], scooters: [] }, { t: 1, vans, zones: [], scooters: [] }],
-});
-api.resize();
-
 let ts = 0;
-const tick = (dt) => { ts += dt; const cb = frame; frame = null; cb(ts); };
-for (let i = 0; i < 120; i += 1) tick(100);          // ~10 fps: drops under FPS_LOW
-if (api.getFps() >= 40) { console.error("fps not low", api.getFps()); process.exit(1); }
+const tick = (dt = 16) => { ts += dt; const cb = frame; frame = null; cb(ts); };
+const fire = (el, name) => { for (const fn of el.handlers[name] || []) fn({ clientX: 1, clientY: 1 }); };
+const mod = await import(pathToFileURL(process.argv[2]).href);
+const root = mk("div");
+const api = mod.mount(root);
+const timeline = JSON.parse(readFileSync(process.argv[3], "utf8"));
+api.load(timeline);
+api.resize();
+"""
 
+
+def _run_node(tmp_path, body):
+    script = tmp_path / "case.mjs"
+    script.write_text(PRELUDE + body, encoding="utf-8")
+    data = ROOT / "web" / "data" / "easy_ga.json"
+    result = subprocess.run(["node", str(script), str(APP / "view3d.js"), str(data)],
+                            capture_output=True, text=True, timeout=120)
+    assert result.returncode == 0, result.stderr
+    return result.stdout.strip().splitlines()[-1]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_follow_van_window_click_and_overview_do_not_throw(tmp_path):
+    out = _run_node(tmp_path, """
+const all = walk(root);
+const select = all.find((n) => n.tagName === "select");
+const overview = all.find((n) => n.tagName === "button" && n.textContent === "Overview");
+const windows = all.filter((n) => n.className === "van-window");
+if (!select || !overview || windows.length < 2) throw new Error("ui missing");
+api.setTime(5);
+for (let i = 0; i < 3; i += 1) tick();
+select.value = String(timeline.frames[0].vans[0].id);
+fire(select, "change");
+for (let i = 0; i < 10; i += 1) { api.setTime(5 + i); tick(); }
+fire(windows[1], "click");
+for (let i = 0; i < 5; i += 1) tick();
+fire(overview, "click");
+for (let i = 0; i < 5; i += 1) tick();
+select.value = "";
+fire(select, "change");
+tick();
+api.dispose();
+console.log("OK");
+""")
+    assert out == "OK"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_low_fps_always_draws_full_width_main_view_and_every_window(tmp_path):
+    out = _run_node(tmp_path, """
+const nVans = timeline.frames[0].vans.length;
+for (let i = 0; i < 120; i += 1) tick(100);          // ~10 fps: drops under FPS_LOW
+if (api.getFps() >= 40) throw new Error("fps not low " + api.getFps());
 const frames = [];
 for (let i = 0; i < 6; i += 1) {
   log.length = 0;
   tick(100);
-  const scissors = log.filter((c) => c.name === "setScissor").map((c) => c.args);
   frames.push({
+    scissors: log.filter((c) => c.name === "setScissor").map((c) => c.args),
     clears: log.filter((c) => c.name === "clear").length,
     renders: log.filter((c) => c.name === "render").length,
-    scissors,
   });
 }
 api.dispose();
-console.log(JSON.stringify(frames));
-""",
-        encoding="utf-8",
-    )
-    result = subprocess.run(
-        ["node", str(script), str(APP / "view3d.js")], capture_output=True, text=True, timeout=60
-    )
-    assert result.returncode == 0, result.stderr
-    frames = __import__("json").loads(result.stdout.strip().splitlines()[-1])
+console.log(JSON.stringify({ frames, nVans }));
+""")
+    data = __import__("json").loads(out)
+    expected = 1 + min(data["nVans"], 3)
+    assert data["nVans"] >= 2
+    for f in data["frames"]:
+        assert f["scissors"][0][0] == 0 and f["scissors"][0][2] == 800    # full-width main view
+        assert f["renders"] == expected                                    # main + every window, every frame
+        assert f["clears"] == 0                                            # no column clear
 
-    full, skipped = [f for f in frames if f["renders"] > 1], [f for f in frames if f["renders"] == 1]
-    assert full and skipped, frames
-    for f in skipped:
-        # only the main view is drawn, scissored left of the column, and nothing is cleared
-        assert f["clears"] == 0
-        assert len(f["scissors"]) == 1 and f["scissors"][0][0] == 0 and f["scissors"][0][2] < 800
-    for f in full:
-        assert f["clears"] == 0                      # gaps are cleared on resize/mode change only
-        assert f["renders"] == 1 + 3                  # main + every window
+
+def test_low_fps_has_no_column_painting_left():
+    js = _read("view3d.js")
+    for gone in ("skipSmall", "columnDirty", "COLUMN_BG", "mainWidth"):
+        assert gone not in js
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_window_label_colour_equals_truck_and_view2d_colour(tmp_path):
+    import re
+    view2d = _read("view2d.js")
+    expected = re.search(r"VAN_COLORS = \[(.*?)\]", view2d).group(1)
+    expected = [c.strip().strip('"').lower() for c in expected.split(",")]
+    out = _run_node(tmp_path, """
+const all = walk(root);
+const windows = all.filter((n) => n.className === "van-window");
+const labels = windows.map((w) => w.style.cssText.match(/border:2px solid (#[0-9a-f]{6})/i)[1].toLowerCase());
+const city = await import(pathToFileURL(process.argv[2]).href.replace("view3d.js", "city3d.js"));
+const built = city.buildCity(timeline, { seed: 1, library: null });
+const trucks = built.trucks.map((t) => [t.userData.vanId, t.userData.color.toLowerCase()]);
+console.log(JSON.stringify({ labels, trucks, palette: city.PALETTE.vanColors }));
+api.dispose();
+""")
+    data = __import__("json").loads(out)
+    assert [c.lower() for c in data["palette"]] == expected
+    ids = [t[0] for t in data["trucks"]]
+    for index, (vid, color) in enumerate(data["trucks"]):
+        assert color == expected[vid % len(expected)]
+        assert data["labels"][ids.index(vid)] == color

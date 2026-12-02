@@ -10,13 +10,13 @@ from pathlib import Path
 from .allocation import greedy_allocate
 from .io import load_benchmark, routes_from_json, routes_to_json, save_json
 from .metrics import evaluate, validate
-from .optimizer import genetic_algorithm, simulated_annealing
+from .optimizer import genetic_algorithm, hybrid, simulated_annealing
 from .pathfinding import scenario_matrix
 from .routing import format_route_sheet, route_sheets
 from .scenario import Routes
 from .simulation import Simulation
 
-OPTIMIZERS = {"sa": simulated_annealing, "ga": genetic_algorithm}
+OPTIMIZERS = {"sa": simulated_annealing, "ga": genetic_algorithm, "hybrid": hybrid}
 
 
 def _load_plan(path: Path) -> Routes:
@@ -43,8 +43,12 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     solve = commands.add_parser("solve", help="produce a plan for a benchmark")
     solve.add_argument("benchmark", type=Path)
-    solve.add_argument("--algo", choices=("greedy", "sa", "ga"), default="greedy")
+    solve.add_argument("--algo", choices=("greedy", *OPTIMIZERS), default="greedy")
     solve.add_argument("--seed", type=int, default=0)
+    solve.add_argument("--lam", type=float, default=0.5,
+                       help="weight of makespan in the SA, GA, and hybrid objective")
+    solve.add_argument("--generations", type=int, default=100, help="hybrid GA generations")
+    solve.add_argument("--sa-iterations", type=int, default=20000, help="hybrid SA iterations")
     solve.add_argument("--out", type=Path)
     solve.add_argument("--sheets", action="store_true")
     for command, help_text in (
@@ -54,6 +58,9 @@ def main(argv: list[str] | None = None) -> int:
         subcommand = commands.add_parser(command, help=help_text)
         subcommand.add_argument("benchmark", type=Path)
         subcommand.add_argument("plan", type=Path)
+        if command == "simulate":
+            subcommand.add_argument("--reoptimize", action="store_true",
+                                    help="reorder remaining stops after a road block")
     args = parser.parse_args(argv)
 
     try:
@@ -63,7 +70,10 @@ def main(argv: list[str] | None = None) -> int:
             if args.algo == "greedy":
                 routes = greedy_allocate(scenario, matrix)
             else:
-                routes = OPTIMIZERS[args.algo](scenario, matrix, seed=args.seed).routes
+                params = {"seed": args.seed, "lam": args.lam}
+                if args.algo == "hybrid":
+                    params.update(generations=args.generations, sa_iterations=args.sa_iterations)
+                routes = OPTIMIZERS[args.algo](scenario, matrix, **params).routes
         else:
             routes = _load_plan(args.plan)
 
@@ -72,9 +82,14 @@ def main(argv: list[str] | None = None) -> int:
             if not valid:
                 _print_validation(valid, errors)
                 return 1
-            result = Simulation(scenario, routes).run()
-            print(f"makespan_min={result.makespan_min:.2f} replans={len(result.replans)} "
-                  f"balanced={result.balanced}")
+            sim = Simulation(scenario, routes, reoptimize=args.reoptimize)
+            result = sim.run()
+            summary = (f"makespan_min={result.makespan_min:.2f} replans={len(result.replans)} "
+                       f"balanced={result.balanced}")
+            if args.reoptimize:
+                reorders = sum("reordered" in line for line in sim.log)
+                summary += f" reorders={reorders}"
+            print(summary)
             return 0 if result.all_done and result.balanced else 1
 
         _print_validation(valid, errors)

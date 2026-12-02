@@ -48,6 +48,152 @@ def test_view3d_exposes_view_interface_plus_minimap_hooks():
     assert "getCameraInfo" in match.group(1) and "flyTo" in match.group(1)
 
 
+def test_chase_viewport_uses_css_pixels_and_bottom_origin():
+    js = _read("view3d.js")
+
+    assert "export function chaseViewport" in js
+    # three.js multiplies viewport/scissor by the pixel ratio itself: device pixels must not leak in
+    assert "canvas.height" not in js and "drawingBufferHeight" not in js
+    assert "canvasHeight - rect.y - height" in js
+
+
+def test_chase_cameras_update_their_projection_per_window():
+    js = _read("view3d.js")
+
+    assert "entry.camera.updateProjectionMatrix()" in js
+    assert "entry.camera.aspect = aspect" in js
+    assert "chaseViewport(width, height, entry.rect)" in js
+    # a building in front of the chase camera lifts it instead of showing a dark wall
+    assert "occluder.intersectObject(city.buildings, true)" in js
+
+
+def test_minimap_mode_fits_the_panel_and_hides_the_labels():
+    js = _read("view2d.js")
+
+    assert "export function isMinimapContainer" in js
+    assert "MINIMAP_PADDING" in js and "MINIMAP_DOT" in js
+    assert "if (width !== fittedSize.width || height !== fittedSize.height)" in js
+    assert "if (meta && !minimap)" in js, "the minimap must not draw current/target labels"
+    assert "if (minimap) return;" in js, "the minimap must not zoom"
+
+
+def test_chase_pose_puts_the_truck_in_the_middle_of_its_window(tmp_path):
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+
+    script = tmp_path / "pose.mjs"
+    script.write_text("""
+const THREE = await import(process.env.THREE);
+const { chasePose } = await import(process.env.VIEW3D);
+
+function frame(heading) {
+  const truck = new THREE.Vector3(300, 0, 420);
+  const pose = chasePose(truck, heading);
+  // the window is 164x92 CSS px: aspect must follow the rect, not 16/9 blindly
+  const camera = new THREE.PerspectiveCamera(55, 164 / 92, 1, 5000);
+  camera.position.set(pose.position.x, pose.position.y, pose.position.z);
+  camera.lookAt(new THREE.Vector3(pose.look.x, pose.look.y, pose.look.z));
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld(true);          // project() needs the world matrices
+  const projected = truck.clone().setY(6).project(camera);
+  const back = { x: pose.position.x - truck.x, z: pose.position.z - truck.z };
+  const headingDir = { x: Math.cos(heading), z: Math.sin(heading) };
+  return {
+    ndc: { x: projected.x, y: projected.y, z: projected.z },
+    // negative: the camera is behind the truck along its heading
+    behind: back.x * headingDir.x + back.z * headingDir.z,
+    above: pose.position.y,
+    lookAhead: pose.look.x - truck.x !== 0 || pose.look.z - truck.z !== 0,
+  };
+}
+
+process.stdout.write(JSON.stringify({
+  east: frame(0),
+  north: frame(Math.PI / 2),
+  southWest: frame(-2.4),
+}));
+""", encoding="utf-8")
+
+    import os
+    env = dict(os.environ, THREE=str(APP.parent / "vendor" / "three" / "three.module.min.js"),
+               VIEW3D=str(APP / "view3d.js"))
+    run = subprocess.run([node, str(script)], capture_output=True, text=True, timeout=120, env=env)
+    assert run.returncode == 0, run.stderr
+    data = __import__("json").loads(run.stdout)
+
+    for name in ("east", "north", "southWest"):
+        view = data[name]
+        # the truck is inside the frustum of its own window (that is the whole bug)
+        assert abs(view["ndc"]["x"]) <= 1 and abs(view["ndc"]["y"]) <= 1, (name, view["ndc"])
+        assert -1 <= view["ndc"]["z"] <= 1, (name, view["ndc"])
+        # and the camera is behind it along the heading, above the ground, looking ahead
+        assert view["behind"] < 0, (name, view["behind"])
+        assert view["above"] > 20
+        assert view["lookAhead"] is True
+
+
+def test_debug_views_flag_outlines_the_viewports():
+    js = _read("view3d.js")
+    css = _read("app.css")
+
+    assert "export function debugViewsEnabled" in js
+    assert 'debugViews === "1"' in js or '"1"' in js
+    assert "debugviews" in js.lower()
+    assert ".view-debug" in css
+
+
+def test_multiview_math_on_node(tmp_path):
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+
+    script = tmp_path / "check.mjs"
+    script.write_text("""
+const view3d = await import(process.env.VIEW3D);
+const view2d = await import(process.env.VIEW2D);
+
+// a window 164x92 at CSS y=12 in a 744x719 canvas -> three.js y from the bottom
+const rect = view3d.chaseViewport(744, 719, { x: 570, y: 12, w: 164, h: 92 });
+// second window lower down
+const second = view3d.chaseViewport(744, 719, { x: 570, y: 112, w: 164, h: 92 });
+// never outside the canvas
+const clamped = view3d.chaseViewport(744, 719, { x: 700, y: 700, w: 164, h: 92 });
+
+const nodes = [{ id: 0, x: 0, y: 0 }, { id: 1, x: 1, y: 1 }];
+const panel = view2d.fitTransform(nodes, 190, 140, 6);
+
+process.stdout.write(JSON.stringify({
+  rect, second, clamped,
+  debug: view3d.debugViewsEnabled("?debugViews=1"),
+  debugOff: view3d.debugViewsEnabled(""),
+  panelScale: panel.scale,
+  // the fitted city fills the panel: 1 km maps to (140 - 2*6) px at most
+  panelSpanPx: panel.scale * 1,
+  panelFitsHeight: panel.oy - (1) * panel.scale,
+}));
+""", encoding="utf-8")
+
+    import os
+    env = dict(os.environ, VIEW3D=str(APP / "view3d.js"), VIEW2D=str(APP / "view2d.js"))
+    run = subprocess.run([node, str(script)], capture_output=True, text=True, timeout=120, env=env)
+    assert run.returncode == 0, run.stderr
+    data = __import__("json").loads(run.stdout)
+
+    # bottom-left origin: y = canvasHeight - top - height
+    assert data["rect"] == {"x": 570, "y": 719 - 12 - 92, "w": 164, "h": 92}
+    assert data["second"]["y"] == 719 - 112 - 92
+    # clamped inside the canvas
+    assert 0 <= data["clamped"]["x"] <= 744 - data["clamped"]["w"]
+    assert 0 <= data["clamped"]["y"] <= 719 - data["clamped"]["h"]
+
+    assert data["debug"] is True and data["debugOff"] is False
+
+    # the minimap fit uses the whole panel height (padding 6 on both sides)
+    assert abs(data["panelSpanPx"] - 128) < 1e-6
+    assert abs(data["panelFitsHeight"] - 6) < 1e-6
+
+
 def test_view3d_degrades_when_fps_is_low():
     js = _read("view3d.js")
 

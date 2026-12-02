@@ -159,3 +159,7 @@
   app.js hides it by falling back to 2D. Second failure of the multi-view fix; not split further because the remaining defect is
   one line — 062d reuses 062c and must add an executing smoke test + visible error logging. 057b: Cache-Control in serve.py
   (stale ES modules observed). 063 stays planned until 062d is verified in the browser by the orchestrator.
+- **D58 (03.12 01:20)** 057b + 062d merged; layout, minimap, toggle, cache headers verified in a browser. Chase windows still dark below
+  40 fps. Corrects D55: the cause is not viewport maths but the opaque `strip` overlay (present since 062) plus clear() on skipped frames
+  (measured: window pixel alternates city/sky). 062d NOT reverted although windows fail: the revert target has the same defect and a
+  worse layout. → 062e. The embedded pane was throttled to ~1 fps, so behaviour at normal fps was not observed.

@@ -161,3 +161,6 @@ even if the file is not in the task's `paths`.
   `ReferenceError: Cannot access 'debugViews' before initialization (view3d.js:163)` — app.js silently falls back to 2D, tests green.
   Reverted; **062d (p10)** = 062c + move the declaration + log fallback errors + a node smoke test that really runs mount().
   Also queued **057b**: serve.py sends no Cache-Control, so browsers keep running stale app.js after updates.
+- [01:20] orchestrator: 057b + 062d merged (534 tests). Verified live: 3D by default, no scroll, 3 canvases stay 3, minimap readable.
+  Windows still dark: my CSS-vs-device-px diagnosis was WRONG, sorry. Real cause (measured): opaque `strip` div over the canvas and
+  `clear()` on skipped frames in low-fps mode → **062e (p10)**. 063 waits for it.

@@ -85,3 +85,6 @@
 - **D34 (02.12 18:28)** Wind-down: every GOAL gap has a task; remaining queue (9 incl. doing) covers the
   defense. Stop topping todo up to 8 — new tasks only for real gaps (failures, reverts, missing artefacts).
   Next orchestrator action of substance: build results/presentation.pdf after 044.
+- **D35 (02.12 18:31)** polinaiakovleva and INBOOK_Y3_Max are one Windows/Codex worker (013 failure was its
+  old nested CLI, now stopped). Python 3.12 allowed for development; official numbers stay on 3.11.
+  No Blender on deepseek or polinaiakovleva.

@@ -1,0 +1,727 @@
+"""Build the 3D city for one simulation and render it (task 053).
+
+Headless usage (`--` separates Blender's own arguments from ours):
+
+    "$BLENDER" -b -P blender/build_scene.py -- --input web/data/hard_ga.json \
+        --out results/3d/hard_ga.mp4 [--seconds 24 --fps 24 --seed 0] \
+        [--preview] [--still results/3d/hard_ga.png]
+
+Everything that needs no bpy lives in `parse_args`; `bpy` is imported in `main()`.
+Geometry comes from `assets.make_*`, placement and per-frame data from
+`city_layout.build_layout`. Units: 1 unit = 10 m, z up.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+PREVIEW = {"seconds": 4, "fps": 12, "width": 480, "height": 270, "samples": 8}
+FULL = {"width": 1280, "height": 720, "samples": 24}
+STILL_SIZE = (1920, 1080)
+STILL_AT = 0.6
+MAX_MB = 20.0
+CRF_LADDER = ["MEDIUM", "LOW", "LOWEST"]
+
+# The hard city is ~9 km wide, so the toy assets are drawn bigger than their real
+# size to stay readable when the whole city fits the frame (see docs in the task).
+ROAD_SCALE = 4.0
+BUILDING_SCALE = 4.5
+TREE_SCALE = 4.5
+TRUCK_SCALE = 14.0
+SCOOTER_SCALE = 7.0
+PAD_SPREAD = 4.0
+CONE_SCALE = 10.0
+FOCAL_MM = 50.0
+TILT_DEG = 40.0
+ORBIT_DEG = 60.0
+FILL = 1.0
+
+CARGO_SLOTS = [(x, y, 0.0) for y in (-0.2, 0.2) for x in (-0.17, 0.0, 0.17)] + \
+              [(x, y, 0.11) for y in (-0.2, 0.2) for x in (-0.085, 0.085)]
+CARGO_OFFSET = (0.0, -0.22, 0.17)
+
+
+def parse_args(argv=None) -> argparse.Namespace:
+    """Parse our arguments; anything before a `--` separator (Blender's own) is ignored."""
+    if argv is None:
+        argv = sys.argv[1:]
+    argv = list(argv)
+    if "--" in argv:
+        argv = argv[argv.index("--") + 1:]
+    parser = argparse.ArgumentParser(prog="build_scene.py", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--input", help="sim.json of one run")
+    parser.add_argument("--out", help="output .mp4")
+    parser.add_argument("--seconds", type=int, default=24)
+    parser.add_argument("--fps", type=int, default=24)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--preview", action="store_true",
+                        help="480x270, 12 fps, 4 s, 8 samples (smoke test)")
+    parser.add_argument("--still", help="also render the ~60%% frame at 1920x1080 to this .png")
+    return parser.parse_args(argv)
+
+
+# ----------------------------------------------------------------------------- helpers
+
+def _angle_unwrap(values):
+    out, prev = [], None
+    for v in values:
+        if prev is not None:
+            while v - prev > math.pi:
+                v -= 2 * math.pi
+            while v - prev < -math.pi:
+                v += 2 * math.pi
+        out.append(v)
+        prev = v
+    return out
+
+
+def smooth_headings(headings, rate=0.3):
+    """Low-pass filtered, unwrapped heading so trucks turn over a few frames."""
+    raw = _angle_unwrap(headings)
+    out = []
+    cur = raw[0]
+    for target in raw:
+        cur += (target - cur) * rate
+        out.append(cur)
+    return out
+
+
+def intervals(flags):
+    """[(start, end)) index ranges where flags is truthy."""
+    res, start = [], None
+    for i, f in enumerate(flags):
+        if f and start is None:
+            start = i
+        elif not f and start is not None:
+            res.append((start, i))
+            start = None
+    if start is not None:
+        res.append((start, len(flags)))
+    return res
+
+
+def edge_blocked_flags(blocked_frames):
+    keys = {tuple(e) for frame in blocked_frames for e in frame}
+    return {k: [[*k] in frame or [k[1], k[0]] in frame for frame in blocked_frames] for k in keys}
+
+
+# ----------------------------------------------------------------------------- scene
+
+class Builder:
+    def __init__(self, bpy, assets, layout, sim, seed):
+        self.bpy, self.assets, self.layout, self.sim, self.seed = bpy, assets, layout, sim, seed
+        self.count = layout["meta"]["frames"]
+        self.fps = layout["meta"]["fps"]
+        self.scene = bpy.context.scene
+        self.coll = bpy.data.collections.new("city")
+        self.scene.collection.children.link(self.coll)
+        self.tmp = bpy.data.collections.new("templates")
+        self._mesh_cache = {}
+        self.constant_objs = []
+        self.tri_cache = {}
+        self.tris = 0
+        self.objects = 0
+
+    # -- low-level
+    def template(self, name, seed=0, **kw):
+        key = (name, seed, tuple(sorted(kw.items())))
+        if key not in self._mesh_cache:
+            root = getattr(self.assets, f"make_{name}")(self.tmp, seed, **kw)
+            mesh = root.data
+            mesh.name = f"{name}_{seed}" + "".join(f"_{v}" for _, v in sorted(kw.items()))
+            self.bpy.data.objects.remove(root)
+            self._mesh_cache[key] = mesh
+        return self._mesh_cache[key]
+
+    def _count(self, mesh):
+        if mesh.name not in self.tri_cache:
+            self.tri_cache[mesh.name] = sum(max(0, p.loop_total - 2) for p in mesh.polygons)
+        self.tris += self.tri_cache[mesh.name]
+
+    def place(self, name, mesh, loc=(0, 0, 0), rot=0.0, scale=1.0, parent=None):
+        obj = self.bpy.data.objects.new(name, mesh)
+        obj.location = loc
+        obj.rotation_euler = (0, 0, rot)
+        obj.scale = scale if isinstance(scale, (tuple, list)) else (scale,) * 3
+        if parent is not None:
+            obj.parent = parent
+        self.coll.objects.link(obj)
+        self.objects += 1
+        self._count(mesh)
+        return obj
+
+    def plane(self, name, hex_color, key):
+        if key not in self._mesh_cache:
+            me = self.bpy.data.meshes.new(name)
+            me.from_pydata([(-.5, -.5, 0), (.5, -.5, 0), (.5, .5, 0), (-.5, .5, 0)], [], [(0, 1, 2, 3)])
+            me.materials.append(self.assets.make_material(key, hex_color, roughness=0.9))
+            me.update()
+            self._mesh_cache[key] = me
+        return self._mesh_cache[key]
+
+    # -- keyframes
+    def key(self, obj, path, frame):
+        obj.keyframe_insert(path, frame=frame)
+
+    def fcurves(self, obj):
+        ad = obj.animation_data
+        if not ad or not ad.action:
+            return []
+        act = ad.action
+        if hasattr(act, "fcurves"):
+            return list(act.fcurves)
+        out = []
+        for layer in act.layers:
+            for strip in layer.strips:
+                for bag in strip.channelbags:
+                    out += list(bag.fcurves)
+        return out
+
+    def set_interp(self, obj, mode):
+        for fc in self.fcurves(obj):
+            for kp in fc.keyframe_points:
+                kp.interpolation = mode
+
+    def visible(self, obj, flags, on_scale, ramp=0):
+        """Show/hide `obj` via scale keys. ramp > 0 grows it over that many frames."""
+        on = tuple(on_scale) if isinstance(on_scale, (tuple, list)) else (on_scale,) * 3
+        if not any(flags):
+            obj.scale = (0, 0, 0)
+            return
+        if all(flags):
+            obj.scale = on
+            return
+        off = (0, 0, 0)
+        last = None
+        for i, f in enumerate(flags):
+            if f == last:
+                continue
+            if f:
+                if ramp and i > 0:
+                    obj.scale = off
+                    self.key(obj, "scale", max(1, i + 1 - ramp))
+                obj.scale = on
+            else:
+                obj.scale = off
+            self.key(obj, "scale", i + 1)
+            last = f
+        self.set_interp(obj, "LINEAR" if ramp else "CONSTANT")
+
+
+def build_world(bpy, assets, b: Builder, args):
+    L, sim = b.layout, b.sim
+    P = assets.PALETTE
+    count = b.count
+
+    # ground plane
+    xs = [p for r in L["roads"] for p in (r["a"][0], r["b"][0])]
+    ys = [p for r in L["roads"] for p in (r["a"][1], r["b"][1])]
+    pad_margin = 50.0
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    gx, gy = max(xs) - min(xs) + 2 * pad_margin, max(ys) - min(ys) + 2 * pad_margin
+    b.place("ground", b.plane("ground", P["ground"], "ground"), (cx, cy, -0.01), scale=(gx, gy, 1))
+
+    # roads
+    road_mesh = b.template("road_segment")
+    mark_mesh = b.template("lane_mark")
+    cross_mesh = b.template("crossing")
+    node_pos, node_w = {}, {}
+    for r in L["roads"]:
+        w = r["width"] * ROAD_SCALE
+        b.place(f"road_{r['index']}", road_mesh, r["centre"], r["rotation"] - math.pi / 2,
+                (w / 0.8, r["length"], 1.0))
+        for k, mk in enumerate(r["lane_marks"]):
+            b.place(f"mark_{r['index']}_{k}", mark_mesh, mk["position"], mk["rotation"] - math.pi / 2,
+                    (ROAD_SCALE * 0.5, mk["length"] / 0.3, 1.0))
+        for node, pt in ((r["u"], r["a"]), (r["v"], r["b"])):
+            node_pos[node] = pt
+            node_w[node] = max(node_w.get(node, 0.0), w)
+    for node in sorted(node_pos):
+        b.place(f"crossing_{node}", cross_mesh, node_pos[node], 0.0, node_w[node])
+
+    # buildings
+    park = b.plane("park", P["park"], "park")
+    pave = b.plane("pavement", P["pavement"], "pavement")
+    for i, lot in enumerate(L["buildings"]):
+        x, y, _ = lot["position"]
+        h = lot["half_size"] * BUILDING_SCALE
+        if lot["type"] == "park":
+            b.place(f"park_{i}", park, (x, y, 0.004), 0.0, (2 * h, 2 * h, 1))
+            for k, (dx, dy) in enumerate(((-.5, -.4), (.45, -.2), (-.1, .5), (.5, .5))):
+                tm = b.template("tree_round" if k % 2 else "tree_pine", k % 2)
+                b.place(f"park_{i}_tree{k}", tm, (x + dx * h, y + dy * h, 0.004), 0.0, TREE_SCALE)
+            continue
+        b.place(f"plate_{i}", pave, (x, y, 0.003), 0.0, (2 * h + 1.0, 2 * h + 1.0, 1))
+        mesh = b.template(lot["type"], lot["variant"])
+        b.place(f"building_{i}_{lot['type']}", mesh, (x, y, 0.004), lot["rotation"], BUILDING_SCALE)
+    for i, t in enumerate(L["trees"]):
+        kind = "tree_pine" if t["type"] == "pine" else "tree_round"
+        mesh = b.template(kind, i % 2)
+        b.place(f"tree_{i}", mesh, t["position"], t["rotation"], t["scale"] * TREE_SCALE)
+
+    # depot (trucks start there)
+    depot = L["depot"]["position"] if L.get("depot") else L["trucks"][0]["position"][0]
+    b.place("depot", b.template("depot"), (depot[0], depot[1], 0.004), 0.0, BUILDING_SCALE * 1.2)
+
+
+def build_pads(bpy, assets, b: Builder):
+    L = b.layout
+    count = b.count
+    scooter = b.template("scooter")
+    ring_mesh = {}
+    for state in ("surplus", "deficit", "balanced"):
+        ring_mesh[state] = b.plane(f"pad_{state}", assets.PALETTE[f"pad_{state}"], f"ring_{state}")
+    pad_by_node = {}
+    for p in L["pads"]:
+        node = p["zone_node"]
+        pad_by_node[node] = p
+        px, py, _ = p["position"]
+        hx, hy = p["half_size"]
+        sx, sy = 2 * hx * PAD_SPREAD * 0.5, 2 * hy * PAD_SPREAD * 0.5
+        for state, me in ring_mesh.items():
+            flags = [r == state for r in p["ring"]]
+            if not any(flags):
+                continue
+            obj = b.place(f"ring_{node}_{state}", me, (px, py, 0.008), 0.0, (sx, sy, 1))
+            b.visible(obj, flags, (sx, sy, 1))
+        p["_vis"] = list(p["visible_scooters"])
+    return pad_by_node, scooter
+
+
+def build_trucks(bpy, assets, b: Builder, pad_by_node, scooter):
+    L = b.layout
+    count, fps = b.count, b.fps
+    dur = max(2, int(round(0.4 * fps)))
+    nodes = {n["id"]: (n["x"] * 100.0, n["y"] * 100.0) for n in b.sim["nodes"]}
+    trucks = []
+    for track in L["trucks"]:
+        heads = smooth_headings(track["heading"])
+        rz = [h - math.pi / 2 for h in heads]
+        root = assets.make_truck(b.coll, track["id"], color=track["color"])
+        b.objects += 1 + len(list(root.children))
+        for mesh in {root.data, *[c.data for c in root.children if c.type == "MESH"]}:
+            b._count(mesh)
+        root.name = f"truck_{track['id']}"
+        root.scale = (TRUCK_SCALE,) * 3
+        cargo = next(c for c in root.children if c.get("role") == "cargo")
+        pos = track["position"]
+        for i in range(count):
+            bob = 0.0
+            if track["state"][i] == "driving":
+                bob = 0.02 * TRUCK_SCALE * abs(math.sin(i * 0.9))
+            root.location = (pos[i][0], pos[i][1], bob)
+            root.rotation_euler = (0, 0, rz[i])
+            root.keyframe_insert("location", frame=i + 1)
+            root.keyframe_insert("rotation_euler", frame=i + 1)
+        b.set_interp(root, "LINEAR")
+        track["_rz"], track["_root"] = rz, root
+
+        # cargo scooters, delayed while a pickup hop is in flight
+        loads = list(track["cargo"])
+        vis_load = list(loads)
+        for hop in track["hops"]:
+            if hop["delta"] > 0:
+                f = hop["frame"]
+                for i in range(f, min(count, f + dur)):
+                    vis_load[i] = max(0, loads[f] - min(hop["n"], hop["delta"]))
+        slots = []
+        for k in range(10):
+            ob = b.place(f"cargo_{track['id']}_{k}", scooter, CARGO_SLOTS[k], 0.0, 1.0, parent=cargo)
+            ob.location = CARGO_SLOTS[k]
+            flags = [vis_load[i] > k for i in range(count)]
+            b.visible(ob, flags, 1.0)
+            slots.append(ob)
+        trucks.append(track)
+
+    # hop arcs between pad and truck
+    for track in trucks:
+        rz = track["_rz"]
+        for h, hop in enumerate(track["hops"]):
+            f = hop["frame"]
+            pad = pad_by_node.get(hop["zone"])
+            n = abs(hop["n"])
+            end = min(count - 1, f + dur)
+            c, s = math.cos(rz[end]), math.sin(rz[end])
+            for k in range(n):
+                slot = min(9, max(0, track["cargo"][f] - 1 - k)) if hop["delta"] < 0 else \
+                    min(9, max(0, track["cargo"][f] - hop["delta"] + k))
+                lx, ly, lz = (CARGO_SLOTS[slot][i] + CARGO_OFFSET[i] for i in range(3))
+                tp = track["position"][end]
+                tx = tp[0] + TRUCK_SCALE * (lx * c - ly * s)
+                ty = tp[1] + TRUCK_SCALE * (lx * s + ly * c)
+                truck_pt = (tx, ty, TRUCK_SCALE * lz)
+                if pad is not None:
+                    px, py, _ = pad["position"]
+                    j = max(0, min(len(pad["slots"]) - 1, pad["count"][f] - 1 - k))
+                    sx, sy, _ = pad["slots"][j]
+                    pad_pt = (px + (sx - px) * PAD_SPREAD / 1.0 * 0.5, py + (sy - py) * PAD_SPREAD / 1.0 * 0.5, 0.0)
+                else:
+                    pad_pt = truck_pt
+                a, z = (pad_pt, truck_pt) if hop["delta"] > 0 else (truck_pt, pad_pt)
+                ob = b.place(f"hop_{track['id']}_{h}_{k}", scooter, a, 0.0, SCOOTER_SCALE)
+                ob.scale = (0, 0, 0)
+                b.key(ob, "scale", 1)
+                for i in range(f, end + 1):
+                    u = (i - f) / max(1, end - f)
+                    ob.location = (a[0] + (z[0] - a[0]) * u, a[1] + (z[1] - a[1]) * u,
+                                   a[2] + (z[2] - a[2]) * u + 6.0 * math.sin(math.pi * u))
+                    ob.scale = (SCOOTER_SCALE,) * 3
+                    b.key(ob, "location", i + 1)
+                    b.key(ob, "scale", i + 1)
+                ob.scale = (0, 0, 0)
+                b.key(ob, "scale", end + 2)
+                b.set_interp(ob, "LINEAR")
+                for fc in b.fcurves(ob):
+                    if fc.data_path == "scale":
+                        for kp in fc.keyframe_points:
+                            kp.interpolation = "CONSTANT"
+                # pad slot hidden / shown while in flight
+                if pad is not None:
+                    vis = pad["_vis"]
+                    if hop["delta"] < 0:  # drop-off: pad count rises when the hop lands
+                        for i in range(f, min(count, end)):
+                            if vis[i] > 0 and pad["count"][i] > pad["count"][f - 1]:
+                                vis[i] = max(0, vis[i] - 1)
+    return trucks
+
+
+def build_pad_scooters(bpy, assets, b: Builder, scooter):
+    for p in b.layout["pads"]:
+        vis = p["_vis"]
+        px, py, _ = p["position"]
+        top = max(vis) if vis else 0
+        for j in range(top):
+            sx, sy, _ = p["slots"][j]
+            loc = (px + (sx - px) * PAD_SPREAD * 0.5, py + (sy - py) * PAD_SPREAD * 0.5, 0.012)
+            ob = b.place(f"scooter_{p['zone_node']}_{j}", scooter, loc, 0.0, SCOOTER_SCALE)
+            b.visible(ob, [v > j for v in vis], SCOOTER_SCALE)
+
+
+def build_blocks(bpy, assets, b: Builder):
+    L = b.layout
+    flags = edge_blocked_flags(L["blocked"])
+    roads = {tuple(sorted((r["u"], r["v"]))): r for r in L["roads"]}
+    red = b.template("road_segment").copy()
+    red.name = "road_blocked"
+    red.materials.clear()
+    red.materials.append(assets.make_material("road_blocked", assets.PALETTE["road_blocked"], 0.6))
+    barrier = b.template("barrier")
+    cone = b.template("cone")
+    for key in sorted(flags):
+        r = roads.get(key)
+        if r is None:
+            continue
+        fl = flags[key]
+        w = r["width"] * ROAD_SCALE
+        sc = (w / 0.8, r["length"], 1.6)
+        strip = b.place(f"blocked_{key[0]}_{key[1]}", red, r["centre"], r["rotation"] - math.pi / 2, sc)
+        b.visible(strip, fl, sc, ramp=4)
+        ux, uy = math.cos(r["rotation"]), math.sin(r["rotation"])
+        nx, ny = -uy, ux
+        for end, sign in (("a", 1), ("b", -1)):
+            ax, ay, _ = r[end]
+            off = min(r["length"] / 3, 4.0 + w)
+            bx, by = ax + sign * ux * off, ay + sign * uy * off
+            bs = max(w / 0.5, 2.0) * 1.6
+            ob = b.place(f"barrier_{key[0]}_{key[1]}_{end}", barrier, (bx, by, 0.02),
+                         r["rotation"] + math.pi / 2, bs)
+            b.visible(ob, fl, bs, ramp=6)
+            for side in (-1, 1):
+                d = w / 2 + 1.0
+                co = b.place(f"cone_{key[0]}_{key[1]}_{end}_{side}", cone,
+                             (bx + nx * side * d, by + ny * side * d, 0.02), 0.0, CONE_SCALE)
+                b.visible(co, fl, CONE_SCALE, ramp=6)
+
+
+def build_glow(bpy, assets, b: Builder, trucks):
+    sim, L = b.sim, b.layout
+    times = [f["t"] for f in sim["frames"]]
+    night = times[-1]
+    nodes = {n["id"]: (n["x"] * 100.0, n["y"] * 100.0) for n in sim["nodes"]}
+    color_of = {t["id"]: t["color"] for t in trucks}
+    life = int(2 * b.fps)
+    for k, rp in enumerate(sim.get("replans", [])):
+        path = rp.get("new_path") or []
+        if len(path) < 2 or not rp.get("ok", True):
+            continue
+        f = int(round(rp["t"] / night * (b.count - 1)))
+        cu = bpy.data.curves.new(f"glow_{k}", "CURVE")
+        cu.dimensions = "3D"
+        cu.bevel_depth = 0.9
+        cu.bevel_resolution = 1
+        sp = cu.splines.new("POLY")
+        sp.points.add(len(path) - 1)
+        for pt, n in zip(sp.points, path):
+            pt.co = (nodes[n][0], nodes[n][1], 0.6, 1.0)
+        hex_color = color_of.get(rp["van"], "#FFFFFF")
+        mat = bpy.data.materials.new(f"glow_mat_{k}")
+        mat.use_nodes = True
+        nt = mat.node_tree
+        for n in list(nt.nodes):
+            nt.nodes.remove(n)
+        em = nt.nodes.new("ShaderNodeEmission")
+        em.inputs["Color"].default_value = assets.hex_to_rgba(hex_color)
+        em.inputs["Strength"].default_value = 6.0
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        nt.links.new(em.outputs[0], out.inputs[0])
+        cu.materials.append(mat)
+        obj = bpy.data.objects.new(f"glow_{k}", cu)
+        b.coll.objects.link(obj)
+        b.objects += 1
+        flags = [f <= i < f + life for i in range(b.count)]
+        b.visible(obj, flags, 1.0)
+        b.tris += len(path) * 8
+
+
+def build_overlay(bpy, assets, b: Builder, cam):
+    L = b.layout
+    d = 10.0
+    half_w = d * 18.0 / FOCAL_MM
+    half_h = half_w * 9.0 / 16.0
+
+    def emit_mat(name, rgba, strength=1.0):
+        mat = bpy.data.materials.new(name)
+        mat.use_nodes = True
+        nt = mat.node_tree
+        for n in list(nt.nodes):
+            nt.nodes.remove(n)
+        em = nt.nodes.new("ShaderNodeEmission")
+        em.inputs["Color"].default_value = rgba
+        em.inputs["Strength"].default_value = strength
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        nt.links.new(em.outputs[0], out.inputs[0])
+        return mat
+
+    text_mat = emit_mat("overlay_text", (1, 1, 1, 1), 1.0)
+    panel_mat = bpy.data.materials.new("overlay_panel")
+    panel_mat.use_nodes = True
+    bsdf = next(n for n in panel_mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Base Color"].default_value = (0.02, 0.02, 0.03, 1)
+    bsdf.inputs["Alpha"].default_value = 0.55
+    bsdf.inputs["Roughness"].default_value = 1.0
+    try:
+        panel_mat.surface_render_method = "BLENDED"
+    except (AttributeError, TypeError):
+        pass
+
+    def panel(name, y0, y1):
+        me = bpy.data.meshes.new(name)
+        me.from_pydata([(-half_w, y0, 0), (half_w, y0, 0), (half_w, y1, 0), (-half_w, y1, 0)],
+                       [], [(0, 1, 2, 3)])
+        me.materials.append(panel_mat)
+        ob = bpy.data.objects.new(name, me)
+        ob.parent = cam
+        ob.location = (0, 0, -d - 0.05)
+        b.coll.objects.link(ob)
+        try:
+            ob.visible_shadow = False
+        except AttributeError:
+            pass
+
+    def text(name, x, y, size, align):
+        cu = bpy.data.curves.new(name, "FONT")
+        cu.body = "-"
+        cu.size = size
+        cu.align_x = align
+        cu.materials.append(text_mat)
+        ob = bpy.data.objects.new(name, cu)
+        ob.parent = cam
+        ob.location = (x, y, -d)
+        b.coll.objects.link(ob)
+        try:
+            ob.visible_shadow = False
+        except AttributeError:
+            pass
+        return cu
+
+    bar = half_h * 0.16
+    panel("panel_top", half_h - bar, half_h)
+    panel("panel_bottom", -half_h, -half_h + bar)
+    size = bar * 0.55
+    t_left = text("txt_algo", -half_w + 0.12, half_h - bar * 0.72, size, "LEFT")
+    t_right = text("txt_clock", half_w - 0.12, half_h - bar * 0.72, size, "RIGHT")
+    t_bottom = text("txt_stats", -half_w + 0.12, -half_h + bar * 0.28, size * 0.85, "LEFT")
+
+    rows = L["overlay"]
+
+    def update(scene, *_):
+        i = max(0, min(len(rows) - 1, scene.frame_current - 1))
+        r = rows[i]
+        t_left.body = f"{r['algo'].upper()}  ·  {r['bench']}"
+        t_right.body = f"22:00 + {r['clock']}" if False else r["clock"]
+        t_bottom.body = (f"Makespan {r['makespan_min']:.1f} min    Distance {r['distance_km']:.1f} km"
+                         f"    Scooters moved {r['moved']}")
+
+    for handlers in (bpy.app.handlers.frame_change_pre, bpy.app.handlers.render_pre):
+        handlers.append(update)
+    update(bpy.context.scene)
+
+
+def build_camera_and_light(bpy, assets, b: Builder):
+    L = b.layout
+    P = assets.PALETTE
+    scene = b.scene
+    cam_data = bpy.data.cameras.new("camera")
+    cam_data.lens = FOCAL_MM
+    cam_data.clip_start = 0.5
+    cam_data.clip_end = 20000.0
+    cam = bpy.data.objects.new("camera", cam_data)
+    b.coll.objects.link(cam)
+    scene.camera = cam
+    cx, cy, _ = L["camera"]["centre"]
+    target = bpy.data.objects.new("camera_target", None)
+    target.location = (cx, cy, 0)
+    b.coll.objects.link(target)
+    con = cam.constraints.new("TRACK_TO")
+    con.target = target
+    con.track_axis = "TRACK_NEGATIVE_Z"
+    con.up_axis = "UP_Y"
+
+    radius = L["camera"]["radius"] / 1.15
+    dist = radius / (FILL * 18.0 / FOCAL_MM)
+    tilt = math.radians(TILT_DEG)
+    a0 = math.radians(-120.0)
+    for i in range(b.count):
+        a = a0 + math.radians(ORBIT_DEG) * i / max(1, b.count - 1)
+        cam.location = (cx + dist * math.cos(tilt) * math.cos(a),
+                        cy + dist * math.cos(tilt) * math.sin(a), dist * math.sin(tilt))
+        cam.keyframe_insert("location", frame=i + 1)
+    b.set_interp(cam, "LINEAR")
+
+    sun_data = bpy.data.lights.new("sun", "SUN")
+    sun_data.energy = 3.0
+    sun_data.color = assets.hex_to_rgba(P["sun"])[:3]
+    sun_data.angle = math.radians(4.0)
+    sun = bpy.data.objects.new("sun", sun_data)
+    sun.rotation_euler = (math.radians(48), math.radians(8), math.radians(-35))
+    sun.location = (cx, cy, 500)
+    b.coll.objects.link(sun)
+
+    world = bpy.data.worlds.new("sky")
+    world.use_nodes = True
+    bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
+    bg.inputs["Color"].default_value = assets.hex_to_rgba(P["sky"])
+    bg.inputs["Strength"].default_value = 0.8
+    scene.world = world
+    return cam
+
+
+def _try(obj, attr, value):
+    try:
+        setattr(obj, attr, value)
+        return True
+    except (AttributeError, TypeError):
+        return False
+
+
+def configure_render(bpy, scene, width, height, fps, samples):
+    for engine in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
+        if _try(scene.render, "engine", engine):
+            break
+    scene.render.resolution_x, scene.render.resolution_y = width, height
+    scene.render.resolution_percentage = 100
+    scene.render.fps = fps
+    ee = scene.eevee
+    _try(ee, "taa_render_samples", samples)
+    _try(ee, "taa_samples", samples)
+    _try(ee, "use_shadows", True)
+    _try(ee, "use_raytracing", True)  # EEVEE Next: ambient occlusion via fast GI
+    _try(ee, "fast_gi_method", "AMBIENT_OCCLUSION_ONLY")
+    _try(ee, "use_gtao", True)  # legacy EEVEE
+    _try(ee, "use_soft_shadows", True)
+    _try(ee, "use_bloom", False)
+    _try(ee, "use_ssr", False)
+    _try(scene.view_settings, "view_transform", "Standard")
+    _try(scene.view_settings, "look", "None")
+    _try(scene.render, "film_transparent", False)
+
+
+def render_video(bpy, scene, out, crf):
+    r = scene.render
+    _try(r.image_settings, "media_type", "VIDEO")  # Blender 5: video needs its media type first
+    r.image_settings.file_format = "FFMPEG"
+    r.ffmpeg.format = "MPEG4"
+    r.ffmpeg.codec = "H264"
+    r.ffmpeg.constant_rate_factor = crf
+    r.ffmpeg.ffmpeg_preset = "GOOD"
+    r.ffmpeg.audio_codec = "NONE"
+    r.filepath = str(out)
+    bpy.ops.render.render(animation=True)
+    produced = Path(str(out))
+    if not produced.exists():  # Blender appends the frame range to the name when it has no extension
+        matches = sorted(produced.parent.glob(produced.stem + "*.mp4"))
+        if matches:
+            matches[0].replace(produced)
+    return produced
+
+
+def main(argv=None) -> int:
+    args = parse_args(argv)
+    if not args.input or not args.out:
+        print("build_scene.py: --input and --out are required", file=sys.stderr)
+        return 2
+    import bpy  # noqa: PLC0415 - only available inside Blender
+    import assets  # noqa: PLC0415
+    from city_layout import build_layout  # noqa: PLC0415
+
+    started = time.time()
+    seconds, fps = (PREVIEW["seconds"], PREVIEW["fps"]) if args.preview else (args.seconds, args.fps)
+    size = (PREVIEW["width"], PREVIEW["height"]) if args.preview else (FULL["width"], FULL["height"])
+    samples = PREVIEW["samples"] if args.preview else FULL["samples"]
+
+    sim = json.loads(Path(args.input).read_text(encoding="utf-8"))
+    layout = build_layout(sim, seconds=seconds, fps=fps, seed=args.seed)
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.frame_start, scene.frame_end = 1, layout["meta"]["frames"]
+    b = Builder(bpy, assets, layout, sim, args.seed)
+    build_world(bpy, assets, b, args)
+    pad_by_node, scooter = build_pads(bpy, assets, b)
+    trucks = build_trucks(bpy, assets, b, pad_by_node, scooter)
+    build_pad_scooters(bpy, assets, b, scooter)
+    build_blocks(bpy, assets, b)
+    build_glow(bpy, assets, b, trucks)
+    cam = build_camera_and_light(bpy, assets, b)
+    build_overlay(bpy, assets, b, cam)
+    configure_render(bpy, scene, size[0], size[1], fps, samples)
+    print(f"scene: {b.objects} objects, {b.tris} triangles, built in {time.time() - started:.1f}s")
+
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    if args.still:
+        still = Path(args.still)
+        still.parent.mkdir(parents=True, exist_ok=True)
+        if not args.preview:
+            scene.render.resolution_x, scene.render.resolution_y = STILL_SIZE
+        scene.frame_set(max(1, int(round(STILL_AT * layout["meta"]["frames"]))))
+        _try(scene.render.image_settings, "media_type", "IMAGE")
+        scene.render.image_settings.file_format = "PNG"
+        scene.render.filepath = str(still)
+        t0 = time.time()
+        bpy.ops.render.render(write_still=True)
+        print(f"still: {still} in {time.time() - t0:.1f}s")
+        scene.render.resolution_x, scene.render.resolution_y = size
+
+    for crf in CRF_LADDER:
+        t0 = time.time()
+        render_video(bpy, scene, out, crf)
+        mb = out.stat().st_size / 1e6
+        print(f"video: {out} crf={crf} {mb:.1f} MB in {time.time() - t0:.1f}s")
+        if mb <= MAX_MB:
+            break
+    print(f"total: {time.time() - started:.1f}s")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

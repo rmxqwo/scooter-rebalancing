@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import functools
+import json
+import re
 import http.server
 import shutil
 import subprocess
 import threading
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -36,7 +39,8 @@ def test_api_covers_the_contract_and_demo_mode():
 
     for endpoint in ENDPOINTS:
         assert f'"{endpoint}"' in js, f"api.js never calls {endpoint}"
-    assert "data/index.json" in js
+    assert "../data/" in js
+    assert "import.meta.url" in js
     for operation in ("generate", "solve", "simulate", "compare", "benchmarks"):
         assert f"export function {operation}" in js, f"api.js has no {operation}()"
 
@@ -73,8 +77,57 @@ def test_javascript_parses(tmp_path):
     if node is None:
         pytest.skip("node is not installed")
 
-    for name in ("app.js", "api.js", "view2d.js"):
+    for name in ("app.js", "api.js", "view2d.js", "view3d.js", "city3d.js"):
         copy = tmp_path / f"{Path(name).stem}.mjs"
         copy.write_text((APP / name).read_text(encoding="utf-8"), encoding="utf-8")
         result = subprocess.run([node, "--check", str(copy)], capture_output=True, text=True, timeout=60)
         assert result.returncode == 0, f"{name}: {result.stderr}"
+
+
+def _serve_web():
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT / "web"))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return server, thread
+
+
+def _stop(server, thread):
+    server.shutdown()
+    server.server_close()
+    thread.join(timeout=5)
+
+
+def test_demo_data_urls_resolve_like_the_browser():
+    js = (APP / "api.js").read_text(encoding="utf-8")
+    assert "DATA_ROOT" in js
+    root_expr = re.search(r'DATA_ROOT\s*=\s*new URL\("([^"]+)",\s*import\.meta\.url\)', js)
+    assert root_expr, "api.js must build DATA_ROOT from import.meta.url"
+    index_expr = re.search(r'new URL\("([^"]*index\.json)",\s*DATA_ROOT\)', js)
+    assert index_expr, "api.js must load index.json relative to DATA_ROOT"
+
+    server, thread = _serve_web()
+    try:
+        base = f"http://127.0.0.1:{server.server_address[1]}"
+        module_url = f"{base}/app/api.js"
+        data_root = urllib.parse.urljoin(module_url, root_expr.group(1))
+        index_url = urllib.parse.urljoin(data_root, index_expr.group(1))
+
+        with urllib.request.urlopen(index_url, timeout=5) as response:
+            assert response.status == 200
+            manifest = json.loads(response.read())
+        assert manifest["runs"], "demo manifest is empty"
+        for run in manifest["runs"]:
+            with urllib.request.urlopen(urllib.parse.urljoin(data_root, run["file"]), timeout=5) as response:
+                assert response.status == 200, run["file"]
+                assert json.loads(response.read())
+    finally:
+        _stop(server, thread)
+
+
+def test_app_hides_3d_toggle_and_hints_in_demo_mode():
+    js = (APP / "app.js").read_text(encoding="utf-8")
+
+    assert "viewToggle.hidden = true" in js
+    assert 'import("./view3d.js")' in js
+    assert "python scripts/serve.py" in js

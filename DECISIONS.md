@@ -118,3 +118,7 @@
   worker), 055 Hybrid export (any worker), then 053 render per algorithm and 054 comparison + docs (queued
   when 051+052+055 are in main). The 21:00 "drop 032" rule (D28) is cancelled. Blocker: no worker has
   Blender yet — someone must `brew install --cask blender` and run `agent/start-render.command`.
+- **D44 (02.12 20:55)** 3D stage 1–2 merged (051 assets by `agent` — someone has Blender now; 052 layout + 055 Hybrid by
+  Qusshka). 053 queued (render 4 videos + stills). Its `done` renders a fast preview and checks the 8 committed outputs —
+  the full renders are part of the task steps (too long for a <5 min done command, accepted exception for render tasks).
+  `except (AttributeError, TypeError): pass` in check_assets._try is an accepted version-tolerant setter.

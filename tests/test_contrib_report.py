@@ -94,7 +94,7 @@ def test_summary_does_not_double_credit_coauthors_and_cli_writes_tables(history,
                    check=True, capture_output=True)
     markdown = out.read_text(encoding="utf-8")
     assert "## Per author" in markdown and "## Per task" in markdown
-    assert "QUESTIONS.md, Q2" in markdown
+    assert "mapped to real team members" in markdown
     assert "002-y" in markdown and "yes" in markdown
 
 

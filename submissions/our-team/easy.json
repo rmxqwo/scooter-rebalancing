@@ -6,8 +6,8 @@
     "delta": 2
    },
    {
-    "zone": 7,
-    "delta": -2
+    "zone": 1,
+    "delta": -1
    },
    {
     "zone": 3,
@@ -23,18 +23,30 @@
    },
    {
     "zone": 7,
-    "delta": -2
+    "delta": -4
    },
    {
     "zone": 2,
     "delta": -5
-   },
-   {
-    "zone": 1,
-    "delta": -1
    }
   ],
   [
+   {
+    "zone": 14,
+    "delta": 4
+   },
+   {
+    "zone": 19,
+    "delta": 4
+   },
+   {
+    "zone": 18,
+    "delta": -4
+   },
+   {
+    "zone": 23,
+    "delta": -4
+   },
    {
     "zone": 27,
     "delta": 6
@@ -54,36 +66,20 @@
    {
     "zone": 1,
     "delta": -3
-   },
-   {
-    "zone": 14,
-    "delta": 4
-   },
-   {
-    "zone": 19,
-    "delta": 4
-   },
-   {
-    "zone": 18,
-    "delta": -4
-   },
-   {
-    "zone": 23,
-    "delta": -4
    }
   ]
  ],
  "metrics": {
-  "makespan_min": 55.6,
-  "total_distance_km": 35.209,
-  "total_time_min": 90.54,
+  "makespan_min": 53.68,
+  "total_distance_km": 31.244,
+  "total_time_min": 86.83,
   "van_time_min": [
-   34.94,
-   55.6
+   33.16,
+   53.68
   ],
   "van_distance_km": [
-   13.564,
-   21.645
+   12.671,
+   18.573
   ]
  },
  "valid": true

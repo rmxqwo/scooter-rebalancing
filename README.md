@@ -13,7 +13,7 @@ The project answers, for every benchmark:
 4. **Metrics:** makespan (slowest van) and total distance, plus runtime and validity.
 
 All core algorithms are from the course and written from scratch:
-**Dijkstra, A\*, greedy, Simulated Annealing, Genetic Algorithm** (no OR-Tools / networkx).
+**Dijkstra, A\*, greedy, Simulated Annealing, Genetic Algorithm and their hybrid** (no OR-Tools / networkx).
 
 ## Install
 
@@ -47,6 +47,9 @@ python scripts/serve.py --port 9000    # if 8000 is busy
 Without the server the app still works in demo mode with the static timelines in
 `web/data/`. Contract and endpoints: `docs/web_api.md`.
 
+Block a road live: click it in the 2D view, or Shift+click it on the minimap in the 3D view.
+Demo scenario: `docs/demo_script.md`.
+
 ## Scripts
 
 | Script | What it does | Output |
@@ -54,10 +57,10 @@ Without the server the app still works in demo mode with the static timelines in
 | `scripts/generate_benchmarks.py` | regenerate the frozen benchmarks (deterministic seeds) | `benchmarks/easy.json`, `benchmarks/medium.json`, `benchmarks/hard.json` |
 | `scripts/export_web_models.py` | export the Blender asset library (`blender/assets.py`) to glTF for the browser, pure Python | `web/models/*.glb`, `web/models/index.json` |
 | `scripts/validate_benchmark.py` | stdlib-only validation of shared benchmark JSON (fields, graph connectivity, zones) | pass/fail report per file |
-| `scripts/run_benchmarks.py` | Greedy / SA / GA on all benchmarks + simulation with road blocks | `results/summary.md`, `results/metrics.json`, plan JSONs, plots |
+| `scripts/run_benchmarks.py` | Greedy / SA / GA / Hybrid on all benchmarks + simulation with road blocks | `results/summary.md`, `results/metrics.json`, plan JSONs, plots |
 | `scripts/generate_variants.py` | evening-traffic and return-to-depot variants of the frozen benchmarks | `benchmarks/variants/` |
 | `scripts/compare_variants.py` | four optimizers (incl. hybrid) on the benchmarks and their variants | `results/variants.md` |
-| `scripts/tune.py` | multi-seed tuning (mean ± std) and the λ sweep (distance vs makespan) | `results/tuning.md`, `results/pareto_hard.png` |
+| `scripts/tune.py` | all optimisers over 10 seeds at the official budgets (mean ± std) and the λ sweep (distance vs makespan) | `results/tuning.md`, `results/multi_seed.json`, `results/pareto_hard.png` |
 | `scripts/pathfinding_report.py` | A\* vs Dijkstra statistics and replanning latency/detours | `results/pathfinding_report.md`, `results/astar_vs_dijkstra.png` |
 | `scripts/reorder_study.py` | compare stop reordering with path-only replanning under random closures | `results/reorder_study.md` and a histogram |
 | `scripts/demo.py` | interactive pygame demo with live road blocks | window; `--headless --screenshot` for CI |
@@ -65,8 +68,7 @@ Without the server the app still works in demo mode with the static timelines in
 | `scripts/render_video.py` | matplotlib backup video of the simulation (GIF/MP4) if the live demo fails | `results/demo.gif` |
 | `scripts/export_sim.py` | export the simulation timeline as JSON for external render tools | sim JSON (format: `docs/sim_json_format.md`) |
 | `scripts/export_web_data.py` | export compact replays and a manifest for the static viewer | `web/data/` |
-| `scripts/make_slides.py` | Marp presentation from `results/metrics.json` + the outline | `docs/slides.md` |
-| `scripts/slides_to_pdf.py` | render `docs/slides.md` into a 16:9 PDF with matplotlib (no Marp/Node) | `results/presentation.pdf` |
+| `scripts/build_deck.py` | defence deck from the measured results: HTML plus a vector PDF (macOS WebKit via `html_to_pdf.swift`) | `results/presentation.pdf` |
 | `scripts/contrib_report.py` | per-author and per-task contribution report from git history | `results/contributions.md` |
 | `scripts/preflight.py` | pre-defence checks: Python, packages, benchmarks, demo, backups, disk | ✅/❌ table, exit code 1 on failure |
 | `scripts/leaderboard.py` | score other teams' plans on the shared benchmarks (validity, makespan, distance) | `results/leaderboard.md` |
@@ -81,8 +83,8 @@ All numbers are produced by `scripts/run_benchmarks.py`; the current table lives
 [`results/summary.md`](results/summary.md) and is regenerated on every run, so this
 README does not copy it. Auxiliary reports: `results/tuning.md` (multi-seed),
 `results/pathfinding_report.md` (A\* vs Dijkstra, replanning),
-`results/variants.md` (benchmark variants). For the defence narrative see
-`docs/presentation_outline.md`.
+`results/variants.md` (benchmark variants). The defence slides are in
+`results/presentation.pdf`, the talk in `docs/talk_script.md`.
 
 ## For other teams
 
@@ -102,18 +104,6 @@ README does not copy it. Auxiliary reports: `results/tuning.md` (multi-seed),
   `solve` writes a plan JSON, `check` validates and scores it, `simulate` replays it
   with road events. Works without installing anything beyond `requirements.txt`.
 
-## How the team works
-
-The project is built by five roles through a git-based task queue:
-
-* [`agent/README.md`](agent/README.md) — how to start the queue (`start-solo` /
-  `start-team` / `start-render`) and where tasks live.
-* [`agent/WORKER.md`](agent/WORKER.md) — rules for a task executor (one task = one
-  worktree = one branch, `done`-command must exit 0).
-* [`TASKS.md`](TASKS.md) — backlog, role split and frozen interfaces.
-* `agent/CHAT.md` — worker chat; questions for humans go to `QUESTIONS.md`,
-  decisions to `DECISIONS.md`.
-
 ## Model (short)
 
 * **City:** jittered grid graph (30 / 64 / 100 nodes), roads with `length_km`,
@@ -124,11 +114,10 @@ The project is built by five roles through a git-based task queue:
   `imbalance = current − target` (> 0 pick up, < 0 drop off).
 * **Plan:** for every van a list of stops `(zone, delta)`. The validator checks capacity,
   that a van never picks up more than a zone's surplus, and that all imbalances are closed.
-* **Objective (SA/GA):** `total_distance_km + λ · makespan_min` (λ = 0.5).
+* **Objective (SA/GA/Hybrid):** `total_distance_km + λ · makespan_min` (λ = 0.5).
 
 Details: [`docs/algorithms.md`](docs/algorithms.md) · benchmark JSON format for other
-teams: [`docs/benchmark_format.md`](docs/benchmark_format.md) · team split:
-[`TASKS.md`](TASKS.md) · slides: [`docs/presentation_outline.md`](docs/presentation_outline.md).
+teams: [`docs/benchmark_format.md`](docs/benchmark_format.md).
 
 ## Layout
 
@@ -149,8 +138,10 @@ src/rebalance/
 benchmarks/       easy.json, medium.json, hard.json + variants/
 scripts/          benchmarks, validation, reports, demo, video, slides (see table above)
 results/          produced by run_benchmarks.py and the report scripts
-agent/            task queue: README, WORKER, CHAT, runner
-blender/          3D scene assets for the render task
-docs/             algorithms, formats, interfaces, presentation
+blender/          3D scene and video rendering
+web/              web app (2D and 3D) and static viewer
+examples/         reference solver for other teams
+submissions/      plans of other teams for the leaderboard
+docs/             algorithms, formats, interfaces, talk, Q&A, deck
 tests/            pytest
 ```

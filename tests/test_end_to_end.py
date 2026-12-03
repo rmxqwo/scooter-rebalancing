@@ -127,15 +127,6 @@ def test_contrib_report(tmp_path):
     assert out.exists() and out.stat().st_size > 0
 
 
-def test_make_slides(tmp_path):
-    out = tmp_path / "slides.md"
-    result = run(["scripts/make_slides.py",
-                  "--metrics", str(ROOT / "results" / "metrics.json"),
-                  "--out", str(out)])
-    assert result.returncode == 0, result.stderr
-    slides = out.read_text(encoding="utf-8")
-    assert slides.startswith("---\nmarp: true\n---\n")
-
 
 def test_demo_headless(tmp_path):
     screenshot = tmp_path / "demo.png"

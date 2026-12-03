@@ -1,7 +1,7 @@
 // Procedural low-poly city for the browser 3D view.
 // Units: 1 three.js unit = 10 m (1 km = 100 units). Buildings are sized by the
 // block they stand in (footprint <= 70 % of the free space between roads) so the
-// streets, pads and trucks stay readable — see agent/BLENDER_WORKER.md §3, §5, §9.
+// streets, pads and trucks stay readable — see docs/render_3d.md.
 
 import * as THREE from "../vendor/three/three.module.min.js";
 

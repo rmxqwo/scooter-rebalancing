@@ -4,17 +4,17 @@
 
 | rank | team | makespan (min) | distance (km) | sim makespan | balanced |
 |---:|---|---:|---:|---:|---|
-| 1 | DeepSeek Agents — GA (150 generations, seed 0) | 55.60 | 35.21 | 55.60 | yes |
+| 1 | Reference — best of GA and Hybrid (seed 0) | 53.68 | 31.24 | 53.68 | yes |
 
 ## medium
 
 | rank | team | makespan (min) | distance (km) | sim makespan | balanced |
 |---:|---|---:|---:|---:|---|
-| 1 | DeepSeek Agents — GA (150 generations, seed 0) | 74.77 | 83.47 | 74.77 | yes |
+| 1 | Reference — best of GA and Hybrid (seed 0) | 69.94 | 75.64 | 69.94 | yes |
 
 ## hard
 
 | rank | team | makespan (min) | distance (km) | sim makespan | balanced |
 |---:|---|---:|---:|---:|---|
-| 1 | DeepSeek Agents — GA (150 generations, seed 0) | 86.23 | 171.53 | 86.23 | yes |
+| 1 | Reference — best of GA and Hybrid (seed 0) | 86.23 | 171.53 | 86.23 | yes |
 

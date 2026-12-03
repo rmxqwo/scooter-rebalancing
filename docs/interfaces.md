@@ -1,7 +1,7 @@
 # Interfaces (frozen contracts)
 
 Source of truth for every task. Do **not** change these signatures or the data
-formats without a task that explicitly says so. Copied from `TASKS.md`
+formats without a task that explicitly says so. Copied from the project brief
 (section "Frozen interfaces"). If the two ever differ, this file wins.
 
 Benchmark JSON format: `docs/benchmark_format.md`.

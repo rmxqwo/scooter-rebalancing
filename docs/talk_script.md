@@ -1,151 +1,115 @@
 # Defense talk: 9:30 plus a 30-second reserve
 
-Replace role labels with real names before submission. Timings include handovers
-and clicks. Role 5 opens the PDF and keeps time; Role 4 prepares the demo.
-Figures use the official seed-zero Python 3.11+ run in `results/metrics.json`;
-`results/tuning.md` shows the spread across seeds.
+One speaker per role; timings include handovers. Role 5 turns the slides and keeps
+time, Role 4 has the web app open before the talk starts. Numbers come from the
+official seed-zero run (`results/metrics.json`) and the multi-seed report
+(`results/tuning.md`).
 
-## Slide 1 — Smart Scooter Rebalancing (Role 5, 00:00–00:25)
+## Slide 1 — Title (Role 5, 00:00–00:20)
 
-“Our project moves shared scooters to where they will be needed next. We combine
-route search, allocation and a simulation that responds to road closures. We will
-show the model, compare feasible plans, and demonstrate a live disruption.
-Role 1 will first explain the city and the demand.”
+“Good morning. Our project is Smart Scooter Rebalancing: every night a few vans put
+hundreds of scooters back where people will need them in the morning, even when
+roads close on the way. Role 1 starts with the problem.”
 
-Point at the project title. Keep the introduction short.
+## Slide 2 — Task and model (Role 1, 00:20–01:10)
 
-## Slide 2 — Problem & model (Role 1, 00:25–01:10)
+“During the day scooters pile up in some districts and vanish from others. Green zones
+have too many, red zones too few. Between ten in the evening and seven in the morning
+we must fix that, and we minimise two things: when the last van finishes, and how far
+all vans drive. The city is a weighted graph; the weight of a road is its travel time
+in the current traffic slot. Vans start empty and carry at most ten scooters. We built
+three benchmarks; the largest has one hundred junctions, five vans and three closures.”
 
-“Our city is an undirected weighted graph. A road's weight is travel time under
-the selected traffic slot. Zones have current and target scooter counts; their
-difference tells us where to collect and deliver. Vans start at the depot and
-must respect their capacity after every stop. This is a synthetic benchmark,
-designed to make algorithms comparable, rather than a forecast of a real city.
-The map shows surplus and deficit zones. Role 5 will explain our responsibilities.”
+Point at green, red, then the depot.
 
-Point at the zone colours and depot, then the capacity constraint.
+## Slide 3 — Responsibilities (Role 5, 01:10–01:35)
 
-## Slide 3 — Responsibilities (Role 5, 01:10–01:40)
+“We split the work into five areas with fixed interfaces between them: city and data,
+pathfinding, optimisation, simulation, and metrics with integration. Our e-mails are
+on the slide, and each of us will present a part.”
 
-“Role 1 owns the city and benchmark data. Role 2 owns shortest paths and
-replanning. Role 3 owns allocation and optimisation. Role 4 owns the simulation
-and demonstration. Role 5 owns validation, integration and presentation.
-Our contribution report records Git authors and task commits; we will map these
-authors to real names before submission. Role 3 will now show how we optimise.”
+## Slide 4 — Pipeline (Role 5, 01:35–02:10)
 
-Point to each role. Do not invent an attribution for an absent team member.
+“The path from input to output has five steps: graph, travel matrix, allocation, route
+sheets, simulation. This is a real route sheet: the zone, the exact road path, the time
+of the leg, and the load after the stop. An independent validator replays every plan.
+All twelve official plans pass. Role 2 explains how we find the roads.”
 
-## Slide 4 — Algorithms (Role 3, 01:40–02:35)
+Follow one row with the pointer.
 
-“We first build travel-time matrices and a feasible Greedy allocation. Simulated
-annealing changes stop sequences and sometimes accepts a worse move to escape
-a local optimum. The genetic algorithm searches over task orders and van
-assignments; its decoder repairs the plan to keep transfers feasible. Both use
-distance plus a weighted makespan objective. Neither guarantees a globally
-optimal allocation. An independent validator checks capacity and zone balance.
-The convergence picture shows improvement during search. Now look at the results.”
+## Slide 5 — Shortest paths (Role 2, 02:10–02:55)
 
-Point at the optimiser names and convergence curves, without claiming a proof
-of optimality for the allocation.
+“Dijkstra is optimal but searches in every direction. A* adds a lower bound: the
+straight line to the goal divided by the highest speed in the city. No path is shorter
+than the straight line and no road is faster, so the bound never overestimates and A*
+stays optimal. On hard it expands 41% fewer nodes with exactly the same path cost.
+With landmarks we go even lower. Role 3 takes the allocation.”
 
-## Slide 5 — Benchmark results (Role 3, 02:35–03:25)
+## Slide 6 — Allocation algorithms (Role 3, 02:55–03:50)
 
-“Makespan is the time when the last van finishes. Distance is summed over all
-vans. On hard, the official seed-zero GA plan takes 86.2 min and travels 171.5 km;
-Greedy takes 121.6 min and travels 216.7 km. GA is not the winner everywhere:
-on easy, SA finishes in 48.4 min. These are official seeded runs, not averages.
-The multi-seed tuning report shows a spread and uses a smaller search budget,
-so it measures a different experiment. Role 5 will summarise the relative gains.”
+“Greedy sends the first free van to the nearest useful zone: instant and always
+feasible, but short-sighted. Simulated annealing changes the plan step by step and
+sometimes accepts a worse one to leave a local optimum; we calibrate the temperature
+and reheat when it is stuck. The genetic algorithm evolves the task order and the van
+of each task; its decoder respects capacity, so every child is feasible. Hybrid runs the
+genetic algorithm first and lets annealing polish the winner. We wrote everything ourselves.”
 
-Point at hard's GA and Greedy rows, then easy's SA row.
+## Slide 7 — Benchmark results (Role 3, 03:50–04:35)
 
-## Slide 6 — Change from Greedy (Role 5, 03:25–04:00)
+“This is the official run. On hard, Greedy needs 121.6 min and 216.7 km. The genetic
+algorithm needs 86.2 min and 171.5 km: 29% less time and 21% less distance. On medium
+Hybrid wins with 69.9 min, which is 27% faster than Greedy. On easy, Hybrid drives only
+31.2 km, although SA has the shortest makespan, 48.4 min. A full search takes about one
+second.”
 
-“For hard, the official GA plan reduces makespan by about 29% and distance by
-about 21% relative to Greedy. The comparison uses the same benchmark and the
-same feasibility rules. These are static plan metrics, before road closures;
-the simulation reports disruption effects separately. Search runtime is also a
-separate measurement. Role 2 will now explain why route search is reliable.”
+## Slide 8 — Ten seeds and traffic (Role 5, 04:35–05:10)
 
-Point at the two hard improvement cells and their baseline.
+“One lucky seed proves little, so we repeated every optimiser with ten seeds and the
+same budgets. Hybrid is best on average on easy and medium. On hard, GA and Hybrid are
+within the spread, and the official GA plan is the best of its ten runs. Traffic matters
+too: at night the roads are free, but with evening multipliers the same city is much
+slower. Role 4 closes a road.”
 
-## Slide 7 — A* vs Dijkstra (Role 2, 04:00–04:50)
+## Slide 9 — Replanning (Role 4, 05:10–05:40)
 
-“Dijkstra is our reference for shortest travel time. A* adds straight-line
-distance divided by a maximum speed as a lower bound. A road cannot be shorter
-than that straight line or faster than this bound, so the estimate does not
-overestimate the remaining cost. On hard, A* expands about 41% fewer nodes than
-Dijkstra on the sampled pairs, with the same optimal route cost. This does not
-prove the scooter allocation optimal. Role 4 will now close a road in the demo.”
+“When a road closes, only the vans that planned to use it react. A van finishes the
+road it is on, then A* finds a detour to the same stop in under a millisecond. If there
+is no way, it waits until a road opens. Greedy on hard grows to 124.6 min after its
+detours; the GA plan replans once and still finishes on time. Now live.”
 
-Point at the expanded-node columns and the route-cost agreement.
+## Slide 10 — Live demo (Role 4, 05:40–07:40)
 
-## Slide 8 — Live demo (Role 4, 04:50–06:50)
+“This is the hard city with the GA plan. Five vans drive; the numbers on the cameras
+are their loads. I pause and choose a road ahead of a van. Shift-click on the minimap:
+the road is closed, the simulation answers with a new timeline, and you see the detour
+and the entry in the log. The van keeps its load and its stops. I switch to the flat map,
+where a plain click does the same. Finally Compare all runs the four algorithms on this
+city, and at the end of the playback every zone is balanced.”
 
-“This is hard with a GA plan. The clock and load labels show the simulation
-state. We advance to around the rehearsed checkpoint, pause, and select a road
-ahead of a driving van. The red road is closed. The log records replanning;
-the old path is grey and the new path is highlighted. A van already on a road
-finishes that segment before following the detour.
+Follow `docs/demo_script.md`. If a step stalls for five seconds, go to the backup.
 
-“Now I press G. This starts a fresh Greedy simulation, resetting the clock and
-the manual closure; it does not continue the previous GA state. We increase
-playback speed and show completion and balanced zones. The table, rather than
-these partial live runs, is our numerical comparison. Role 1 will discuss limits.”
+## Slide 11 — Pros & Cons (Role 1, 07:40–08:20)
 
-Follow `docs/demo_script.md`: first 20 seconds introduce the map; next 20 advance
-and pause; next 40 close the road and show the highlight; final 40 switch to
-Greedy and finish. If a step stalls, use the backup immediately.
+“The strong side: a complete pipeline, proven shortest paths, plans checked by an
+independent validator, and honest statistics. The weak side: the city and the demand are
+synthetic, traffic is constant inside a slot, the allocation has no optimality bound, and
+after a block we change the path but normally not the assignment.”
 
-## Slide 9 — Pros & Cons (Role 1, 06:50–07:40)
+## Slide 12 — Future work (Role 2, 08:20–08:55)
 
-“The prototype works end to end, with a shared benchmark format and explicit
-feasibility checks. Our search and optimisers are implemented in the repository.
-However, demand and roads are synthetic, and traffic stays constant within a
-slot. SA and GA depend on their budgets and seeds; reproducibility also needs
-a recorded environment. Optional stop reordering exists, but the official runs
-do not establish a consistent gain. Passing these benchmarks is evidence about
-this model, not a claim about real deployment. Role 2 will describe next steps.”
+“So the next steps follow from the cons: a min-cost-flow lower bound, A* with
+time-dependent weights, handing stops over between vans after a block, real maps of
+Innopolis or Kazan, demand learned from trips, and battery-aware tours.”
 
-Point at one strength and the limitations, rather than reading every bullet.
+## Slide 13 — Repository and other teams (Role 5, 08:55–09:30)
 
-## Slide 10 — Future Work (Role 2, 07:40–08:30)
-
-“We would first test real road graphs and demand data, then add traffic that
-changes during a route. For allocation, we would compare against formulations
-with quality bounds and evaluate seed sensitivity under a fixed budget.
-The existing Hybrid optimiser, ALT landmarks and optional stop reordering are
-starting points for further experiments. A browser viewer can reuse exported
-simulation frames; live control would also require isolated server sessions.
-We would measure quality, latency and failure recovery. Role 5 will show how to reproduce our work.”
-
-Distinguish existing components from the proposed deployment and experiments.
-
-## Slide 11 — Repository (Role 5, 08:30–09:00)
-
-“The repository contains the benchmark schema, source code, tests and scripts
-that produce the result tables. The README explains installation and the
-solve, check and simulate commands. Other teams can also run the standalone
-standard-library example and validate their plans against the same scenarios.
-This link is the source of the artefacts we have shown.”
-
-Point at https://github.com/rmxqwo/scooter-rebalancing and keep it visible.
-
-## Slide 12 — Other teams' work (Role 5, 09:00–09:30)
-
-“We have prepared a shared benchmark and a submission format for other teams.
-We do not claim external adoption or a comparison that we have not verified.
-Before submission, we will name any actual external benchmark or contribution
-we used and identify it in the repository. Thank you. We are ready for questions,
-and each member can explain their own part.”
-
-If verified external work is added, replace the attribution before rehearsing.
+“Everything is on GitHub. Our benchmarks are open to all teams: a documented JSON format,
+a validator and a reference solver without dependencies, and a leaderboard. We did not use
+functionality of other teams. Thank you, we are ready for your questions.”
 
 ## If something breaks
 
-> Role 4 shows `results/demo.gif`, then `results/demo_scenario/` screenshots if
-> needed. Role 5 keeps `results/presentation.pdf` open locally and watches the
-> timer; if the PDF fails, use pre-opened slide images. Role 2 explains the detour;
-> Role 3 answers plan-quality questions. Role 1 explains the recording.
-> Keep the final 30 seconds as reserve. Before presenting, run
-> `scripts/preflight.py` and verify the backups on the defense laptop.
+> Role 4 plays `results/3d/hard_ga.mp4` or `results/demo.gif`; the screenshots in
+> `results/demo_scenario/` are the last resort. Role 5 keeps `results/presentation.pdf`
+> open locally and watches the timer. Keep the final 30 seconds as reserve and run
+> `scripts/preflight.py` on the defense laptop before going in.

@@ -148,7 +148,7 @@ def to_markdown(summary, rows) -> str:
     lines = [
         "# Individual contributions", "",
         "Names come from Git authors and must be mapped to real team members manually "
-        "(QUESTIONS.md, Q2). Line counts describe code history, not a contribution grade.", "",
+        "Line counts describe code history, not a contribution grade.", "",
         "Counts include historical reverted work, flagged below. Queue files and generated "
         "benchmark variant JSON are excluded. Each author's lines are counted once, even "
         "on tasks with several authors.", "",

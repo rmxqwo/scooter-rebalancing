@@ -1,35 +1,33 @@
-# Демонстрация за две минуты
+# Live demo: two minutes
 
-До защиты запустите репетицию из корня проекта:
-
-```console
-python scripts/demo_scenario.py --headless --out-dir results/demo_scenario
-```
-
-Она создаст шесть PNG и выведет JSON с временем и числом перепланирований на каждом
-шаге. Без `--headless` тот же сценарий виден в окне. В headless-режиме паузы между
-кадрами пропускаются; двухсекундный показ нового пути соответствует шести минутам
-симуляции при начальной скорости 3 мин/с. Для живого выступления:
+## Before the talk
 
 ```console
-python scripts/demo.py --bench hard --algo GA
+python scripts/serve.py --open
 ```
 
-| Время выступления | Что сделать и сказать | Кадр репетиции |
+In the app: **Load benchmark → hard**, method **GA**, budget **full**, **Solve**. The
+metrics must read 86.23 min and 171.53 km. Set speed 4 and leave the time at 22:00.
+Keep `results/3d/hard_ga.mp4` open in a player as the backup.
+
+## Steps
+
+| Time | Action | Say |
 |---|---|---|
-| 0:00–0:20 | Покажите `hard` и `GA`: «Город — взвешенный граф. Зелёные кольца — избыток самокатов, красные — дефицит. Вместимость фургона ограничена». При необходимости нажмите `R`. | `step1_start.png` |
-| 0:20–0:40 | Дайте симуляции дойти примерно до 25 минут (на часах 22:25), затем `Space`, чтобы спокойно выбрать дорогу. «План строится до выезда; в панели видны время и расстояние». | `step2_before_block.png` |
-| 0:40–1:00 | Найдите цветной путь движущегося фургона и щёлкните по дороге **впереди** него. Не выбирайте уже пройденный участок или текущий участок, на который он уже въехал. «Дорога закрылась: A* немедленно нашёл объезд». | `step3_blocked.png` |
-| 1:00–1:20 | Снимите паузу, дайте новому пути отобразиться хотя бы две секунды. Покажите серый старый путь, яркий пунктир нового и запись `replanned` в журнале. Подсветка исчезает через три реальные секунды. | `step4_after_replan.png` |
-| 1:20–1:40 | Нажмите `G`. «Это отдельный запуск Greedy с исходного состояния: переключение алгоритма сбрасывает часы и ручное перекрытие; штатные события повторяются». При необходимости увеличьте скорость клавишей `+`. | `step5_greedy.png` |
-| 1:40–2:00 | Дождитесь `DONE`, укажите `Scooters still to move: 0`. «Все потребности закрыты, загрузка фургонов допустима. Численное сравнение завершённых алгоритмов — в таблице бенчмарков». | `step6_finished.png` |
+| 0:00–0:20 | Press Play in the 3D view | Five vans leave the depot; green rings are surplus, red rings deficit; each camera shows the load |
+| 0:20–0:40 | Pause near 22:20 and find a van that is driving | The plan exists before departure; now something goes wrong |
+| 0:40–1:10 | **Shift+click** a road ahead of the van on the minimap (bottom left) | The road turns red, the simulation is recomputed, the log shows the block and the replan |
+| 1:10–1:25 | Play; point at the detour | Same stops, same load, new path from A* |
+| 1:25–1:40 | Switch to **2D** (a plain click on a road blocks it here) | The same simulation on a flat map |
+| 1:40–2:00 | **Compare all**, then drag the time slider to the end | Four algorithms on one city; all zones are balanced |
 
-Репетиция выбирает кликабельную дорогу впереди фургона с доступным объездом; если
-ровно на 25-й минуте все подходящие фургоны обслуживают зоны, она ждёт не дольше
-30-й минуты. Не сравнивайте промежуточное время GA с завершённым Greedy: в JSON
-`makespan_min` — текущее время выполнения, а `planned_makespan_min` — статический
-план без перекрытий. Факт завершения обозначен `done`.
+Choose a road that is still ahead: a van always finishes the road it is already on.
+A closure that would cut the city apart is rejected with a message.
 
-Если что-то ломается: **покажите `results/demo.gif`**. Проверьте наличие и открытие
-этого резервного файла до выступления. Если GIF ещё не подготовлен, используйте
-сохранённые `results/demo_scenario/step*.png` и объясните те же шесть шагов.
+## Backup
+
+1. `results/3d/hard_ga.mp4` (with a road block and a detour), `results/3d/compare_hard.mp4`.
+2. Offline desktop version: `python scripts/demo.py --bench hard --algo GA`; click a road
+   to block it, `G/S/A/H` switch the algorithm, `Space` pauses, `R` restarts.
+3. `results/demo.gif` and the screenshots in `results/demo_scenario/` (rebuild them with
+   `python scripts/demo_scenario.py --headless --out-dir results/demo_scenario`).

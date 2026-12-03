@@ -2,7 +2,7 @@ import importlib
 import re
 from pathlib import Path
 
-from test_outline_numbers import collect_percent_values, collect_raw_values, extract_numbers, load_metrics
+from number_helpers import collect_percent_values, collect_raw_values, extract_numbers, load_metrics
 
 DOC = Path(__file__).resolve().parents[1] / "docs" / "qa_prep.md"
 QUESTION = re.compile(r"(?m)^\*\*Q\d+\.")

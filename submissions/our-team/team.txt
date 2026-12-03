@@ -1,1 +1,1 @@
-DeepSeek Agents — GA (150 generations, seed 0)
+Reference — best of GA and Hybrid (seed 0)

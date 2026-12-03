@@ -42,7 +42,7 @@ The recorded hard benchmark shows 41% fewer expanded nodes with the same optimal
 
 **Q4. What happens if a block disconnects a destination?**
 
-`simulation.Simulation` preserves progress on a road the van has already entered and searches from the next usable node. If the destination remains unreachable, the van waits for a road to reopen, and the unfinished run is visible in the simulation result.
+`simulation.Simulation` preserves progress on a road the van has already entered and searches from the next usable node. If the destination remains unreachable, the van waits at the last reachable junction, never services the stop remotely, and continues when a road reopens; the unfinished run is visible in the simulation result.
 
 **Q5. What does ALT add?**
 
@@ -62,9 +62,9 @@ The recorded hard benchmark shows 41% fewer expanded nodes with the same optimal
 
 `optimizer.initial_temperature` estimates an uphill cost from sampled feasible moves and chooses a starting temperature using a target acceptance probability. `optimizer.simulated_annealing` then cools geometrically and can reheat if the search stalls.
 
-**Q4. Why does GA beat SA on hard while SA wins on easy?**
+**Q4. Which optimiser is the best?**
 
-The recorded hard run gave GA 86.2 min and SA 99.2 min, while easy gave SA 48.4 min and GA 55.6 min. `optimizer.genetic_algorithm` can search assignment and order together, but a seed-0 comparison does not establish a general winner across budgets, seeds, or scenarios.
+It depends on the case. In the official run Hybrid wins on easy and medium, and GA wins hard with 86.2 min against 99.2 min for SA. Over ten seeds Hybrid is best on average on easy and medium, while `optimizer.genetic_algorithm` and `optimizer.hybrid` are within each other's spread on hard, so we do not claim a single winner.
 
 **Q5. Why combine GA and SA?**
 
@@ -78,7 +78,7 @@ The recorded hard run gave GA 86.2 min and SA 99.2 min, while easy gave SA 48.4 
 
 **Q2. What does clicking a road demonstrate?**
 
-The demo calls `simulation.Simulation` to toggle a closure and recompute affected paths. The map highlights the old and new paths, and the event log shows which van replanned.
+A click on a road in 2D, or Shift+click on the minimap in 3D, calls `simulation.Simulation` to toggle a closure and recompute affected paths. The map highlights the old and new paths, and the event log shows which van replanned.
 
 **Q3. Why does stop reordering rarely fire?**
 
@@ -118,7 +118,7 @@ The command-line workflow is solve, check, then simulate on the same benchmark J
 
 **Q1. How much improvement did you demonstrate on the hardest benchmark?**
 
-The recorded seed-0 comparison shows GA shortening the planned makespan from 121.6 min to 86.2 min and distance from 216.7 km to 171.5 km versus Greedy. These are outputs of `metrics.evaluate` for the official run. The separate tuning report gives the spread across seeds and a smaller search budget.
+The recorded seed-0 comparison shows GA shortening the planned makespan from 121.6 min to 86.2 min and distance from 216.7 km to 171.5 km versus Greedy. These are outputs of `metrics.evaluate` for the official run. The tuning report repeats every optimiser with ten seeds and the same budgets; the official GA plan is the best of its ten.
 
 **Q2. How would you scale the approach to a thousand scooters?**
 

@@ -50,7 +50,7 @@ def test_word_budget_and_backup_owners():
 
 def test_every_measured_number_is_backed_by_official_metrics():
     spec = importlib.util.spec_from_file_location(
-        "talk_number_helpers", ROOT / "tests/test_outline_numbers.py")
+        "talk_number_helpers", ROOT / "tests/number_helpers.py")
     helpers = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(helpers)
     metrics = json.loads((ROOT / "results/metrics.json").read_text(encoding="utf-8"))

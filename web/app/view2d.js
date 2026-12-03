@@ -67,6 +67,13 @@ export function mount(container, { minimap = false } = {}) {
 
   const nodeById = () => new Map((timeline?.nodes || []).map((node) => [node.id, node]));
 
+  // Full view: keep the city clear of the 2D/3D toggle (top) and the playback bar (bottom).
+  function fitView(width, height) {
+    const top = minimap ? 0 : 60, bottom = minimap ? 0 : 92;
+    const fitted = fitTransform(timeline?.nodes || [], width, Math.max(height - top - bottom, 80), padding);
+    return { ...fitted, oy: fitted.oy + top };
+  }
+
   let cssW = 800;
   let cssH = 600;
 
@@ -86,7 +93,7 @@ export function mount(container, { minimap = false } = {}) {
 
   function fit() {
     const { width, height } = size();
-    transform = fitTransform(timeline?.nodes || [], width, height, padding);
+    transform = fitView(width, height);
     zoom = 1;
     panX = panY = 0;
     fittedSize = { width, height };
@@ -135,7 +142,7 @@ export function mount(container, { minimap = false } = {}) {
     if (width !== fittedSize.width || height !== fittedSize.height) {
       // the panel was resized (or mounted before layout): fit the city again,
       // otherwise the map stays squeezed into a corner of the new size
-      transform = fitTransform(timeline.nodes || [], width, height, padding);
+      transform = fitView(width, height);
       fittedSize = { width, height };
       if (minimap) { zoom = 1; panX = panY = 0; }
     }

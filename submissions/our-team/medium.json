@@ -2,32 +2,28 @@
  "plan": [
   [
    {
-    "zone": 55,
-    "delta": 5
+    "zone": 38,
+    "delta": 2
    },
    {
-    "zone": 54,
-    "delta": 1
+    "zone": 39,
+    "delta": 3
    },
    {
     "zone": 31,
-    "delta": 4
-   },
-   {
-    "zone": 29,
-    "delta": -7
+    "delta": 5
    },
    {
     "zone": 37,
     "delta": -3
    },
    {
-    "zone": 38,
-    "delta": 2
+    "zone": 29,
+    "delta": -7
    },
    {
-    "zone": 46,
-    "delta": 3
+    "zone": 55,
+    "delta": 5
    },
    {
     "zone": 52,
@@ -44,20 +40,16 @@
   ],
   [
    {
-    "zone": 4,
-    "delta": 3
-   },
-   {
     "zone": 3,
     "delta": 1
    },
    {
-    "zone": 13,
-    "delta": 5
+    "zone": 4,
+    "delta": 3
    },
    {
-    "zone": 7,
-    "delta": 1
+    "zone": 13,
+    "delta": 5
    },
    {
     "zone": 6,
@@ -65,7 +57,7 @@
    },
    {
     "zone": 7,
-    "delta": 3
+    "delta": 4
    },
    {
     "zone": 15,
@@ -80,12 +72,12 @@
     "delta": -5
    },
    {
-    "zone": 31,
-    "delta": 1
+    "zone": 46,
+    "delta": 3
    },
    {
-    "zone": 39,
-    "delta": 3
+    "zone": 54,
+    "delta": 1
    },
    {
     "zone": 37,
@@ -118,11 +110,19 @@
     "delta": 3
    },
    {
+    "zone": 32,
+    "delta": -5
+   },
+   {
+    "zone": 56,
+    "delta": 4
+   },
+   {
     "zone": 40,
     "delta": 1
    },
    {
-    "zone": 32,
+    "zone": 33,
     "delta": -5
    },
    {
@@ -134,32 +134,24 @@
     "delta": -6
    },
    {
-    "zone": 56,
-    "delta": 4
-   },
-   {
-    "zone": 33,
-    "delta": -5
-   },
-   {
     "zone": 35,
     "delta": -3
    }
   ]
  ],
  "metrics": {
-  "makespan_min": 74.77,
-  "total_distance_km": 83.474,
-  "total_time_min": 209.53,
+  "makespan_min": 69.94,
+  "total_distance_km": 75.641,
+  "total_time_min": 200.63,
   "van_time_min": [
-   68.05,
-   66.71,
-   74.77
+   67.62,
+   63.08,
+   69.94
   ],
   "van_distance_km": [
-   30.151,
-   25.012,
-   28.311
+   27.218,
+   23.229,
+   25.195
   ]
  },
  "valid": true

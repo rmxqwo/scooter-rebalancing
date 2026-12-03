@@ -1,6 +1,8 @@
 from rebalance.allocation import greedy_allocate
-from rebalance.city import edge_key
+from rebalance.city import City, edge_key
+from rebalance.demand import Zone
 from rebalance.metrics import evaluate
+from rebalance.scenario import Scenario, Van
 from rebalance.simulation import Simulation
 
 
@@ -47,3 +49,24 @@ def test_simulation_does_not_mutate_input(easy):
     Simulation(scen, greedy_allocate(scen, m)).run()
     assert before == {z.node: z.scooters for z in scen.zones.values()}
     assert not scen.city.blocked_edges()
+
+
+def test_unreachable_stop_is_never_serviced_and_van_recovers():
+    """A block that cuts off the destination must leave the van waiting, not working remotely."""
+    city = City()
+    for i in range(4):
+        city.add_node(i, i, 0)
+    for i in range(3):
+        city.add_edge(i, i + 1, 1, 2, "residential")
+    zones = {3: Zone(3, "mall", 5, 0), 0: Zone(0, "park", 0, 5)}
+    scen = Scenario("line", city, zones, 0, [Van(0, 0)])
+    sim = Simulation(scen, [[(3, 5), (0, -5)]], apply_events=False)
+    sim.step(1.0)                     # the van is in the middle of road 0-1
+    sim.block_edge(2, 3)
+    for _ in range(40):
+        sim.step(0.5)
+    assert sim.vans[0].state == "stuck" and sim.vans[0].load == 0
+    assert sim.zones[3].scooters == 5
+    sim.unblock_edge(2, 3)
+    res = sim.run()
+    assert res.all_done and res.balanced and sim.zones[0].scooters == 5

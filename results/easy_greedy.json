@@ -16,8 +16,8 @@
    25.592
   ]
  },
- "runtime_ms": 0.03,
- "matrix_ms": 0.68,
+ "runtime_ms": 0.06,
+ "matrix_ms": 0.56,
  "plan": [
   [
    {

@@ -40,7 +40,7 @@ def _reconstruct(parent: dict[int, int], src: int, dst: int) -> list[int]:
 
 
 def _path_length(city: City, path: list[int]) -> float:
-    return sum(city.edge(a, b).length_km for a, b in zip(path, path[1:]))
+    return math.fsum(city.edge(a, b).length_km for a, b in zip(path, path[1:]))
 
 
 def _search(city: City, src: int, dst: int, h) -> PathResult:

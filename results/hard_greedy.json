@@ -22,8 +22,8 @@
    36.97
   ]
  },
- "runtime_ms": 0.1,
- "matrix_ms": 6.53,
+ "runtime_ms": 0.11,
+ "matrix_ms": 6.94,
  "plan": [
   [
    {
@@ -1526,7 +1526,7 @@
      7,
      8
     ],
-    "ms": 0.007,
+    "ms": 0.008,
     "expanded": 6,
     "ok": true,
     "new_path": [
@@ -1561,7 +1561,7 @@
      47,
      57
     ],
-    "ms": 0.018,
+    "ms": 0.02,
     "expanded": 17,
     "ok": true,
     "new_path": [
@@ -1580,7 +1580,7 @@
      65,
      75
     ],
-    "ms": 0.033,
+    "ms": 0.038,
     "expanded": 37,
     "ok": true,
     "new_path": [

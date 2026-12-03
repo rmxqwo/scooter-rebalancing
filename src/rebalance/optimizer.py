@@ -150,7 +150,7 @@ def initial_temperature(scenario: Scenario, matrix: TravelMatrix, plan: Routes,
             deltas.append(cost - base)
     if not deltas:
         return max(1e-6, 0.01 * base)
-    mean_delta = sum(deltas) / len(deltas)
+    mean_delta = math.fsum(deltas) / len(deltas)
     # Safety cap: never hotter than 5% of the plan cost (the pre-tuning default).
     # The sampled mean is noisy on heavy-tailed neighbourhoods and a too-hot start
     # turns SA into a random walk (hard cost 274 vs 240 at the capped temperature).

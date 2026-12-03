@@ -5,7 +5,8 @@ makespan / distance / runtime, and sweeps lambda (distance vs makespan weight)
 to draw the Pareto picture for the hard benchmark.
 
 Outputs (default `results/`):
-    tuning.md          benchmark x algorithm table, mean +- std over 5 seeds
+    tuning.md          benchmark x algorithm table, mean +- std over 10 seeds (official budgets)
+    multi_seed.json    the same statistics with every single run
     pareto_hard.png    total distance vs makespan for the lambda sweep
 
 Usage:
@@ -14,6 +15,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import sys
 from pathlib import Path
@@ -28,11 +30,11 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rebalance.io import load_benchmark  # noqa: E402
 from rebalance.metrics import evaluate, validate  # noqa: E402
-from rebalance.optimizer import genetic_algorithm, simulated_annealing  # noqa: E402
+from rebalance.optimizer import genetic_algorithm, hybrid, simulated_annealing  # noqa: E402
 from rebalance.pathfinding import scenario_matrix  # noqa: E402
 
 BENCHMARKS = ("easy", "medium", "hard")
-ALGORITHMS = ("SA", "GA")
+ALGORITHMS = ("SA", "GA", "Hybrid")
 LAMBDAS = (0.0, 0.25, 0.5, 1.0, 2.0)
 
 
@@ -42,7 +44,9 @@ def _optimizer(algo: str):
         return simulated_annealing
     if key == "GA":
         return genetic_algorithm
-    raise ValueError(f"unknown algorithm {algo!r}, expected SA or GA")
+    if key == "HYBRID":
+        return hybrid
+    raise ValueError(f"unknown algorithm {algo!r}, expected SA, GA or Hybrid")
 
 
 def _run(scen, matrix, algo: str, seed: int, **params):
@@ -77,6 +81,7 @@ def multi_seed(scen, matrix, algo: str, seeds, **params) -> dict:
     makespan_mean, makespan_std = _mean_std([r["makespan_min"] for r in runs])
     distance_mean, distance_std = _mean_std([r["total_distance_km"] for r in runs])
     runtime_mean, runtime_std = _mean_std([r["runtime_ms"] for r in runs])
+    cost_mean, cost_std = _mean_std([r["cost"] for r in runs])
     return {
         "algo": algo.upper(),
         "seeds": seeds,
@@ -85,6 +90,9 @@ def multi_seed(scen, matrix, algo: str, seeds, **params) -> dict:
         "makespan_std": makespan_std,
         "distance_mean": distance_mean,
         "distance_std": distance_std,
+        "cost_mean": cost_mean,
+        "cost_std": cost_std,
+        "makespan_best": min(r["makespan_min"] for r in runs),
         "runtime_mean": runtime_mean,
         "runtime_std": runtime_std,
         "all_valid": all(r["valid"] for r in runs),
@@ -118,13 +126,15 @@ def _markdown_table(header: list[str], rows: list[list[str]]) -> str:
 
 def _write_markdown(path: Path, rows: list[list[str]]) -> None:
     table = _markdown_table(
-        ["benchmark", "algo", "makespan (min)", "distance (km)", "runtime (ms)", "valid"],
+        ["benchmark", "algo", "makespan (min)", "distance (km)", "cost", "runtime (ms)", "valid"],
         rows,
     )
     text = "\n".join([
         "# Multi-seed tuning",
         "",
-        "Mean ± std over 5 seeds; same parameters for every benchmark.",
+        "Mean ± std over several seeds (0–9 in the full run). The budgets are those of the "
+        "official run: SA 50 000 iterations, GA 150 generations, Hybrid 100 generations + "
+        "20 000 SA iterations.",
         "",
         table,
         "",
@@ -159,9 +169,13 @@ def main(out_dir: str | Path = "results", fast: bool = False) -> dict:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
 
-    sa_params = {"iterations": 2_000} if fast else {"iterations": 20_000}
+    sa_params = {"iterations": 2_000} if fast else {"iterations": 50_000}
     ga_params = ({"generations": 10, "pop_size": 20} if fast
-                 else {"generations": 60, "pop_size": 40})
+                 else {"generations": 150})
+    hybrid_params = ({"generations": 5, "sa_iterations": 500} if fast
+                     else {"generations": 100, "sa_iterations": 20_000})
+    all_params = {"SA": sa_params, "GA": ga_params, "Hybrid": hybrid_params}
+    seeds = range(3 if fast else 10)
 
     rows: list[list[str]] = []
     summary: dict = {}
@@ -169,18 +183,20 @@ def main(out_dir: str | Path = "results", fast: bool = False) -> dict:
         scen = load_benchmark(ROOT / "benchmarks" / f"{name}.json")
         matrix = scenario_matrix(scen)
         for algo in ALGORITHMS:
-            params = sa_params if algo == "SA" else ga_params
-            stats = multi_seed(scen, matrix, algo, range(5), **params)
+            params = all_params[algo]
+            stats = multi_seed(scen, matrix, algo, seeds, **params)
             summary[f"{name}/{algo}"] = stats
             rows.append([
                 name, algo,
                 f"{stats['makespan_mean']:.2f} ± {stats['makespan_std']:.2f}",
                 f"{stats['distance_mean']:.2f} ± {stats['distance_std']:.2f}",
+                f"{stats['cost_mean']:.2f} ± {stats['cost_std']:.2f}",
                 f"{stats['runtime_mean']:.1f} ± {stats['runtime_std']:.1f}",
                 "yes" if stats["all_valid"] else "NO",
             ])
 
     _write_markdown(out / "tuning.md", rows)
+    (out / "multi_seed.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
 
     hard = load_benchmark(ROOT / "benchmarks" / "hard.json")
     sweep = lambda_sweep(hard, scenario_matrix(hard), algo="GA", seed=0, **ga_params)

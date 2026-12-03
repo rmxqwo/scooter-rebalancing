@@ -308,6 +308,11 @@ class Simulation:
                     self.t = saved
                 continue
             if len(a.path) < 2:                     # reached the stop node
+                if a.node != a.stops[0][0]:         # the detour search failed earlier
+                    self._plan_leg(a)               # a road may have reopened since
+                    if a.state == "driving" and len(a.path) < 2:
+                        a.state = "stuck"
+                    continue
                 self._arrive(a)
                 if a.service_left <= 1e-12:         # zero-service stop (e.g. depot)
                     saved, self.t = self.t, now

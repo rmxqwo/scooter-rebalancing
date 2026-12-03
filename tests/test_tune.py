@@ -100,8 +100,8 @@ def test_main_writes_both_artefacts(tmp_path):
     assert "Multi-seed tuning" in text
     assert "±" in text
     for benchmark in ("easy", "medium", "hard"):
-        for algo in ("SA", "GA"):
+        for algo in ("SA", "GA", "Hybrid"):
             assert f"| {benchmark} | {algo} |" in text
-            assert len(summary[f"{benchmark}/{algo}"]["runs"]) == 5
+            assert len(summary[f"{benchmark}/{algo}"]["runs"]) == 3
             assert summary[f"{benchmark}/{algo}"]["all_valid"]
     assert len(summary["lambda_sweep_hard"]) == 5

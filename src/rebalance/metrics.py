@@ -7,6 +7,7 @@ Metrics (computed from the travel matrix, i.e. the plan, not the simulation):
 """
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 
@@ -52,7 +53,7 @@ def evaluate(scenario: Scenario, routes: Routes, matrix: TravelMatrix) -> Metric
         t, d = van_cost(scenario, matrix, i, r)
         times.append(t)
         dists.append(d)
-    return Metrics(max(times, default=0.0), sum(dists), sum(times), times, dists)
+    return Metrics(max(times, default=0.0), math.fsum(dists), math.fsum(times), times, dists)
 
 
 def validate(scenario: Scenario, routes: Routes) -> tuple[bool, list[str]]:

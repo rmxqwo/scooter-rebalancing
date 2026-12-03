@@ -23,7 +23,7 @@ def test_run_all_exports_slide_metrics(tmp_path):
     assert exported["best"].keys() == exported["benchmarks"].keys()
 
     for name, algorithms in exported["benchmarks"].items():
-        assert set(algorithms) == {"Greedy", "SA", "GA"}
+        assert set(algorithms) == {"Greedy", "SA", "GA", "Hybrid"}
         costs = {}
         for algorithm, metrics in algorithms.items():
             assert set(metrics) == {

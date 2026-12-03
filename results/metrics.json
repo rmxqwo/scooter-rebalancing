@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-02T16:25:25.083213+00:00",
+ "generated_at": "2026-12-03T00:48:36.426825+00:00",
  "lam": 0.5,
  "benchmarks": {
   "easy": {
    "Greedy": {
     "makespan_min": 56.6998,
     "total_distance_km": 48.0807,
-    "runtime_ms": 0.028833004762418568,
+    "runtime_ms": 0.06312504410743713,
     "valid": true,
     "sim_makespan_min": 56.6998,
     "sim_reopt_makespan_min": 56.6998,
@@ -18,7 +18,7 @@
    "SA": {
     "makespan_min": 48.35650000000001,
     "total_distance_km": 35.75659999999999,
-    "runtime_ms": 265.88679099222645,
+    "runtime_ms": 342.8198751062155,
     "valid": true,
     "sim_makespan_min": 48.3565,
     "sim_reopt_makespan_min": 48.3565,
@@ -30,10 +30,22 @@
    "GA": {
     "makespan_min": 55.5956,
     "total_distance_km": 35.209199999999996,
-    "runtime_ms": 143.13916600076482,
+    "runtime_ms": 183.50100005045533,
     "valid": true,
     "sim_makespan_min": 55.5956,
     "sim_reopt_makespan_min": 55.5956,
+    "reorders": 0,
+    "replans": 0,
+    "balanced": true,
+    "fits_slot": true
+   },
+   "Hybrid": {
+    "makespan_min": 53.67670000000001,
+    "total_distance_km": 31.243999999999996,
+    "runtime_ms": 263.9735406264663,
+    "valid": true,
+    "sim_makespan_min": 53.676700000000004,
+    "sim_reopt_makespan_min": 53.676700000000004,
     "reorders": 0,
     "replans": 0,
     "balanced": true,
@@ -44,7 +56,7 @@
    "Greedy": {
     "makespan_min": 96.27449999999999,
     "total_distance_km": 108.73530000000001,
-    "runtime_ms": 0.043540989281609654,
+    "runtime_ms": 0.051792245358228683,
     "valid": true,
     "sim_makespan_min": 96.2745,
     "sim_reopt_makespan_min": 96.2745,
@@ -56,7 +68,7 @@
    "SA": {
     "makespan_min": 79.47210000000001,
     "total_distance_km": 85.25420000000001,
-    "runtime_ms": 485.90270800923463,
+    "runtime_ms": 629.1275839321315,
     "valid": true,
     "sim_makespan_min": 79.4721,
     "sim_reopt_makespan_min": 79.4721,
@@ -68,10 +80,22 @@
    "GA": {
     "makespan_min": 74.7709,
     "total_distance_km": 83.474,
-    "runtime_ms": 379.66945800872054,
+    "runtime_ms": 468.0456658825278,
     "valid": true,
     "sim_makespan_min": 74.7709,
     "sim_reopt_makespan_min": 74.7709,
+    "reorders": 0,
+    "replans": 0,
+    "balanced": true,
+    "fits_slot": true
+   },
+   "Hybrid": {
+    "makespan_min": 69.935,
+    "total_distance_km": 75.6414,
+    "runtime_ms": 572.8827090933919,
+    "valid": true,
+    "sim_makespan_min": 69.935,
+    "sim_reopt_makespan_min": 69.935,
     "reorders": 0,
     "replans": 0,
     "balanced": true,
@@ -82,7 +106,7 @@
    "Greedy": {
     "makespan_min": 121.5929,
     "total_distance_km": 216.6937,
-    "runtime_ms": 0.09549999958835542,
+    "runtime_ms": 0.10866718366742134,
     "valid": true,
     "sim_makespan_min": 124.5765,
     "sim_reopt_makespan_min": 124.5765,
@@ -94,7 +118,7 @@
    "SA": {
     "makespan_min": 99.20439999999999,
     "total_distance_km": 190.0174,
-    "runtime_ms": 847.6330840057926,
+    "runtime_ms": 1119.5911248214543,
     "valid": true,
     "sim_makespan_min": 99.2044,
     "sim_reopt_makespan_min": 99.2044,
@@ -106,12 +130,24 @@
    "GA": {
     "makespan_min": 86.2349,
     "total_distance_km": 171.5256,
-    "runtime_ms": 412.2185830055969,
+    "runtime_ms": 532.0937912911177,
     "valid": true,
     "sim_makespan_min": 86.2349,
     "sim_reopt_makespan_min": 86.2349,
     "reorders": 0,
     "replans": 1,
+    "balanced": true,
+    "fits_slot": true
+   },
+   "Hybrid": {
+    "makespan_min": 94.06370000000001,
+    "total_distance_km": 181.0178,
+    "runtime_ms": 771.3847081176937,
+    "valid": true,
+    "sim_makespan_min": 97.9013,
+    "sim_reopt_makespan_min": 97.9013,
+    "reorders": 0,
+    "replans": 0,
     "balanced": true,
     "fits_slot": true
    }
@@ -122,30 +158,30 @@
    "pairs": 200,
    "dijkstra_expanded_avg": 16.145,
    "astar_expanded_avg": 10.06,
-   "dijkstra_ms_avg": 0.01106101022742223,
-   "astar_ms_avg": 0.008859015360940248,
+   "dijkstra_ms_avg": 0.013413145206868649,
+   "astar_ms_avg": 0.010976430494338274,
    "max_cost_diff": 0.0
   },
   "medium": {
    "pairs": 200,
    "dijkstra_expanded_avg": 34.74,
    "astar_expanded_avg": 19.555,
-   "dijkstra_ms_avg": 0.024921874864958227,
-   "astar_ms_avg": 0.017782594804884866,
+   "dijkstra_ms_avg": 0.029924986883997917,
+   "astar_ms_avg": 0.02250271150842309,
    "max_cost_diff": 0.0
   },
   "hard": {
    "pairs": 200,
    "dijkstra_expanded_avg": 50.975,
    "astar_expanded_avg": 29.995,
-   "dijkstra_ms_avg": 0.036422519842744805,
-   "astar_ms_avg": 0.026477115316083655,
+   "dijkstra_ms_avg": 0.043316460214555264,
+   "astar_ms_avg": 0.033732426818460226,
    "max_cost_diff": 0.0
   }
  },
  "best": {
-  "easy": "SA",
-  "medium": "GA",
+  "easy": "Hybrid",
+  "medium": "Hybrid",
   "hard": "GA"
  }
 }

@@ -1,0 +1,965 @@
+{
+ "easy/SA": {
+  "algo": "SA",
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "runs": [
+   {
+    "seed": 0,
+    "makespan_min": 48.35650000000001,
+    "total_distance_km": 35.75659999999999,
+    "runtime_ms": 315.0875410065055,
+    "valid": true,
+    "cost": 59.93485
+   },
+   {
+    "seed": 1,
+    "makespan_min": 51.34310000000001,
+    "total_distance_km": 37.4857,
+    "runtime_ms": 312.90700007230043,
+    "valid": true,
+    "cost": 63.157250000000005
+   },
+   {
+    "seed": 2,
+    "makespan_min": 49.56660000000001,
+    "total_distance_km": 37.1014,
+    "runtime_ms": 314.43670904263854,
+    "valid": true,
+    "cost": 61.8847
+   },
+   {
+    "seed": 3,
+    "makespan_min": 51.3034,
+    "total_distance_km": 40.2525,
+    "runtime_ms": 313.9580423012376,
+    "valid": true,
+    "cost": 65.9042
+   },
+   {
+    "seed": 4,
+    "makespan_min": 51.8578,
+    "total_distance_km": 37.8826,
+    "runtime_ms": 313.49941715598106,
+    "valid": true,
+    "cost": 63.811499999999995
+   },
+   {
+    "seed": 5,
+    "makespan_min": 48.35650000000001,
+    "total_distance_km": 35.75659999999999,
+    "runtime_ms": 313.2786671631038,
+    "valid": true,
+    "cost": 59.93485
+   },
+   {
+    "seed": 6,
+    "makespan_min": 49.56660000000001,
+    "total_distance_km": 37.1014,
+    "runtime_ms": 313.1104581989348,
+    "valid": true,
+    "cost": 61.8847
+   },
+   {
+    "seed": 7,
+    "makespan_min": 48.35650000000001,
+    "total_distance_km": 35.75659999999999,
+    "runtime_ms": 314.6585002541542,
+    "valid": true,
+    "cost": 59.93485
+   },
+   {
+    "seed": 8,
+    "makespan_min": 49.56660000000001,
+    "total_distance_km": 37.1014,
+    "runtime_ms": 313.1317077204585,
+    "valid": true,
+    "cost": 61.8847
+   },
+   {
+    "seed": 9,
+    "makespan_min": 48.35650000000001,
+    "total_distance_km": 35.75659999999999,
+    "runtime_ms": 314.2223753966391,
+    "valid": true,
+    "cost": 59.93485
+   }
+  ],
+  "makespan_mean": 49.66301,
+  "makespan_std": 1.3109707505890398,
+  "distance_mean": 36.99514,
+  "distance_std": 1.3344822001060959,
+  "cost_mean": 61.826645,
+  "cost_std": 1.91473962334961,
+  "makespan_best": 48.35650000000001,
+  "runtime_mean": 313.82904183119535,
+  "runtime_std": 0.7125164075300713,
+  "all_valid": true
+ },
+ "easy/GA": {
+  "algo": "GA",
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "runs": [
+   {
+    "seed": 0,
+    "makespan_min": 55.5956,
+    "total_distance_km": 35.209199999999996,
+    "runtime_ms": 171.74720764160156,
+    "valid": true,
+    "cost": 63.00699999999999
+   },
+   {
+    "seed": 1,
+    "makespan_min": 53.67670000000001,
+    "total_distance_km": 32.0924,
+    "runtime_ms": 163.16258301958442,
+    "valid": true,
+    "cost": 58.93075
+   },
+   {
+    "seed": 2,
+    "makespan_min": 47.8489,
+    "total_distance_km": 34.4439,
+    "runtime_ms": 152.21670782193542,
+    "valid": true,
+    "cost": 58.36835
+   },
+   {
+    "seed": 3,
+    "makespan_min": 49.3169,
+    "total_distance_km": 35.7804,
+    "runtime_ms": 181.53866613283753,
+    "valid": true,
+    "cost": 60.43885
+   },
+   {
+    "seed": 4,
+    "makespan_min": 51.8578,
+    "total_distance_km": 37.8826,
+    "runtime_ms": 152.88241626694798,
+    "valid": true,
+    "cost": 63.811499999999995
+   },
+   {
+    "seed": 5,
+    "makespan_min": 52.5543,
+    "total_distance_km": 39.4799,
+    "runtime_ms": 166.57700017094612,
+    "valid": true,
+    "cost": 65.75704999999999
+   },
+   {
+    "seed": 6,
+    "makespan_min": 47.6965,
+    "total_distance_km": 34.9119,
+    "runtime_ms": 166.6006250306964,
+    "valid": true,
+    "cost": 58.76015
+   },
+   {
+    "seed": 7,
+    "makespan_min": 50.160599999999995,
+    "total_distance_km": 37.414,
+    "runtime_ms": 177.16879164800048,
+    "valid": true,
+    "cost": 62.494299999999996
+   },
+   {
+    "seed": 8,
+    "makespan_min": 51.9152,
+    "total_distance_km": 34.497099999999996,
+    "runtime_ms": 163.0566669628024,
+    "valid": true,
+    "cost": 60.454699999999995
+   },
+   {
+    "seed": 9,
+    "makespan_min": 49.878699999999995,
+    "total_distance_km": 39.5178,
+    "runtime_ms": 158.13320875167847,
+    "valid": true,
+    "cost": 64.45715
+   }
+  ],
+  "makespan_mean": 51.05011999999999,
+  "makespan_std": 2.4059442552977,
+  "distance_mean": 36.12292,
+  "distance_std": 2.2734148353523174,
+  "cost_mean": 61.64798,
+  "cost_std": 2.477593398461496,
+  "makespan_best": 47.6965,
+  "runtime_mean": 165.30838734470308,
+  "runtime_std": 9.142119787050637,
+  "all_valid": true
+ },
+ "easy/Hybrid": {
+  "algo": "HYBRID",
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "runs": [
+   {
+    "seed": 0,
+    "makespan_min": 53.67670000000001,
+    "total_distance_km": 31.243999999999996,
+    "runtime_ms": 242.45437514036894,
+    "valid": true,
+    "cost": 58.082350000000005
+   },
+   {
+    "seed": 1,
+    "makespan_min": 53.67670000000001,
+    "total_distance_km": 31.243999999999996,
+    "runtime_ms": 234.46404188871384,
+    "valid": true,
+    "cost": 58.082350000000005
+   },
+   {
+    "seed": 2,
+    "makespan_min": 47.8489,
+    "total_distance_km": 34.4439,
+    "runtime_ms": 220.89445823803544,
+    "valid": true,
+    "cost": 58.36835
+   },
+   {
+    "seed": 3,
+    "makespan_min": 48.03380000000001,
+    "total_distance_km": 34.506,
+    "runtime_ms": 242.37474985420704,
+    "valid": true,
+    "cost": 58.52290000000001
+   },
+   {
+    "seed": 4,
+    "makespan_min": 51.34310000000001,
+    "total_distance_km": 37.4857,
+    "runtime_ms": 225.9032502770424,
+    "valid": true,
+    "cost": 63.157250000000005
+   },
+   {
+    "seed": 5,
+    "makespan_min": 49.35530000000001,
+    "total_distance_km": 38.4186,
+    "runtime_ms": 240.72062503546476,
+    "valid": true,
+    "cost": 63.09625
+   },
+   {
+    "seed": 6,
+    "makespan_min": 47.6965,
+    "total_distance_km": 34.0611,
+    "runtime_ms": 235.3568747639656,
+    "valid": true,
+    "cost": 57.90935
+   },
+   {
+    "seed": 7,
+    "makespan_min": 48.4303,
+    "total_distance_km": 36.269400000000005,
+    "runtime_ms": 245.45845808461308,
+    "valid": true,
+    "cost": 60.484550000000006
+   },
+   {
+    "seed": 8,
+    "makespan_min": 48.68770000000001,
+    "total_distance_km": 35.5821,
+    "runtime_ms": 229.3409169651568,
+    "valid": true,
+    "cost": 59.92595
+   },
+   {
+    "seed": 9,
+    "makespan_min": 49.15260000000001,
+    "total_distance_km": 32.9469,
+    "runtime_ms": 230.2020420320332,
+    "valid": true,
+    "cost": 57.5232
+   }
+  ],
+  "makespan_mean": 49.79016000000001,
+  "makespan_std": 2.1798838332351598,
+  "distance_mean": 34.62017000000001,
+  "distance_std": 2.2855666028580317,
+  "cost_mean": 59.51525,
+  "cost_std": 2.003738080313891,
+  "makespan_best": 47.6965,
+  "runtime_mean": 234.7169792279601,
+  "runtime_std": 7.670957756029573,
+  "all_valid": true
+ },
+ "medium/SA": {
+  "algo": "SA",
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "runs": [
+   {
+    "seed": 0,
+    "makespan_min": 79.47210000000001,
+    "total_distance_km": 85.25420000000001,
+    "runtime_ms": 561.6996670141816,
+    "valid": true,
+    "cost": 124.99025
+   },
+   {
+    "seed": 1,
+    "makespan_min": 79.0149,
+    "total_distance_km": 91.19310000000002,
+    "runtime_ms": 559.4019168056548,
+    "valid": true,
+    "cost": 130.70055000000002
+   },
+   {
+    "seed": 2,
+    "makespan_min": 80.9492,
+    "total_distance_km": 84.4281,
+    "runtime_ms": 560.2023331448436,
+    "valid": true,
+    "cost": 124.90270000000001
+   },
+   {
+    "seed": 3,
+    "makespan_min": 89.2097,
+    "total_distance_km": 93.0357,
+    "runtime_ms": 562.6227501779795,
+    "valid": true,
+    "cost": 137.64055000000002
+   },
+   {
+    "seed": 4,
+    "makespan_min": 87.9328,
+    "total_distance_km": 96.41329999999999,
+    "runtime_ms": 558.6686250753701,
+    "valid": true,
+    "cost": 140.37969999999999
+   },
+   {
+    "seed": 5,
+    "makespan_min": 88.8097,
+    "total_distance_km": 87.1115,
+    "runtime_ms": 561.9897502474487,
+    "valid": true,
+    "cost": 131.51635000000002
+   },
+   {
+    "seed": 6,
+    "makespan_min": 91.3011,
+    "total_distance_km": 85.51480000000001,
+    "runtime_ms": 559.0758752077818,
+    "valid": true,
+    "cost": 131.16535000000002
+   },
+   {
+    "seed": 7,
+    "makespan_min": 84.9028,
+    "total_distance_km": 93.7977,
+    "runtime_ms": 558.0702088773251,
+    "valid": true,
+    "cost": 136.2491
+   },
+   {
+    "seed": 8,
+    "makespan_min": 80.99080000000001,
+    "total_distance_km": 83.64240000000001,
+    "runtime_ms": 560.2310420945287,
+    "valid": true,
+    "cost": 124.13780000000001
+   },
+   {
+    "seed": 9,
+    "makespan_min": 87.23500000000001,
+    "total_distance_km": 91.89330000000001,
+    "runtime_ms": 563.057916238904,
+    "valid": true,
+    "cost": 135.51080000000002
+   }
+  ],
+  "makespan_mean": 84.98181000000001,
+  "makespan_std": 4.2942251339327795,
+  "distance_mean": 89.22841000000001,
+  "distance_std": 4.315914667703705,
+  "cost_mean": 131.719315,
+  "cost_std": 5.43663023011727,
+  "makespan_best": 79.0149,
+  "runtime_mean": 560.5020084884018,
+  "runtime_std": 1.6540919339406244,
+  "all_valid": true
+ },
+ "medium/GA": {
+  "algo": "GA",
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "runs": [
+   {
+    "seed": 0,
+    "makespan_min": 74.7709,
+    "total_distance_km": 83.474,
+    "runtime_ms": 444.37024975195527,
+    "valid": true,
+    "cost": 120.85945000000001
+   },
+   {
+    "seed": 1,
+    "makespan_min": 84.11500000000001,
+    "total_distance_km": 97.26749999999998,
+    "runtime_ms": 315.71708293631673,
+    "valid": true,
+    "cost": 139.325
+   },
+   {
+    "seed": 2,
+    "makespan_min": 70.0265,
+    "total_distance_km": 77.6944,
+    "runtime_ms": 463.5447501204908,
+    "valid": true,
+    "cost": 112.70765
+   },
+   {
+    "seed": 3,
+    "makespan_min": 83.7564,
+    "total_distance_km": 93.4985,
+    "runtime_ms": 439.9185418151319,
+    "valid": true,
+    "cost": 135.3767
+   },
+   {
+    "seed": 4,
+    "makespan_min": 73.0382,
+    "total_distance_km": 81.2716,
+    "runtime_ms": 467.63204084709287,
+    "valid": true,
+    "cost": 117.79070000000002
+   },
+   {
+    "seed": 5,
+    "makespan_min": 85.0211,
+    "total_distance_km": 103.01689999999999,
+    "runtime_ms": 281.2592089176178,
+    "valid": true,
+    "cost": 145.52745
+   },
+   {
+    "seed": 6,
+    "makespan_min": 84.79520000000001,
+    "total_distance_km": 88.7254,
+    "runtime_ms": 293.23691688477993,
+    "valid": true,
+    "cost": 131.123
+   },
+   {
+    "seed": 7,
+    "makespan_min": 79.32690000000001,
+    "total_distance_km": 96.12810000000002,
+    "runtime_ms": 305.9071656316519,
+    "valid": true,
+    "cost": 135.79155000000003
+   },
+   {
+    "seed": 8,
+    "makespan_min": 82.7374,
+    "total_distance_km": 98.73179999999999,
+    "runtime_ms": 425.52608298137784,
+    "valid": true,
+    "cost": 140.10049999999998
+   },
+   {
+    "seed": 9,
+    "makespan_min": 83.729,
+    "total_distance_km": 95.6762,
+    "runtime_ms": 405.3146247752011,
+    "valid": true,
+    "cost": 137.5407
+   }
+  ],
+  "makespan_mean": 80.13166,
+  "makespan_std": 5.255554417223745,
+  "distance_mean": 91.54844,
+  "distance_std": 7.926930718405451,
+  "cost_mean": 131.61426999999998,
+  "cost_std": 10.277329524351153,
+  "makespan_best": 70.0265,
+  "runtime_mean": 384.2426664661616,
+  "runtime_std": 71.99022904533176,
+  "all_valid": true
+ },
+ "medium/Hybrid": {
+  "algo": "HYBRID",
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "runs": [
+   {
+    "seed": 0,
+    "makespan_min": 69.935,
+    "total_distance_km": 75.6414,
+    "runtime_ms": 523.4262496232986,
+    "valid": true,
+    "cost": 110.6089
+   },
+   {
+    "seed": 1,
+    "makespan_min": 82.7652,
+    "total_distance_km": 87.6824,
+    "runtime_ms": 445.7272500731051,
+    "valid": true,
+    "cost": 129.065
+   },
+   {
+    "seed": 2,
+    "makespan_min": 69.2885,
+    "total_distance_km": 76.81379999999999,
+    "runtime_ms": 540.034709032625,
+    "valid": true,
+    "cost": 111.45804999999999
+   },
+   {
+    "seed": 3,
+    "makespan_min": 78.13040000000001,
+    "total_distance_km": 88.3984,
+    "runtime_ms": 524.1637090221047,
+    "valid": true,
+    "cost": 127.4636
+   },
+   {
+    "seed": 4,
+    "makespan_min": 70.4524,
+    "total_distance_km": 76.22959999999999,
+    "runtime_ms": 546.9726668670774,
+    "valid": true,
+    "cost": 111.45579999999998
+   },
+   {
+    "seed": 5,
+    "makespan_min": 78.292,
+    "total_distance_km": 87.21539999999999,
+    "runtime_ms": 416.72316612675786,
+    "valid": true,
+    "cost": 126.36139999999999
+   },
+   {
+    "seed": 6,
+    "makespan_min": 84.3883,
+    "total_distance_km": 81.3219,
+    "runtime_ms": 425.86045898497105,
+    "valid": true,
+    "cost": 123.51605
+   },
+   {
+    "seed": 7,
+    "makespan_min": 83.5211,
+    "total_distance_km": 78.3186,
+    "runtime_ms": 426.74241680651903,
+    "valid": true,
+    "cost": 120.07915
+   },
+   {
+    "seed": 8,
+    "makespan_min": 76.63,
+    "total_distance_km": 90.6568,
+    "runtime_ms": 507.44779082015157,
+    "valid": true,
+    "cost": 128.9718
+   },
+   {
+    "seed": 9,
+    "makespan_min": 77.8836,
+    "total_distance_km": 82.9298,
+    "runtime_ms": 498.01154201850295,
+    "valid": true,
+    "cost": 121.8716
+   }
+  ],
+  "makespan_mean": 77.12865000000001,
+  "makespan_std": 5.35071009348292,
+  "distance_mean": 82.52081,
+  "distance_std": 5.368057184205474,
+  "cost_mean": 121.085135,
+  "cost_std": 7.050515988317808,
+  "makespan_best": 69.2885,
+  "runtime_mean": 485.5109959375113,
+  "runtime_std": 48.62705215506589,
+  "all_valid": true
+ },
+ "hard/SA": {
+  "algo": "SA",
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "runs": [
+   {
+    "seed": 0,
+    "makespan_min": 99.20439999999999,
+    "total_distance_km": 190.0174,
+    "runtime_ms": 995.61637500301,
+    "valid": true,
+    "cost": 239.6196
+   },
+   {
+    "seed": 1,
+    "makespan_min": 121.5929,
+    "total_distance_km": 216.6937,
+    "runtime_ms": 993.3711248449981,
+    "valid": true,
+    "cost": 277.49014999999997
+   },
+   {
+    "seed": 2,
+    "makespan_min": 103.4907,
+    "total_distance_km": 202.3709,
+    "runtime_ms": 995.452166069299,
+    "valid": true,
+    "cost": 254.11625
+   },
+   {
+    "seed": 3,
+    "makespan_min": 106.083,
+    "total_distance_km": 224.0805,
+    "runtime_ms": 989.4036250188947,
+    "valid": true,
+    "cost": 277.12199999999996
+   },
+   {
+    "seed": 4,
+    "makespan_min": 104.5064,
+    "total_distance_km": 206.6548,
+    "runtime_ms": 991.4367091841996,
+    "valid": true,
+    "cost": 258.908
+   },
+   {
+    "seed": 5,
+    "makespan_min": 107.8064,
+    "total_distance_km": 187.20909999999998,
+    "runtime_ms": 991.1585827358067,
+    "valid": true,
+    "cost": 241.11229999999998
+   },
+   {
+    "seed": 6,
+    "makespan_min": 121.5929,
+    "total_distance_km": 216.6937,
+    "runtime_ms": 996.7376249842346,
+    "valid": true,
+    "cost": 277.49014999999997
+   },
+   {
+    "seed": 7,
+    "makespan_min": 107.4461,
+    "total_distance_km": 219.2505,
+    "runtime_ms": 993.6230410821736,
+    "valid": true,
+    "cost": 272.97355
+   },
+   {
+    "seed": 8,
+    "makespan_min": 109.22030000000001,
+    "total_distance_km": 205.9968,
+    "runtime_ms": 993.4465419501066,
+    "valid": true,
+    "cost": 260.60695
+   },
+   {
+    "seed": 9,
+    "makespan_min": 99.0956,
+    "total_distance_km": 207.9305,
+    "runtime_ms": 995.8112919703126,
+    "valid": true,
+    "cost": 257.4783
+   }
+  ],
+  "makespan_mean": 108.00387,
+  "makespan_std": 7.511537555527497,
+  "distance_mean": 207.68979,
+  "distance_std": 11.526075495800818,
+  "cost_mean": 261.69172499999996,
+  "cost_std": 13.635657283740478,
+  "makespan_best": 99.0956,
+  "runtime_mean": 993.6057082843035,
+  "runtime_std": 2.2484847491230058,
+  "all_valid": true
+ },
+ "hard/GA": {
+  "algo": "GA",
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "runs": [
+   {
+    "seed": 0,
+    "makespan_min": 86.2349,
+    "total_distance_km": 171.5256,
+    "runtime_ms": 499.6525407768786,
+    "valid": true,
+    "cost": 214.64305
+   },
+   {
+    "seed": 1,
+    "makespan_min": 90.53899999999999,
+    "total_distance_km": 176.80599999999998,
+    "runtime_ms": 499.7387081384659,
+    "valid": true,
+    "cost": 222.07549999999998
+   },
+   {
+    "seed": 2,
+    "makespan_min": 109.66910000000001,
+    "total_distance_km": 184.55400000000003,
+    "runtime_ms": 462.2522918507457,
+    "valid": true,
+    "cost": 239.38855000000004
+   },
+   {
+    "seed": 3,
+    "makespan_min": 95.85409999999999,
+    "total_distance_km": 174.0062,
+    "runtime_ms": 490.87875010445714,
+    "valid": true,
+    "cost": 221.93325
+   },
+   {
+    "seed": 4,
+    "makespan_min": 98.06830000000001,
+    "total_distance_km": 197.22719999999998,
+    "runtime_ms": 579.4018330052495,
+    "valid": true,
+    "cost": 246.26135000000002
+   },
+   {
+    "seed": 5,
+    "makespan_min": 97.9662,
+    "total_distance_km": 196.3925,
+    "runtime_ms": 526.5860422514379,
+    "valid": true,
+    "cost": 245.3756
+   },
+   {
+    "seed": 6,
+    "makespan_min": 93.58019999999999,
+    "total_distance_km": 191.90949999999998,
+    "runtime_ms": 508.4262499585748,
+    "valid": true,
+    "cost": 238.6996
+   },
+   {
+    "seed": 7,
+    "makespan_min": 92.1366,
+    "total_distance_km": 174.9047,
+    "runtime_ms": 490.31420797109604,
+    "valid": true,
+    "cost": 220.973
+   },
+   {
+    "seed": 8,
+    "makespan_min": 96.56,
+    "total_distance_km": 176.3558,
+    "runtime_ms": 462.20458298921585,
+    "valid": true,
+    "cost": 224.6358
+   },
+   {
+    "seed": 9,
+    "makespan_min": 104.95620000000001,
+    "total_distance_km": 190.1284,
+    "runtime_ms": 564.8689172230661,
+    "valid": true,
+    "cost": 242.6065
+   }
+  ],
+  "makespan_mean": 96.55646,
+  "makespan_std": 6.468392541304222,
+  "distance_mean": 183.38099000000003,
+  "distance_std": 9.346251337456104,
+  "cost_mean": 231.65921999999995,
+  "cost_std": 11.269559274283987,
+  "makespan_best": 86.2349,
+  "runtime_mean": 508.43241242691875,
+  "runtime_std": 36.89169937756016,
+  "all_valid": true
+ },
+ "hard/Hybrid": {
+  "algo": "HYBRID",
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "runs": [
+   {
+    "seed": 0,
+    "makespan_min": 94.06370000000001,
+    "total_distance_km": 181.0178,
+    "runtime_ms": 689.7454997524619,
+    "valid": true,
+    "cost": 228.04965000000004
+   },
+   {
+    "seed": 1,
+    "makespan_min": 100.27229999999999,
+    "total_distance_km": 174.458,
+    "runtime_ms": 705.1884578540921,
+    "valid": true,
+    "cost": 224.59414999999998
+   },
+   {
+    "seed": 2,
+    "makespan_min": 105.01989999999999,
+    "total_distance_km": 180.29430000000002,
+    "runtime_ms": 665.8944999799132,
+    "valid": true,
+    "cost": 232.80425000000002
+   },
+   {
+    "seed": 3,
+    "makespan_min": 96.5466,
+    "total_distance_km": 186.85500000000002,
+    "runtime_ms": 698.9031247794628,
+    "valid": true,
+    "cost": 235.12830000000002
+   },
+   {
+    "seed": 4,
+    "makespan_min": 98.06830000000001,
+    "total_distance_km": 197.22719999999998,
+    "runtime_ms": 767.2349172644317,
+    "valid": true,
+    "cost": 246.26135000000002
+   },
+   {
+    "seed": 5,
+    "makespan_min": 97.9662,
+    "total_distance_km": 196.3925,
+    "runtime_ms": 723.7287922762334,
+    "valid": true,
+    "cost": 245.3756
+   },
+   {
+    "seed": 6,
+    "makespan_min": 93.58019999999999,
+    "total_distance_km": 191.90949999999998,
+    "runtime_ms": 719.9889998883009,
+    "valid": true,
+    "cost": 238.6996
+   },
+   {
+    "seed": 7,
+    "makespan_min": 90.01989999999999,
+    "total_distance_km": 184.1043,
+    "runtime_ms": 705.7317500002682,
+    "valid": true,
+    "cost": 229.11425000000003
+   },
+   {
+    "seed": 8,
+    "makespan_min": 96.56,
+    "total_distance_km": 176.3558,
+    "runtime_ms": 678.8881248794496,
+    "valid": true,
+    "cost": 224.6358
+   },
+   {
+    "seed": 9,
+    "makespan_min": 104.95620000000001,
+    "total_distance_km": 190.1284,
+    "runtime_ms": 765.3577080927789,
+    "valid": true,
+    "cost": 242.6065
+   }
+  ],
+  "makespan_mean": 97.70532999999999,
+  "makespan_std": 4.526208372147709,
+  "distance_mean": 185.87428,
+  "distance_std": 7.574907842185275,
+  "cost_mean": 234.72694499999997,
+  "cost_std": 7.802287640572156,
+  "makespan_best": 90.01989999999999,
+  "runtime_mean": 712.0661874767393,
+  "runtime_std": 31.73937360779527,
+  "all_valid": true
+ }
+}

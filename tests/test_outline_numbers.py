@@ -25,7 +25,7 @@ CONS_MARKER = "**Cons**"
 # "0.5 min_per" while still matching "44%", "86.2 min", "171.5 km".
 NUMBER_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(%|min|km)(?![A-Za-z0-9_])")
 
-ALGOS = ("Greedy", "SA", "GA")
+ALGOS = ("Greedy", "SA", "GA", "Hybrid")
 # Metrics a percent-change claim may be derived from (same benchmark, two algos).
 PCT_METRICS = (
     "makespan_min",

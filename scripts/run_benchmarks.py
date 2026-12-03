@@ -1,4 +1,4 @@
-"""Run Greedy / SA / GA on every benchmark, simulate with road blocks, save results.
+"""Run Greedy / SA / GA / Hybrid on every benchmark, simulate with road blocks, save results.
 
     python scripts/run_benchmarks.py            # all benchmarks
     python scripts/run_benchmarks.py --fast     # fewer iterations (quick check)
@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from rebalance.allocation import greedy_allocate  # noqa: E402
 from rebalance.io import load_benchmark, routes_to_json, save_json  # noqa: E402
 from rebalance.metrics import evaluate, validate  # noqa: E402
-from rebalance.optimizer import genetic_algorithm, simulated_annealing  # noqa: E402
+from rebalance.optimizer import genetic_algorithm, hybrid, simulated_annealing  # noqa: E402
 from rebalance.pathfinding import astar, dijkstra, scenario_matrix  # noqa: E402
 from rebalance.routing import route_sheets  # noqa: E402
 from rebalance.simulation import Simulation  # noqa: E402
@@ -42,6 +42,9 @@ def run_algorithms(scen, matrix, fast: bool):
     yield "SA", sa.routes, sa.runtime_ms, sa.history
     ga = genetic_algorithm(scen, matrix, seed=0, generations=30 if fast else 150)
     yield "GA", ga.routes, ga.runtime_ms, ga.history
+    hy = hybrid(scen, matrix, seed=0, generations=20 if fast else 100,
+                sa_iterations=3000 if fast else 20000)
+    yield "Hybrid", hy.routes, hy.runtime_ms, hy.history
 
 
 def astar_vs_dijkstra(scen, pairs: int = 200, seed: int = 0) -> dict:
@@ -187,7 +190,7 @@ def run_all(out_dir: Path, fast: bool, plots: bool, lam: float) -> dict:
                         out_dir / f"routes_{name}.png")
 
     lines = ["# Benchmark results", "",
-             f"Objective for SA/GA: `distance_km + {lam} * makespan_min`. "
+             f"Objective for SA/GA/Hybrid: `distance_km + {lam} * makespan_min`. "
              "Plan metrics come from the travel-time matrix (no road blocks); "
              "the *sim* columns replay the plan in the simulator with the benchmark's "
              "road-block events and online A* replanning.", "",

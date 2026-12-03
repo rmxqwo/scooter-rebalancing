@@ -1,14 +1,16 @@
 // Print docs/deck/deck.html (1280x720 slides) to a vector PDF with WebKit. macOS only.
-// Usage: swift scripts/html_to_pdf.swift docs/deck/deck.html results/presentation.pdf
+// Other page sizes: add width and height. Usage: swift scripts/html_to_pdf.swift docs/deck/deck.html results/presentation.pdf
 import Cocoa
 import PDFKit
 import WebKit
 
 let html = URL(fileURLWithPath: CommandLine.arguments[1])
 let out = URL(fileURLWithPath: CommandLine.arguments[2])
+let W = CommandLine.arguments.count > 4 ? Double(CommandLine.arguments[3])! : 1280
+let H = CommandLine.arguments.count > 4 ? Double(CommandLine.arguments[4])! : 720
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
-let view = WKWebView(frame: NSRect(x: 0, y: 0, width: 1280, height: 720))
+let view = WKWebView(frame: NSRect(x: 0, y: 0, width: W, height: H))
 let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
 window.contentView = view
 view.loadFileURL(html, allowingReadAccessTo: html.deletingLastPathComponent())
@@ -21,7 +23,7 @@ func page(_ i: Int, _ total: Int) {
         exit(0)
     }
     let cfg = WKPDFConfiguration()
-    cfg.rect = NSRect(x: 0, y: 720 * i, width: 1280, height: 720)
+    cfg.rect = NSRect(x: 0, y: H * Double(i), width: W, height: H)
     view.createPDF(configuration: cfg) { result in
         switch result {
         case .success(let data):

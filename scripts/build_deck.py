@@ -46,8 +46,8 @@ PEOPLE = (
     ("e.bayazitov", "Team lead", ("Planned and distributed the tasks", "Reviewed and tested every branch", "Merged and integrated; final audit")),
     ("n.ionov", "Benchmarks & tools", ("Benchmark validator and variants", "Command line, route sheets, metrics", "ALT landmarks, reference solver, Q&A")),
     ("p.iakovleva", "Experiments & defence", ("Multi-seed tuning", "Demo rehearsal and backups", "Pre-defence check, talk script")),
-    ("m.gerasimov", "Results & quality", ("Final benchmark runs", "End-to-end tests and documentation", "Pros and cons, readable 3D city")),
-    ("ma.akhmadullin", "3D & web interface", ("3D models and videos", "2D and 3D web views", "Interface design and fixes")),
+    ("ma.akhmadullin", "Results & quality", ("Final benchmark runs", "End-to-end tests and documentation", "Pros and cons, readable 3D city")),
+    ("m.gerasimov", "3D & web interface", ("3D models and videos", "2D and 3D web views", "Interface design and fixes")),
 )
 
 

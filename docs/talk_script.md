@@ -5,14 +5,14 @@ time, Role 4 has the web app open before the talk starts. Numbers come from the
 official seed-zero run (`results/metrics.json`) and the multi-seed report
 (`results/tuning.md`).
 
-Suggested speakers: Role 1 n.ionov, Role 2 p.iakovleva, Role 3 m.gerasimov,
-Role 4 ma.akhmadullin, Role 5 e.bayazitov. Swap freely.
+Suggested speakers: Role 1 n.ionov, Role 2 p.iakovleva, Role 3 ma.akhmadullin,
+Role 4 m.gerasimov, Role 5 e.bayazitov. Swap freely.
 
 ## Slide 1 — Title (Role 5, 00:00–00:20)
 
 “Good morning. Our project is Smart Scooter Rebalancing: every night a few vans put
 hundreds of scooters back where people will need them in the morning, even when
-roads close on the way. Role 1 starts with the problem.”
+roads close on the way. Let us start with the problem.”
 
 ## Slide 2 — Task and model (Role 1, 00:20–01:10)
 
@@ -29,7 +29,7 @@ Point at green, red, then the depot.
 
 “I led the team: planned and distributed the tasks, reviewed and merged the results.
 n.ionov worked on benchmarks and tools, p.iakovleva on experiments and the defence
-materials, m.gerasimov on results and quality, ma.akhmadullin on 3D and the web interface.
+materials, ma.akhmadullin on results and quality, m.gerasimov on 3D and the web interface.
 The algorithm core is shared work of the team.”
 
 ## Slide 4 — Pipeline (Role 5, 01:35–02:10)
@@ -37,7 +37,7 @@ The algorithm core is shared work of the team.”
 “The path from input to output has five steps: graph, travel matrix, allocation, route
 sheets, simulation. This is a real route sheet: the zone, the exact road path, the time
 of the leg, and the load after the stop. An independent validator replays every plan.
-All twelve official plans pass. Role 2 explains how we find the roads.”
+All twelve official plans pass. Next: how we find the roads.”
 
 Follow one row with the pointer.
 
@@ -47,7 +47,7 @@ Follow one row with the pointer.
 straight line to the goal divided by the highest speed in the city. No path is shorter
 than the straight line and no road is faster, so the bound never overestimates and A*
 stays optimal. On hard it expands 41% fewer nodes with exactly the same path cost.
-With landmarks we go even lower. Role 3 takes the allocation.”
+With landmarks we go even lower. Now the allocation.”
 
 ## Slide 6 — Allocation algorithms (Role 3, 02:55–03:50)
 
@@ -56,7 +56,7 @@ feasible, but short-sighted. Simulated annealing changes the plan step by step a
 sometimes accepts a worse one to leave a local optimum; we calibrate the temperature
 and reheat when it is stuck. The genetic algorithm evolves the task order and the van
 of each task; its decoder respects capacity, so every child is feasible. Hybrid runs the
-genetic algorithm first and lets annealing polish the winner. We wrote everything ourselves.”
+genetic algorithm first and lets annealing polish the winner. No external solver is used.”
 
 ## Slide 7 — Benchmark results (Role 3, 03:50–04:35)
 
@@ -72,7 +72,7 @@ second.”
 same budgets. Hybrid is best on average on easy and medium. On hard, GA and Hybrid are
 within the spread, and the official GA plan is the best of its ten runs. Traffic matters
 too: at night the roads are free, but with evening multipliers the same city is much
-slower. Role 4 closes a road.”
+slower. Now we close a road.”
 
 ## Slide 9 — Replanning (Role 4, 05:10–05:40)
 

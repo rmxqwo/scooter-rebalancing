@@ -69,6 +69,7 @@ Demo scenario: `docs/demo_script.md`.
 | `scripts/export_sim.py` | export the simulation timeline as JSON for external render tools | sim JSON (format: `docs/sim_json_format.md`) |
 | `scripts/export_web_data.py` | export compact replays and a manifest for the static viewer | `web/data/` |
 | `scripts/build_deck.py` | defence deck from the measured results: HTML plus a vector PDF (macOS WebKit via `html_to_pdf.swift`) | `results/presentation.pdf` |
+| `scripts/build_talk_pdf.py` | printable talk script with slide pictures (macOS) | `results/talk_script.pdf` |
 | `scripts/contrib_report.py` | per-author and per-task contribution report from git history | `results/contributions.md` |
 | `scripts/preflight.py` | pre-defence checks: Python, packages, benchmarks, demo, backups, disk | ✅/❌ table, exit code 1 on failure |
 | `scripts/leaderboard.py` | score other teams' plans on the shared benchmarks (validity, makespan, distance) | `results/leaderboard.md` |

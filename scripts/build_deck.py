@@ -42,6 +42,15 @@ def scooters(b: dict) -> int:
     return sum(z.get("scooters", z.get("current", 0)) for z in b["zones"])
 
 
+PEOPLE = (
+    ("e.bayazitov", "Team lead", ("Planned and distributed the tasks", "Reviewed and tested every branch", "Merged and integrated; final audit")),
+    ("n.ionov", "Benchmarks & tools", ("Benchmark validator and variants", "Command line, route sheets, metrics", "ALT landmarks, reference solver, Q&A")),
+    ("p.iakovleva", "Experiments & defence", ("Multi-seed tuning", "Demo rehearsal and backups", "Pre-defence check, talk script")),
+    ("m.gerasimov", "Results & quality", ("Final benchmark runs", "End-to-end tests and documentation", "Pros and cons, readable 3D city")),
+    ("ma.akhmadullin", "3D & web interface", ("3D models and videos", "2D and 3D web views", "Interface design and fixes")),
+)
+
+
 def city_svg(w: int, h: int) -> str:
     """The hard benchmark drawn from its JSON: roads, imbalance, depot, blocked roads."""
     b = B["hard"]
@@ -149,6 +158,9 @@ def search_bars() -> str:
 
 def slides() -> list[tuple[str, str, str]]:
     """(css class, title, body) for every slide."""
+    people = "".join(
+        f'<div class="card"><h3>{role}</h3><p class="who">{who}<br>@innopolis.university</p><ul>'
+        + "".join(f"<li>{x}</li>" for x in items) + "</ul></div>" for who, role, items in PEOPLE).replace("&", "&amp;")
     emails = [f"{t}@innopolis.university" for t in TEAM]
     bench_rows = "".join(
         f"<tr><th>{n}</th><td>{len(B[n]['nodes'])}</td><td>{len(B[n]['edges'])}</td><td>{len(B[n]['zones'])}</td>"
@@ -174,13 +186,8 @@ so that the city matches <b>morning</b> demand. Minimise the <b>makespan</b> (sl
 <li>Vans start empty at the depot, capacity 10, 0.5 min per scooter</li>
 <li>Roads can be closed while vans are driving</li></ul></div>
 <table><tr><th></th><th>Nodes</th><th>Roads</th><th>Zones</th><th>Vans</th><th>Scooters</th><th>Blocks</th></tr>{bench_rows}</table></div></div>"""),
-        ("", "Responsibilities", f"""<div class="five">
-<div class="card"><b class="num">1</b><h3>City &amp; Data</h3><p>Graph, traffic slots, demand model, benchmark generator and validator</p></div>
-<div class="card"><b class="num">2</b><h3>Pathfinding &amp; Replanning</h3><p>Dijkstra, A*, ALT landmarks, travel matrix, detours</p></div>
-<div class="card"><b class="num">3</b><h3>Optimization</h3><p>Greedy, simulated annealing, genetic algorithm, hybrid</p></div>
-<div class="card"><b class="num">4</b><h3>Simulation &amp; Demo</h3><p>Event simulator, live blocking, web app and 3D visualisation</p></div>
-<div class="card"><b class="num">5</b><h3>Metrics &amp; Integration</h3><p>Plan validator, experiments, leaderboard, presentation</p></div></div>
-<div class="card wide"><h3>Team members</h3><div class="team dark">{"".join(f"<span>{e}</span>" for e in emails)}</div></div>"""),
+        ("", "Responsibilities", f"""<div class="five">{people}</div>
+<div class="card wide"><h3>Shared by the whole team</h3><p>City model, Dijkstra and A*, Greedy, SA, GA and Hybrid, replanning simulator, web API</p></div>"""),
         ("", "From a benchmark file to route sheets that survive road blocks", f"""<div class="flow">
 <div><b>City graph</b><span>roads, traffic, blocks</span></div><i>→</i><div><b>Travel matrix</b><span>Dijkstra from every zone</span></div><i>→</i>
 <div><b>Allocation</b><span>Greedy · SA · GA · Hybrid</span></div><i>→</i><div><b>Route sheets</b><span>A* path for every leg</span></div><i>→</i>
@@ -273,7 +280,7 @@ footer{position:absolute;left:56px;right:56px;bottom:14px;font-size:13px;color:#
 .row{display:flex;gap:36px}.gap{gap:22px}.row>.card{flex:1}.row.two>.card{min-height:530px}.col{flex:1;display:flex;flex-direction:column;gap:14px}.grow{flex:2!important}.mt{margin-top:20px}
 .card{background:#fff;border:1px solid #e1e5eb;border-top:4px solid var(--c,#12213a);border-radius:8px;padding:15px 18px}
 .two .card li,.six .card p{font-size:22px;margin-bottom:13px}.two h3{font-size:24px;margin-bottom:12px}.two.short .card{min-height:330px!important}.five{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}.five .card{min-height:330px}.five h3{font-size:22px;margin-bottom:12px}
-.num{font-size:34px;color:#2a78d6;display:block;margin-bottom:8px}.wide{margin-top:24px}.four{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.four .card{min-height:525px;position:relative;padding-bottom:52px}
+.five h3{min-height:56px}.five li{font-size:18px;margin-bottom:8px}.who{font-size:15.5px;color:#2a78d6;margin-bottom:14px;font-weight:600}.num{font-size:34px;color:#2a78d6;display:block;margin-bottom:8px}.wide{margin-top:24px}.four{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.four .card{min-height:525px;position:relative;padding-bottom:52px}
 .four h3{font-size:21px;margin-bottom:10px}.four ul{margin-top:10px}.four p,.four li{font-size:17px}.four svg{display:block;margin:4px 0 12px;width:100%;height:96px}.four em{position:absolute;bottom:14px;left:18px;right:18px;font-size:15px;color:#6b7688;font-style:normal;border-top:1px solid #e1e5eb;padding-top:8px}
 .six{grid-template-columns:repeat(3,1fr)}.six .card{min-height:255px}.six h3{font-size:24px}
 .f{font-size:21px;white-space:nowrap;font-weight:600;color:#12213a;margin:4px 0}.f.s{font-size:18px;margin-top:10px}.note{font-size:15px;color:#6b7688;margin-top:12px}.big{font-size:24px;font-weight:600;color:#12213a;margin-bottom:8px}

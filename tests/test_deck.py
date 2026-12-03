@@ -20,7 +20,7 @@ def test_mandatory_slides_and_images():
                  "Functionality of other teams used", deck.REPO):
         assert text in html
     for email in deck.TEAM:
-        assert html.count(f"{email}@innopolis.university") == 2
+        assert f"{email}@innopolis.university" in html and email in [who for who, _, _ in deck.PEOPLE]
     for image in ("app3d", "city3d", "compare", "replan"):
         assert (ROOT / f"docs/deck/img/{image}.jpg").is_file()
 

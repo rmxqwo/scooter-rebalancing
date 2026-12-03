@@ -5,6 +5,9 @@ time, Role 4 has the web app open before the talk starts. Numbers come from the
 official seed-zero run (`results/metrics.json`) and the multi-seed report
 (`results/tuning.md`).
 
+Suggested speakers: Role 1 n.ionov, Role 2 p.iakovleva, Role 3 m.gerasimov,
+Role 4 ma.akhmadullin, Role 5 e.bayazitov. Swap freely.
+
 ## Slide 1 — Title (Role 5, 00:00–00:20)
 
 “Good morning. Our project is Smart Scooter Rebalancing: every night a few vans put
@@ -24,9 +27,10 @@ Point at green, red, then the depot.
 
 ## Slide 3 — Responsibilities (Role 5, 01:10–01:35)
 
-“We split the work into five areas with fixed interfaces between them: city and data,
-pathfinding, optimisation, simulation, and metrics with integration. Our e-mails are
-on the slide, and each of us will present a part.”
+“I led the team: planned and distributed the tasks, reviewed and merged the results.
+n.ionov worked on benchmarks and tools, p.iakovleva on experiments and the defence
+materials, m.gerasimov on results and quality, ma.akhmadullin on 3D and the web interface.
+The algorithm core is shared work of the team.”
 
 ## Slide 4 — Pipeline (Role 5, 01:35–02:10)
 

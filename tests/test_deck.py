@@ -19,9 +19,10 @@ def test_mandatory_slides_and_images():
     for text in ("Responsibilities", "Live demo", "Pros &amp; Cons", "Future work",
                  "Functionality of other teams used", deck.REPO):
         assert text in html
+    assert f'href="{deck.VIDEO}"' in html and (ROOT / "docs/deck/img/video_qr.png").is_file()
     for email in deck.TEAM:
         assert f"{email}@innopolis.university" in html and email in [who for who, _, _ in deck.PEOPLE]
-    for image in ("app3d", "city3d", "compare", "replan"):
+    for image in ("app3d", "city3d", "replan"):
         assert (ROOT / f"docs/deck/img/{image}.jpg").is_file()
 
 

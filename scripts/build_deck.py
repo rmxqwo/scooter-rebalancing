@@ -19,6 +19,7 @@ BENCH = ("easy", "medium", "hard")
 ALGOS = ("Greedy", "SA", "GA", "Hybrid")
 COLOR = {"Greedy": "#98a1ad", "SA": "#2a78d6", "GA": "#eb6834", "Hybrid": "#1baf7a"}
 TEAM = ("n.ionov", "p.iakovleva", "m.gerasimov", "ma.akhmadullin", "e.bayazitov")
+VIDEO = "https://drive.google.com/file/d/1Qet_lYr0QX_P-uRCyFOK5Tvfc-bTeREs/view?usp=sharing"
 REPO = "github.com/rmxqwo/scooter-rebalancing"
 
 
@@ -243,7 +244,8 @@ We run it from every zone to build the travel matrix.</p></div>
         ("demo", "Live demo", """<img class="shot" src="img/app3d.jpg"><div class="side"><div class="card"><h3>Web app</h3><ol>
 <li>Load <b>hard</b>, choose <b>GA</b>, Solve</li><li>Play: five vans, live loads</li><li>Shift+click a road on the minimap</li>
 <li>The van detours, the log records it</li><li><b>Compare all</b> algorithms</li></ol></div>
-<img class="shot sm" src="img/compare.jpg"><p class="note">Also ready: 3D videos of all four algorithms and a recorded backup.</p></div>"""),
+<div class="card vid"><img src="img/video_qr.png"><div><h3>Demo video</h3><p><a href="__VIDEO__">Watch on Google Drive</a></p></div></div></div>
+<p class="note vurl">Demo video: <a href="__VIDEO__">__VIDEO__</a></p>""".replace("__VIDEO__", VIDEO)),
         ("", "Pros & Cons", f"""<div class="row gap two"><div class="card" style="--c:#1baf7a"><h3>Pros</h3><ul>
 <li><b>Complete pipeline:</b> allocation, route sheets, simulation, live blocking, on 3 benchmarks</li>
 <li><b>Correct by check:</b> every plan passes an independent validator and stays balanced after road blocks</li>
@@ -294,7 +296,7 @@ tr:first-child th{background:#eef1f5}th{font-weight:600}td.b{background:#dcf4ea;
 .flow{display:flex;align-items:center;gap:10px}.flow div{flex:1;background:#12213a;color:#fff;border-radius:8px;padding:14px 10px;text-align:center}.flow b{display:block;font-size:18px}.flow span{font-size:14px;color:#c9d4e6}.flow i{font-style:normal;font-size:24px;color:#6b7688}
 .shot{border-radius:8px;border:1px solid #d5dae2;display:block}pre{font:14px/1.6 Menlo,monospace;background:#12213a;color:#e6edf7;border-radius:6px;padding:12px 14px;margin-top:14px;white-space:pre-wrap}
 .demo>.shot{width:840px;position:absolute;left:56px;top:100px}.side{position:absolute;right:56px;top:100px;width:308px}.side .shot{width:308px;margin-top:16px}
-.title{background:#12213a;padding:0}.title::before{content:'';position:absolute;inset:0;left:640px;background:url(img/city3d.jpg) center/cover}.title::after{content:'';position:absolute;left:640px;top:0;bottom:0;width:6px;background:#1baf7a}
+.vid{display:flex;gap:14px;align-items:center;margin-top:16px}.vid img{width:116px;height:116px}.vurl{position:absolute;left:56px;top:603px}a{color:#1c5cab}.title{background:#12213a;padding:0}.title::before{content:'';position:absolute;inset:0;left:640px;background:url(img/city3d.jpg) center/cover}.title::after{content:'';position:absolute;left:640px;top:0;bottom:0;width:6px;background:#1baf7a}
 .tl{position:absolute;left:56px;top:84px;width:550px}.tl *{color:#fff}.kick{font-size:17px;color:#9fb2cf!important;margin-bottom:26px}.tl h1{font-size:70px}.sub{font-size:22px;margin:22px 0 30px;color:#c9d4e6!important}.team{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px}.team span{font-size:15.5px}.team.dark{grid-template-columns:repeat(3,1fr)}.team.dark span{font-size:18px}.repo{margin-top:30px;font-size:17px;color:#6fe0b4!important}
 .thanks{font-size:26px;font-weight:700;color:#12213a;margin-top:16px}"""
 

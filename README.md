@@ -58,6 +58,7 @@ Demo scenario: `docs/demo_script.md`.
 | `scripts/export_web_models.py` | export the Blender asset library (`blender/assets.py`) to glTF for the browser, pure Python | `web/models/*.glb`, `web/models/index.json` |
 | `scripts/validate_benchmark.py` | stdlib-only validation of shared benchmark JSON (fields, graph connectivity, zones) | pass/fail report per file |
 | `scripts/run_benchmarks.py` | Greedy / SA / GA / Hybrid on all benchmarks + simulation with road blocks | `results/summary.md`, `results/metrics.json`, plan JSONs, plots |
+| `scripts/run_benchmarks_v2.py` | our allocators on another team's benchmarks-v2 set (not included; pass its folder), scored by its own evaluator | `results/benchmarks_v2/summary.md`, `summary.json`, `runs.csv` |
 | `scripts/generate_variants.py` | evening-traffic and return-to-depot variants of the frozen benchmarks | `benchmarks/variants/` |
 | `scripts/compare_variants.py` | four optimizers (incl. hybrid) on the benchmarks and their variants | `results/variants.md` |
 | `scripts/tune.py` | all optimisers over 10 seeds at the official budgets (mean ± std) and the λ sweep (distance vs makespan) | `results/tuning.md`, `results/multi_seed.json`, `results/pareto_hard.png` |

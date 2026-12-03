@@ -135,3 +135,7 @@ The benchmarks use a synthetic map and hand-set demand and traffic weights. I wo
 **Q5. What would change if demand or traffic changed during the shift?**
 
 The current model selects fixed traffic multipliers for one driving slot and a target demand for the end of the shift. I would extend `city.City` with time-dependent road costs and recompute the remaining demand when updated forecasts arrive.
+
+**Q6. What did you take from another team, and is the comparison fair?**
+
+We ran their benchmarks-v2 set and their evaluator; none of their code is in our solution. `optimizer.hybrid` and the other optimisers are unchanged, every method submits explicit road paths, and all 1000 cases are complete. Their greedy is a simple baseline with no optimality guarantee, so we report an improvement over it, and the closures come from the input file, so the set does not independently prove online replanning. [External results](../results/benchmarks_v2/summary.md)

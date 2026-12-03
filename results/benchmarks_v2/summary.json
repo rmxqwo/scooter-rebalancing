@@ -1,0 +1,467 @@
+{
+ "cases": 1000,
+ "lambda": 0.5,
+ "seed": 0,
+ "modes": {
+  "explicit": {
+   "easy": {
+    "their_greedy": {
+     "runs": 331,
+     "complete": 331,
+     "makespan_min": 24.99,
+     "distance_km": 18.39,
+     "replans": 39,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    },
+    "Greedy": {
+     "runs": 331,
+     "complete": 331,
+     "makespan_min": 18.48,
+     "distance_km": 13.46,
+     "replans": 33,
+     "faster": 285,
+     "shorter": 289,
+     "both": 270,
+     "lower_cost": 285
+    },
+    "SA": {
+     "runs": 331,
+     "complete": 331,
+     "makespan_min": 16.04,
+     "distance_km": 11.54,
+     "replans": 38,
+     "faster": 313,
+     "shorter": 317,
+     "both": 310,
+     "lower_cost": 318
+    },
+    "GA": {
+     "runs": 331,
+     "complete": 331,
+     "makespan_min": 13.35,
+     "distance_km": 9.28,
+     "replans": 31,
+     "faster": 326,
+     "shorter": 331,
+     "both": 326,
+     "lower_cost": 330
+    },
+    "Hybrid": {
+     "runs": 331,
+     "complete": 331,
+     "makespan_min": 13.29,
+     "distance_km": 9.22,
+     "replans": 29,
+     "faster": 327,
+     "shorter": 331,
+     "both": 327,
+     "lower_cost": 330
+    }
+   },
+   "medium": {
+    "their_greedy": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 61.83,
+     "distance_km": 71.8,
+     "replans": 32,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    },
+    "Greedy": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 38.58,
+     "distance_km": 40.82,
+     "replans": 7,
+     "faster": 326,
+     "shorter": 329,
+     "both": 326,
+     "lower_cost": 329
+    },
+    "SA": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 28.87,
+     "distance_km": 31.62,
+     "replans": 10,
+     "faster": 330,
+     "shorter": 330,
+     "both": 330,
+     "lower_cost": 330
+    },
+    "GA": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 26.77,
+     "distance_km": 29.77,
+     "replans": 10,
+     "faster": 330,
+     "shorter": 330,
+     "both": 330,
+     "lower_cost": 330
+    },
+    "Hybrid": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 25.27,
+     "distance_km": 27.87,
+     "replans": 13,
+     "faster": 330,
+     "shorter": 330,
+     "both": 330,
+     "lower_cost": 330
+    }
+   },
+   "hard": {
+    "their_greedy": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 112.1,
+     "distance_km": 216.46,
+     "replans": 41,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    },
+    "Greedy": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 63.94,
+     "distance_km": 103.57,
+     "replans": 11,
+     "faster": 330,
+     "shorter": 330,
+     "both": 330,
+     "lower_cost": 330
+    },
+    "SA": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 49.69,
+     "distance_km": 86.71,
+     "replans": 25,
+     "faster": 330,
+     "shorter": 330,
+     "both": 330,
+     "lower_cost": 330
+    },
+    "GA": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 46.74,
+     "distance_km": 82.67,
+     "replans": 17,
+     "faster": 330,
+     "shorter": 330,
+     "both": 330,
+     "lower_cost": 330
+    },
+    "Hybrid": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 45.13,
+     "distance_km": 78.38,
+     "replans": 17,
+     "faster": 330,
+     "shorter": 330,
+     "both": 330,
+     "lower_cost": 330
+    }
+   },
+   "edge": {
+    "their_greedy": {
+     "runs": 9,
+     "complete": 9,
+     "makespan_min": 5.33,
+     "distance_km": 2.96,
+     "replans": 3,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    },
+    "Greedy": {
+     "runs": 9,
+     "complete": 9,
+     "makespan_min": 6.67,
+     "distance_km": 3.62,
+     "replans": 3,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    },
+    "SA": {
+     "runs": 9,
+     "complete": 9,
+     "makespan_min": 6.67,
+     "distance_km": 3.62,
+     "replans": 3,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    },
+    "GA": {
+     "runs": 9,
+     "complete": 9,
+     "makespan_min": 5.33,
+     "distance_km": 2.96,
+     "replans": 3,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    },
+    "Hybrid": {
+     "runs": 9,
+     "complete": 9,
+     "makespan_min": 5.33,
+     "distance_km": 2.96,
+     "replans": 3,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    }
+   }
+  },
+  "stops": {
+   "easy": {
+    "their_greedy": {
+     "runs": 331,
+     "complete": 331,
+     "makespan_min": 24.99,
+     "distance_km": 18.39,
+     "replans": 39,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    },
+    "Greedy": {
+     "runs": 331,
+     "complete": 331,
+     "makespan_min": 18.48,
+     "distance_km": 13.46,
+     "replans": 33,
+     "faster": 285,
+     "shorter": 289,
+     "both": 270,
+     "lower_cost": 285
+    },
+    "SA": {
+     "runs": 331,
+     "complete": 331,
+     "makespan_min": 16.04,
+     "distance_km": 11.54,
+     "replans": 38,
+     "faster": 313,
+     "shorter": 317,
+     "both": 310,
+     "lower_cost": 318
+    },
+    "GA": {
+     "runs": 331,
+     "complete": 331,
+     "makespan_min": 13.35,
+     "distance_km": 9.28,
+     "replans": 31,
+     "faster": 326,
+     "shorter": 331,
+     "both": 326,
+     "lower_cost": 330
+    },
+    "Hybrid": {
+     "runs": 331,
+     "complete": 331,
+     "makespan_min": 13.29,
+     "distance_km": 9.22,
+     "replans": 29,
+     "faster": 327,
+     "shorter": 331,
+     "both": 327,
+     "lower_cost": 330
+    }
+   },
+   "medium": {
+    "their_greedy": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 61.83,
+     "distance_km": 71.8,
+     "replans": 32,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    },
+    "Greedy": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 38.58,
+     "distance_km": 40.82,
+     "replans": 7,
+     "faster": 326,
+     "shorter": 329,
+     "both": 326,
+     "lower_cost": 329
+    },
+    "SA": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 28.87,
+     "distance_km": 31.62,
+     "replans": 10,
+     "faster": 330,
+     "shorter": 330,
+     "both": 330,
+     "lower_cost": 330
+    },
+    "GA": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 26.77,
+     "distance_km": 29.77,
+     "replans": 10,
+     "faster": 330,
+     "shorter": 330,
+     "both": 330,
+     "lower_cost": 330
+    },
+    "Hybrid": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 25.27,
+     "distance_km": 27.87,
+     "replans": 13,
+     "faster": 330,
+     "shorter": 330,
+     "both": 330,
+     "lower_cost": 330
+    }
+   },
+   "hard": {
+    "their_greedy": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 112.1,
+     "distance_km": 216.46,
+     "replans": 41,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    },
+    "Greedy": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 63.94,
+     "distance_km": 103.57,
+     "replans": 11,
+     "faster": 330,
+     "shorter": 330,
+     "both": 330,
+     "lower_cost": 330
+    },
+    "SA": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 49.69,
+     "distance_km": 86.71,
+     "replans": 25,
+     "faster": 330,
+     "shorter": 330,
+     "both": 330,
+     "lower_cost": 330
+    },
+    "GA": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 46.74,
+     "distance_km": 82.67,
+     "replans": 17,
+     "faster": 330,
+     "shorter": 330,
+     "both": 330,
+     "lower_cost": 330
+    },
+    "Hybrid": {
+     "runs": 330,
+     "complete": 330,
+     "makespan_min": 45.13,
+     "distance_km": 78.38,
+     "replans": 17,
+     "faster": 330,
+     "shorter": 330,
+     "both": 330,
+     "lower_cost": 330
+    }
+   },
+   "edge": {
+    "their_greedy": {
+     "runs": 9,
+     "complete": 9,
+     "makespan_min": 5.33,
+     "distance_km": 2.96,
+     "replans": 3,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    },
+    "Greedy": {
+     "runs": 9,
+     "complete": 9,
+     "makespan_min": 6.67,
+     "distance_km": 3.62,
+     "replans": 3,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    },
+    "SA": {
+     "runs": 9,
+     "complete": 9,
+     "makespan_min": 6.67,
+     "distance_km": 3.62,
+     "replans": 3,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    },
+    "GA": {
+     "runs": 9,
+     "complete": 9,
+     "makespan_min": 5.33,
+     "distance_km": 2.96,
+     "replans": 3,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    },
+    "Hybrid": {
+     "runs": 9,
+     "complete": 9,
+     "makespan_min": 5.33,
+     "distance_km": 2.96,
+     "replans": 3,
+     "faster": 0,
+     "shorter": 0,
+     "both": 0,
+     "lower_cost": 0
+    }
+   }
+  }
+ }
+}

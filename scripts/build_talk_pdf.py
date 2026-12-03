@@ -64,10 +64,10 @@ def build() -> str:
 <h2>Before you start</h2><ul><li>{names["5"]} turns the slides and watches the clock.</li>
 <li>{names["4"]} opens the web app and loads hard, GA, full budget, Solve: 86.23 min and 171.53 km.</li>
 <li>Read the colour bar: it shows whose text it is. Highlighted words must not be skipped.</li>
-<li>At 7:40 the demo ends, even if a step is missing.</li></ul>"""]
-    groups = [cards[0:4], cards[4:7], cards[7:10], cards[10:13]]
+<li>At 7:50 the demo ends, even if a step is missing.</li></ul>"""]
+    groups = [cards[0:4], cards[4:7], cards[7:10], cards[10:14]]
     pages += ["".join(g) for g in groups]
-    pages.append(f"""<h1>Live demo, 2 minutes</h1><p class="lead">{names["4"]} · 05:40–07:40</p><h2>Steps</h2>
+    pages.append(f"""<h1>Live demo, 2 minutes</h1><p class="lead">{names["4"]} · 05:50–07:50</p><h2>Steps</h2>
 <table><tr><th>Time</th><th>Action</th><th>Say</th></tr>{demo_rows}</table>
 <h2>Choose the right road</h2><p>Pick a road still ahead of the van: a van always finishes the road it is on. A closure that would cut the city apart is rejected with a message.</p>
 <h2>If something breaks</h2><p>{inline(role(backup))}</p>""")

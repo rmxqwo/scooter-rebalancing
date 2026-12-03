@@ -31,6 +31,7 @@ M = load("results/metrics.json")["benchmarks"]
 AD = load("results/metrics.json")["astar_vs_dijkstra"]
 BEST = load("results/metrics.json")["best"]
 MS = load("results/multi_seed.json")
+V2 = load("results/benchmarks_v2/summary.json")["modes"]["explicit"]
 B = {n: load(f"benchmarks/{n}.json") for n in BENCH}
 V = {n: load(f"benchmarks/variants/{n}_evening.json") for n in BENCH}
 
@@ -157,6 +158,23 @@ def search_bars() -> str:
     return "".join(o)
 
 
+V2_COLUMNS = (("their_greedy", "Their greedy"),) + tuple((a, f"Our {a}") for a in ALGOS)
+
+
+def v2_table() -> str:
+    """Mean makespan and distance per group of the other team's set; explicit paths for every method."""
+    o = ["<table><tr><th>Group</th>" + "".join(f"<th>{label}</th>" for _, label in V2_COLUMNS) + "<th>Hybrid vs theirs</th></tr>"]
+    for n in BENCH:
+        rows = V2[n]
+        best = min(rows, key=lambda m: rows[m]["distance_km"] + .5 * rows[m]["makespan_min"])
+        cells = "".join(f'<td class="{"b" if m == best else ""}">{rows[m]["makespan_min"]:.1f} min<br>{rows[m]["distance_km"]:.1f} km</td>'
+                        for m, _ in V2_COLUMNS)
+        base, h = rows["their_greedy"], rows["Hybrid"]
+        o.append(f'<tr><th>{n}<br><small>{h["runs"]} cases</small></th>{cells}<td class="g">{pct(base["makespan_min"], h["makespan_min"])} time<br>'
+                 f'{pct(base["distance_km"], h["distance_km"])} km</td></tr>')
+    return "".join(o) + "</table>"
+
+
 def slides() -> list[tuple[str, str, str]]:
     """(css class, title, body) for every slide."""
     people = "".join(
@@ -172,6 +190,10 @@ def slides() -> list[tuple[str, str, str]]:
                       for s in ("morning", "daytime", "evening", "night"))
     wins = {a: sum(1 for n in BENCH if MS[f"{n}/{a}"]["cost_mean"] == min(MS[f"{n}/{x}"]["cost_mean"] for x in ALGOS[1:])) for a in ALGOS[1:]}
     assert wins["Hybrid"] == 2 and wins["GA"] == 1, "the headline of the multi-seed slide is no longer true"
+    v2_both = sum(V2[n]["Hybrid"]["both"] for n in BENCH)
+    v2_cities = sum(V2[n]["Hybrid"]["runs"] for n in BENCH)
+    v2_total = v2_cities + V2["edge"]["Hybrid"]["runs"]
+    assert all(v["complete"] == v["runs"] for group in V2.values() for v in group.values())
     return [
         ("title", "", f"""<div class="tl"><p class="kick">Introduction to AI · Hackathon · 03.12.2026</p>
 <h1>Smart Scooter<br>Rebalancing</h1><p class="sub">Overnight van routing with A*, simulated annealing,
@@ -231,6 +253,18 @@ We run it from every zone to build the travel matrix.</p></div>
 <li>All 90 runs are valid</li><li>SA on hard sometimes barely improves on Greedy</li></ul></div>
 <div class="card"><h3>Traffic changes the weights</h3><table class="sm tr"><tr><th></th><th>center</th><th>arterial</th><th>residential</th></tr>{traffic}</table>
 <p style="font-size:17px;margin-top:6px">In evening traffic Greedy takes 40% longer on average.</p></div></div>"""),
+        ("", f"On another team’s cities Hybrid beats their greedy in {v2_both} of {v2_cities} cases", f"""{v2_table()}
+<p class="note">benchmarks-v2, mean per group, seed 0, our usual budgets. Highlighted: lowest mean cost. Handling is instant there, so do not compare with our own benchmarks.</p>
+<div class="row gap mt"><div class="card"><h3>How we compared fairly</h3><ul>
+<li>Adapter only: directed roads and their periods; our algorithms are unchanged</li>
+<li><b>Every method sends explicit road paths</b>, checked by their evaluator</li>
+<li>A closure is revealed to the van only at its minute, then A* replans</li>
+<li>All {v2_total:,} cases complete for all five methods, none rejected</li></ul></div>
+<div class="card" style="--c:#e34948"><h3>What it does not prove</h3><ul>
+<li>Their greedy is a simple baseline: one pickup, one delivery. Beating it is not optimality</li>
+<li>Against our own Greedy, Hybrid on hard changes time by {pct(V2["hard"]["Greedy"]["makespan_min"], V2["hard"]["Hybrid"]["makespan_min"])}</li>
+<li>On the 9 tiny control cases nobody beats it; our Greedy and SA are behind on average</li>
+<li>Their hard city is smaller than ours: 64 vs 100 nodes</li></ul></div></div>"""),
         ("", "A road closes, and the van has a new route in under a millisecond", f"""<div class="row"><img class="shot" src="img/replan.jpg" style="width:590px;height:550px">
 <div class="col"><div class="card"><h3>What happens on a block</h3><ol><li>The closed road leaves the graph.</li>
 <li>Only vans whose remaining path uses it are affected.</li><li>A van already on a road finishes that segment.</li>
@@ -247,7 +281,7 @@ We run it from every zone to build the travel matrix.</p></div>
 <div class="card vid"><img src="img/video_qr.png"><div><h3>Demo video</h3><p><a href="__VIDEO__">Watch on Google Drive</a></p></div></div></div>
 <p class="note vurl">Demo video: <a href="__VIDEO__">__VIDEO__</a></p>""".replace("__VIDEO__", VIDEO)),
         ("", "Pros & Cons", f"""<div class="row gap two"><div class="card" style="--c:#1baf7a"><h3>Pros</h3><ul>
-<li><b>Complete pipeline:</b> allocation, route sheets, simulation, live blocking, on 3 benchmarks</li>
+<li><b>Complete pipeline:</b> allocation, route sheets, simulation, live blocking; plans also checked on 1,000 external cases</li>
 <li><b>Correct by check:</b> every plan passes an independent validator and stays balanced after road blocks</li>
 <li><b>Optimal paths</b> with a proven heuristic, {pct(AD["hard"]["dijkstra_expanded_avg"], AD["hard"]["astar_expanded_avg"])} nodes on hard</li>
 <li><b>Strong plans fast:</b> GA cuts hard by {round((g['Greedy']['makespan_min'] - g['GA']['makespan_min']) / g['Greedy']['makespan_min'] * 100)}% in time and {round((g['Greedy']['total_distance_km'] - g['GA']['total_distance_km']) / g['Greedy']['total_distance_km'] * 100)}% in distance</li>
@@ -270,7 +304,7 @@ python scripts/run_benchmarks.py
 python scripts/serve.py --open</pre></div>
 <div class="card" style="--c:#1baf7a"><h3>Shared benchmark for every team</h3><ul><li>Frozen JSON cities with traffic, zones and road events, plus evening and return-to-depot variants</li>
 <li>Documented format and a validator with no dependencies</li><li>Reference solver in one standard-library file</li><li>Submission folder and automatic leaderboard</li></ul></div></div>
-<div class="card wide mt"><h3>Functionality of other teams used</h3><p class="big">None</p></div><p class="thanks">Thank you. Questions?</p>"""),
+<div class="card wide mt"><h3>Functionality of other teams used</h3><p><b>benchmarks-v2:</b> the 1,000 cases and the evaluator, for an external comparison (slide 9). Their greedy is only a baseline; our solution contains none of their code.</p></div><p class="thanks">Thank you. Questions?</p>"""),
     ]
 
 

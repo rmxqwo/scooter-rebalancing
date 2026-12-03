@@ -71,7 +71,18 @@ We run it from every zone to build the travel matrix.</p></div>
 <li>Hard: GA 231.7 vs Hybrid 234.7, a gap far inside the spread</li>
 <li>All 90 runs are valid</li><li>SA on hard sometimes barely improves on Greedy</li></ul></div>
 <div class="card"><h3>Traffic changes the weights</h3><table class="sm tr"><tr><th></th><th>center</th><th>arterial</th><th>residential</th></tr><tr><th>morning</th><td>×1.8</td><td>×1.6</td><td>×1.2</td></tr><tr><th>daytime</th><td>×1.5</td><td>×1.3</td><td>×1.1</td></tr><tr><th>evening</th><td>×1.9</td><td>×1.7</td><td>×1.3</td></tr><tr><th>night</th><td>×1.0</td><td>×1.0</td><td>×1.0</td></tr></table>
-<p style="font-size:17px;margin-top:6px">In evening traffic Greedy takes 40% longer on average.</p></div></div><footer><span>Smart Scooter Rebalancing</span><span>8</span></footer></section><section class=""><h2>A road closes, and the van has a new route in under a millisecond</h2><div class="row"><img class="shot" src="img/replan.jpg" style="width:590px;height:550px">
+<p style="font-size:17px;margin-top:6px">In evening traffic Greedy takes 40% longer on average.</p></div></div><footer><span>Smart Scooter Rebalancing</span><span>8</span></footer></section><section class=""><h2>On another team’s cities Hybrid beats their greedy in 987 of 991 cases</h2><table><tr><th>Group</th><th>Their greedy</th><th>Our Greedy</th><th>Our SA</th><th>Our GA</th><th>Our Hybrid</th><th>Hybrid vs theirs</th></tr><tr><th>easy<br><small>331 cases</small></th><td class="">25.0 min<br>18.4 km</td><td class="">18.5 min<br>13.5 km</td><td class="">16.0 min<br>11.5 km</td><td class="">13.3 min<br>9.3 km</td><td class="b">13.3 min<br>9.2 km</td><td class="g">−47% time<br>−50% km</td></tr><tr><th>medium<br><small>330 cases</small></th><td class="">61.8 min<br>71.8 km</td><td class="">38.6 min<br>40.8 km</td><td class="">28.9 min<br>31.6 km</td><td class="">26.8 min<br>29.8 km</td><td class="b">25.3 min<br>27.9 km</td><td class="g">−59% time<br>−61% km</td></tr><tr><th>hard<br><small>330 cases</small></th><td class="">112.1 min<br>216.5 km</td><td class="">63.9 min<br>103.6 km</td><td class="">49.7 min<br>86.7 km</td><td class="">46.7 min<br>82.7 km</td><td class="b">45.1 min<br>78.4 km</td><td class="g">−60% time<br>−64% km</td></tr></table>
+<p class="note">benchmarks-v2, mean per group, seed 0, our usual budgets. Highlighted: lowest mean cost. Handling is instant there, so do not compare with our own benchmarks.</p>
+<div class="row gap mt"><div class="card"><h3>How we compared fairly</h3><ul>
+<li>Adapter only: directed roads and their periods; our algorithms are unchanged</li>
+<li><b>Every method sends explicit road paths</b>, checked by their evaluator</li>
+<li>A closure is revealed to the van only at its minute, then A* replans</li>
+<li>All 1,000 cases complete for all five methods, none rejected</li></ul></div>
+<div class="card" style="--c:#e34948"><h3>What it does not prove</h3><ul>
+<li>Their greedy is a simple baseline: one pickup, one delivery. Beating it is not optimality</li>
+<li>Against our own Greedy, Hybrid on hard changes time by −29%</li>
+<li>On the 9 tiny control cases nobody beats it; our Greedy and SA are behind on average</li>
+<li>Their hard city is smaller than ours: 64 vs 100 nodes</li></ul></div></div><footer><span>Smart Scooter Rebalancing</span><span>9</span></footer></section><section class=""><h2>A road closes, and the van has a new route in under a millisecond</h2><div class="row"><img class="shot" src="img/replan.jpg" style="width:590px;height:550px">
 <div class="col"><div class="card"><h3>What happens on a block</h3><ol><li>The closed road leaves the graph.</li>
 <li>Only vans whose remaining path uses it are affected.</li><li>A van already on a road finishes that segment.</li>
 <li>A* runs from the next junction to the same stop.</li><li>If no path exists, the van waits and retries when a road reopens.</li></ol></div>
@@ -80,12 +91,12 @@ We run it from every zone to build the travel matrix.</p></div>
 <tr><th>with 3 blocks, min</th><td>124.6</td><td>99.2</td><td>86.2</td><td>97.9</td></tr>
 <tr><th>mid-route replans</th><td>4</td><td>0</td><td>1</td><td>0</td></tr></table>
 <div class="card"><h3>Optional: reorder the remaining stops</h3><p>50 random closures × 3 planners: the new order finished sooner in 18 of 150 trials and later in none.</p></div>
-<p class="note">Dashed: the new paths of vans 0 and 1. Grey: the old ones.</p></div></div><footer><span>Smart Scooter Rebalancing</span><span>9</span></footer></section><section class="demo"><h2>Live demo</h2><img class="shot" src="img/app3d.jpg"><div class="side"><div class="card"><h3>Web app</h3><ol>
+<p class="note">Dashed: the new paths of vans 0 and 1. Grey: the old ones.</p></div></div><footer><span>Smart Scooter Rebalancing</span><span>10</span></footer></section><section class="demo"><h2>Live demo</h2><img class="shot" src="img/app3d.jpg"><div class="side"><div class="card"><h3>Web app</h3><ol>
 <li>Load <b>hard</b>, choose <b>GA</b>, Solve</li><li>Play: five vans, live loads</li><li>Shift+click a road on the minimap</li>
 <li>The van detours, the log records it</li><li><b>Compare all</b> algorithms</li></ol></div>
 <div class="card vid"><img src="img/video_qr.png"><div><h3>Demo video</h3><p><a href="https://drive.google.com/file/d/1Qet_lYr0QX_P-uRCyFOK5Tvfc-bTeREs/view?usp=sharing">Watch on Google Drive</a></p></div></div></div>
-<p class="note vurl">Demo video: <a href="https://drive.google.com/file/d/1Qet_lYr0QX_P-uRCyFOK5Tvfc-bTeREs/view?usp=sharing">https://drive.google.com/file/d/1Qet_lYr0QX_P-uRCyFOK5Tvfc-bTeREs/view?usp=sharing</a></p><footer><span>Smart Scooter Rebalancing</span><span>10</span></footer></section><section class=""><h2>Pros &amp; Cons</h2><div class="row gap two"><div class="card" style="--c:#1baf7a"><h3>Pros</h3><ul>
-<li><b>Complete pipeline:</b> allocation, route sheets, simulation, live blocking, on 3 benchmarks</li>
+<p class="note vurl">Demo video: <a href="https://drive.google.com/file/d/1Qet_lYr0QX_P-uRCyFOK5Tvfc-bTeREs/view?usp=sharing">https://drive.google.com/file/d/1Qet_lYr0QX_P-uRCyFOK5Tvfc-bTeREs/view?usp=sharing</a></p><footer><span>Smart Scooter Rebalancing</span><span>11</span></footer></section><section class=""><h2>Pros &amp; Cons</h2><div class="row gap two"><div class="card" style="--c:#1baf7a"><h3>Pros</h3><ul>
+<li><b>Complete pipeline:</b> allocation, route sheets, simulation, live blocking; plans also checked on 1,000 external cases</li>
 <li><b>Correct by check:</b> every plan passes an independent validator and stays balanced after road blocks</li>
 <li><b>Optimal paths</b> with a proven heuristic, −41% nodes on hard</li>
 <li><b>Strong plans fast:</b> GA cuts hard by 29% in time and 21% in distance</li>
@@ -95,15 +106,15 @@ We run it from every zone to build the travel matrix.</p></div>
 <li><b>Traffic is constant inside a slot;</b> there is no jump at 07:00 during a route</li>
 <li><b>No optimality bound</b> for allocation; results vary by seed</li>
 <li><b>Replanning is local:</b> by default it changes the path, not which van serves a stop</li>
-<li><b>Extra handling is ignored:</b> no charging, parking search or driver shifts</li></ul></div></div><footer><span>Smart Scooter Rebalancing</span><span>11</span></footer></section><section class=""><h2>Future work</h2><div class="four six"><div class="card"><h3>Lower bounds</h3><p>Min-cost flow for the allocation step, to measure how far we are from the optimum.</p></div>
+<li><b>Extra handling is ignored:</b> no charging, parking search or driver shifts</li></ul></div></div><footer><span>Smart Scooter Rebalancing</span><span>12</span></footer></section><section class=""><h2>Future work</h2><div class="four six"><div class="card"><h3>Lower bounds</h3><p>Min-cost flow for the allocation step, to measure how far we are from the optimum.</p></div>
 <div class="card"><h3>Time-dependent A*</h3><p>Edge weights that change while the van is driving, including the slot boundary.</p></div>
 <div class="card"><h3>Global replanning</h3><p>Hand stops over between vans after a block, warm-starting SA from the current plan.</p></div>
 <div class="card"><h3>Real city</h3><p>OpenStreetMap roads of Innopolis or Kazan instead of a generated grid.</p></div>
 <div class="card"><h3>Learned demand</h3><p>Forecast zone targets from trip history rather than fixed weights.</p></div>
-<div class="card"><h3>Battery-aware plans</h3><p>Collect scooters that need charging on the same tour.</p></div></div><footer><span>Smart Scooter Rebalancing</span><span>12</span></footer></section><section class=""><h2>Repository, shared benchmark, other teams</h2><div class="row gap two short"><div class="card"><h3>Repository</h3><p class="big">github.com/rmxqwo/scooter-rebalancing</p>
+<div class="card"><h3>Battery-aware plans</h3><p>Collect scooters that need charging on the same tour.</p></div></div><footer><span>Smart Scooter Rebalancing</span><span>13</span></footer></section><section class=""><h2>Repository, shared benchmark, other teams</h2><div class="row gap two short"><div class="card"><h3>Repository</h3><p class="big">github.com/rmxqwo/scooter-rebalancing</p>
 <p>Source, tests, benchmarks, results, web app and videos.</p><pre>python -m rebalance solve benchmarks/hard.json --algo hybrid
 python scripts/run_benchmarks.py
 python scripts/serve.py --open</pre></div>
 <div class="card" style="--c:#1baf7a"><h3>Shared benchmark for every team</h3><ul><li>Frozen JSON cities with traffic, zones and road events, plus evening and return-to-depot variants</li>
 <li>Documented format and a validator with no dependencies</li><li>Reference solver in one standard-library file</li><li>Submission folder and automatic leaderboard</li></ul></div></div>
-<div class="card wide mt"><h3>Functionality of other teams used</h3><p class="big">None</p></div><p class="thanks">Thank you. Questions?</p><footer><span>Smart Scooter Rebalancing</span><span>13</span></footer></section></body></html>
+<div class="card wide mt"><h3>Functionality of other teams used</h3><p><b>benchmarks-v2:</b> the 1,000 cases and the evaluator, for an external comparison (slide 9). Their greedy is only a baseline; our solution contains none of their code.</p></div><p class="thanks">Thank you. Questions?</p><footer><span>Smart Scooter Rebalancing</span><span>14</span></footer></section></body></html>

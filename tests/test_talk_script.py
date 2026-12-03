@@ -56,6 +56,10 @@ def test_every_measured_number_is_backed_by_official_metrics():
     metrics = json.loads((ROOT / "results/metrics.json").read_text(encoding="utf-8"))
     raw = helpers.collect_raw_values(metrics)
     percents = helpers.collect_percent_values(metrics)
+    external = json.loads(
+        (ROOT / "results/benchmarks_v2/summary.json").read_text(encoding="utf-8"))
+    raw |= {round(v[k], 1) for group in external["modes"]["explicit"].values()
+            for v in group.values() for k in ("makespan_min", "distance_km")}
     claims = helpers.extract_numbers(TEXT)
     assert len(claims) >= 8, "Keep actual quantitative comparisons in the talk"
     for value, unit in claims:
@@ -63,3 +67,11 @@ def test_every_measured_number_is_backed_by_official_metrics():
             assert value in percents, f"Unsupported improvement: {value}%"
         else:
             assert round(value, 1) in raw, f"Unsupported measurement: {value} {unit}"
+
+
+def test_external_wins_match_the_report():
+    groups = json.loads((ROOT / "results/benchmarks_v2/summary.json").read_text(
+        encoding="utf-8"))["modes"]["explicit"]
+    both = sum(groups[n]["Hybrid"]["both"] for n in ("easy", "medium", "hard"))
+    cities = sum(groups[n]["Hybrid"]["runs"] for n in ("easy", "medium", "hard"))
+    assert f"{both} of {cities} cities" in " ".join(TEXT.split())
